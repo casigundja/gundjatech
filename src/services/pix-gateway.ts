@@ -386,7 +386,7 @@ export async function settleInvoiceAsPaid(
 
     // 2) Notifica o financeiro da GundjaTech instantaneamente (template seguro com escapeHtml)
     try {
-        const staffTo = env.STAFF_NOTIFY_EMAIL || 'gundjatech@gmail.com';
+        const staffTo = env.STAFF_NOTIFY_EMAIL || 'contato@gundjatech.com';
         await sendEmail(env, {
             to: staffTo,
             subject: `PIX Confirmado Automaticamente • Fatura #${txId} (R$ ${valFmt})`,

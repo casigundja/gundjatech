@@ -301,7 +301,7 @@ export async function sendNewLeadStaffNotification(
     );
 
     return await sendEmail(env, {
-        to: env.STAFF_NOTIFY_EMAIL || 'comercial@gundjatech.com',
+        to: env.STAFF_NOTIFY_EMAIL || 'contato@gundjatech.com',
         subject: `[LEAD] ${lead.company || lead.name} - ${lead.serviceTitle || 'Nova Solicitação'}`,
         html
     });

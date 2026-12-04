@@ -71,7 +71,7 @@ app.get('/app-ads.txt', (c) =>
 
 app.get('/.well-known/security.txt', (c) =>
     c.text(
-        'Contact: mailto:casimirogundja@gmail.com\n' +
+        'Contact: mailto:contato@gundjatech.com\n' +
             'Expires: 2027-12-31T00:00:00.000Z\n' +
             'Preferred-Languages: pt, en\n' +
             'Canonical: https://gundjatech.com/.well-known/security.txt\n',

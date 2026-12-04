@@ -10,7 +10,7 @@
     "APP_ENV": "production",
     "APP_URL": "https://gundjatech.com",
     "EMAIL_FROM": "GundjaTech <contato@gundjatech.com>",
-    "STAFF_NOTIFY_EMAIL": "gundjatech@gmail.com",
+    "STAFF_NOTIFY_EMAIL": "contato@gundjatech.com",
     "WHATSAPP_API_VERSION": "v21.0"
   },
   "assets": {

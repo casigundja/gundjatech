@@ -119,7 +119,7 @@ describe('Fase 4 - Módulo 1: Website Público & Landing Pages (Estrutura Origin
 
         const sec = await app.request('/.well-known/security.txt');
         expect(sec.status).toBe(200);
-        expect(await sec.text()).toContain('casimirogundja@gmail.com');
+        expect(await sec.text()).toContain('contato@gundjatech.com');
 
         const rachi = await app.request('/cases/rachi');
         expect(rachi.status).toBe(200);

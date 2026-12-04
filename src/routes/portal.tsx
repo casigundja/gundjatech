@@ -417,7 +417,7 @@ portalRoutes.post('/orcamentos/:id/aprovar', async (c) => {
 
     // Notifica equipe comercial por e-mail sobre a aprovação pelo cliente
     try {
-        const staffTo = c.env.STAFF_NOTIFY_EMAIL || 'gundjatech@gmail.com';
+        const staffTo = c.env.STAFF_NOTIFY_EMAIL || 'contato@gundjatech.com';
         const appUrl = (c.env.APP_URL || 'https://gundjatech.com').replace(/\/$/, '');
         const valFmt = Number(quote.final_amount ?? quote.total_amount ?? 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 });
         await sendEmail(c.env, {
@@ -579,7 +579,7 @@ portalRoutes.post('/solicitacoes', async (c) => {
 
     // Notifica equipe sobre nova solicitação aberta pelo Portal
     try {
-        const staffTo = c.env.STAFF_NOTIFY_EMAIL || 'gundjatech@gmail.com';
+        const staffTo = c.env.STAFF_NOTIFY_EMAIL || 'contato@gundjatech.com';
         const appUrl = (c.env.APP_URL || 'https://gundjatech.com').replace(/\/$/, '');
         await sendEmail(c.env, {
             to: staffTo,
@@ -1073,7 +1073,7 @@ portalRoutes.post('/financeiro/:id/comprovante', rateLimit({ keyPrefix: 'portal_
 
         // Notifica o financeiro por e-mail (template seguro com escapeHtml)
         try {
-            const staffTo = c.env.STAFF_NOTIFY_EMAIL || 'gundjatech@gmail.com';
+            const staffTo = c.env.STAFF_NOTIFY_EMAIL || 'contato@gundjatech.com';
             const appUrl = (c.env.APP_URL || 'https://gundjatech.com').replace(/\/$/, '');
             const valFmt = Number(tx.amount || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 });
             await sendEmail(c.env, {
