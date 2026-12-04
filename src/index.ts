@@ -17,6 +17,34 @@ import { uploadRoutes } from './routes/uploads';
 
 const app = new Hono<{ Bindings: Env; Variables: AppVariables }>();
 
+// Normalizar barra final → 301 para a versão canónica (sem barra)
+app.use('*', async (c, next) => {
+    const url = new URL(c.req.url);
+    if (url.pathname.length > 1 && url.pathname.endsWith('/')) {
+        url.pathname = url.pathname.replace(/\/+$/, '');
+        return c.redirect(url.toString(), 301);
+    }
+    return next();
+});
+
+// URLs antigas do blog (estrutura plana) → /blog/<slug>
+const legacyBlogRedirects: Record<string, string> = {
+    '/conteudo-tecnico-atraia-e-converta-clientes-com-expertise':
+        '/blog/conteudo-tecnico-atraia-e-converta-clientes-com-expertise',
+    '/entenda-o-que-e-aplicacao-web':
+        '/blog/entenda-o-que-e-aplicacao-web',
+    '/o-que-e-site-um-site-one-page':
+        '/blog/o-que-e-site-um-site-one-page',
+    '/area-do-cliente-como-criar-uma-conta-de-usuario-perfeita':
+        '/blog/area-do-cliente-como-criar-uma-conta-de-usuario-perfeita',
+};
+
+app.use('*', async (c, next) => {
+    const target = legacyBlogRedirects[c.req.path];
+    if (target) return c.redirect(target, 301);
+    return next();
+});
+
 // Middlewares Globais
 app.use('*', securityHeaders);
 app.use('*', csrfProtection);
