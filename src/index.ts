@@ -37,6 +37,8 @@ const legacyBlogRedirects: Record<string, string> = {
         '/blog/o-que-e-site-um-site-one-page',
     '/area-do-cliente-como-criar-uma-conta-de-usuario-perfeita':
         '/blog/area-do-cliente-como-criar-uma-conta-de-usuario-perfeita',
+    '/favicon.png': '/img/favicon.svg',
+    '/about': '/sobre',
 };
 
 app.use('*', async (c, next) => {
@@ -49,6 +51,34 @@ app.use('*', async (c, next) => {
 app.use('*', securityHeaders);
 app.use('*', csrfProtection);
 app.use('*', attachSession);
+
+// Ficheiros padrão de ads & segurança
+app.get('/ads.txt', (c) =>
+    c.text(
+        '# gundjatech.com\n# Nenhum vendedor de inventário autorizado.\n',
+        200,
+        { 'Content-Type': 'text/plain; charset=utf-8' }
+    )
+);
+
+app.get('/app-ads.txt', (c) =>
+    c.text(
+        '# gundjatech.com\n# Nenhum vendedor de inventário autorizado.\n',
+        200,
+        { 'Content-Type': 'text/plain; charset=utf-8' }
+    )
+);
+
+app.get('/.well-known/security.txt', (c) =>
+    c.text(
+        'Contact: mailto:casimirogundja@gmail.com\n' +
+            'Expires: 2027-12-31T00:00:00.000Z\n' +
+            'Preferred-Languages: pt, en\n' +
+            'Canonical: https://gundjatech.com/.well-known/security.txt\n',
+        200,
+        { 'Content-Type': 'text/plain; charset=utf-8' }
+    )
+);
 
 // Montagem Modular de Rotas
 app.route('/', healthRoutes);
