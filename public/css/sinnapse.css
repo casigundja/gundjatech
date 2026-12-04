@@ -871,3 +871,6 @@ video::-webkit-media-controls,video::-webkit-media-controls-panel,video::-webkit
 
 /* Autoplay case videos visible on desktop and mobile */
 .hm-car:not(.aberto) .hm-c .hm-c-video{opacity:1!important;transform:none!important}
+
+@keyframes gt-rachi-kenburns{0%{transform:scale(1.02) translate3d(0,0,0)}50%{transform:scale(1.12) translate3d(-2.2%,-1.2%,0)}100%{transform:scale(1.05) translate3d(1.4%,-.8%,0)}}.hm-c.hover .gt-rachi-motion,.hm-c.expandido .gt-rachi-motion,.cs-hero .gt-rachi-motion{opacity:1;animation:gt-rachi-kenburns 9s ease-in-out infinite alternate!important;will-change:transform}@media (max-width:991px){.hm-car:not(.aberto) .hm-c .gt-rachi-motion{opacity:1;animation:gt-rachi-kenburns 9s ease-in-out infinite alternate!important}}
+
