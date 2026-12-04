@@ -296,7 +296,7 @@ export const AdminSettingsView: FC<AdminSettingsProps> = ({
                                             <input
                                                 type="text"
                                                 readonly
-                                                value="https://gundjatech.casimirogundja.workers.dev/api/webhooks/pix"
+                                                value="https://gundjatech.com/api/webhooks/pix"
                                                 onclick="this.select();navigator.clipboard&&navigator.clipboard.writeText(this.value)"
                                                 title="Clique para copiar"
                                                 class="w-full rounded-xl px-3.5 py-2 text-[11px] font-mono cursor-pointer"

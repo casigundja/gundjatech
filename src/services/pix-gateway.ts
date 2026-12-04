@@ -94,7 +94,7 @@ export async function getOrCreateDynamicPixCharge(
         }
     } catch { }
 
-    const appUrl = (env.APP_URL || 'https://gundjatech.casimirogundja.workers.dev').replace(/\/$/, '');
+    const appUrl = (env.APP_URL || 'https://gundjatech.com').replace(/\/$/, '');
 
     if (cfg.provider === 'mercadopago') {
         try {
@@ -357,7 +357,7 @@ export async function settleInvoiceAsPaid(
         console.error(`[PIX] Falha ao registrar pagamento na tabela payments para fatura #${txId}:`, payErr);
     }
 
-    const appUrl = (env.APP_URL || 'https://gundjatech.casimirogundja.workers.dev').replace(/\/$/, '');
+    const appUrl = (env.APP_URL || 'https://gundjatech.com').replace(/\/$/, '');
     const valFmt = Number(tx.amount || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 });
     const clientLabel = tx.client_company || tx.client_name || 'Cliente';
 

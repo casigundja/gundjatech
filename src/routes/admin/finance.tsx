@@ -229,7 +229,7 @@ export function createAdminFinanceRoutes(deps: {
             try {
                 const client = await db.prepare(`SELECT name, company, email FROM clients WHERE id = ?`).bind(txClientId).first<any>();
                 if (client?.email && !String(client.email).endsWith('.local')) {
-                    const appUrl = (c.env.APP_URL || 'https://gundjatech.casimirogundja.workers.dev').replace(/\/$/, '');
+                    const appUrl = (c.env.APP_URL || 'https://gundjatech.com').replace(/\/$/, '');
                     const valFmt = txAmount.toLocaleString('pt-BR', { minimumFractionDigits: 2 });
                     const receiptUrl = `${appUrl}/portal/financeiro/${id}/recibo`;
                     await sendEmail(c.env, {

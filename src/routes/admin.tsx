@@ -965,7 +965,7 @@ async function autoProvisionPortalUserForClient(
         ]);
     } catch { }
 
-    const baseUrl = String(options.baseUrl || env?.APP_URL || 'https://gundjatech.casimirogundja.workers.dev').replace(/\/+$/, '');
+    const baseUrl = String(options.baseUrl || env?.APP_URL || 'https://gundjatech.com').replace(/\/+$/, '');
     const activateUrl = `${baseUrl}/redefinir-senha/${token}?email=${encodeURIComponent(rawEmail)}`;
     const whatsappMessage =
         `Olá, *${displayName}*! 👋\n\n` +
