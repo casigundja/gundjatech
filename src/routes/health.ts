@@ -18,10 +18,11 @@ healthRoutes.get('/api/health', async (c) => {
             d1: d1Test?.ok === 1 ? 'connected' : 'error'
         });
     } catch (err: unknown) {
+        console.error('[Health] Falha ao verificar D1:', err);
         return c.json({
             status: 'degraded',
             runtime: 'cloudflare-workers',
-            error: err instanceof Error ? err.message : 'Unknown error'
+            error: 'Falha interna ao verificar conectividade.'
         }, 500);
     }
 });

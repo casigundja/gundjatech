@@ -493,4 +493,47 @@ describe('Auditoria de Blindagem de Segurança (P0/P1/P2)', () => {
 
         expect(res.status).toBe(400);
     });
+
+    it('P1: deve aplicar Security Headers globais (X-Frame-Options DENY, nosniff, Referrer-Policy) e exibir PBKDF2-SHA256 na página de redefinição', async () => {
+        const res = await app.request('/login');
+        expect(res.status).toBe(200);
+        expect(res.headers.get('x-frame-options')).toBe('DENY');
+        expect(res.headers.get('x-content-type-options')).toBe('nosniff');
+        expect(res.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin');
+
+        const resetRes = await app.request('/redefinir-senha/token-teste?email=teste@gundjatech.com');
+        expect(resetRes.status).toBe(200);
+        const html = await resetRes.text();
+        expect(html).toContain('PBKDF2-SHA256');
+        expect(html).not.toContain('Criptografia bcrypt');
+    });
+
+    it('P1: deve aplicar bloqueio progressivo por e-mail em POST /auth/login mesmo alternando IPs', async () => {
+        const { env } = await createSecurityMockEnv();
+        const rlStore = new Map<string, string>();
+        env.KV_CACHE = {
+            get: async (k: string) => rlStore.get(k) ?? null,
+            put: async (k: string, v: string) => { rlStore.set(k, v); },
+            delete: async (k: string) => { rlStore.delete(k); }
+        } as any;
+
+        let lastStatus = 0;
+        for (let i = 0; i < 6; i++) {
+            const res = await app.request('/auth/login', {
+                method: 'POST',
+                headers: {
+                    'cf-connecting-ip': `198.51.100.${i + 1}`,
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    Accept: 'application/json'
+                },
+                body: new URLSearchParams({
+                    email: 'alvo@gundjatech.com',
+                    password: 'senha_errada'
+                }).toString()
+            }, env);
+            lastStatus = res.status;
+        }
+
+        expect(lastStatus).toBe(429);
+    });
 });

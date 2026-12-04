@@ -6757,6 +6757,74 @@ body.is-light-mode .gt-csel-opt-check {
     }
 }
 
+/* ==========================================================================
+   RESPONSIVIDADE MOBILE PARA TABELAS (CARTOES EMPILHADOS <= 768PX E 480PX)
+   ========================================================================== */
+@media (max-width: 768px) {
+    .gt-table-wrap:not(.gt-perm-form .gt-table-wrap) {
+        overflow-x: visible;
+    }
+
+    .gt-table-wrap:not(.gt-perm-form .gt-table-wrap) > table,
+    .gt-table-wrap:not(.gt-perm-form .gt-table-wrap) > table > tbody {
+        display: block;
+        width: 100%;
+    }
+
+    .gt-table-wrap:not(.gt-perm-form .gt-table-wrap) > table > thead {
+        display: none;
+    }
+
+    .gt-table-wrap:not(.gt-perm-form .gt-table-wrap) > table > tbody > tr {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-bottom: 12px;
+        padding: 14px;
+        border-radius: 14px;
+        border: 1px solid rgba(22, 116, 154, 0.22);
+        background: rgba(6, 59, 92, 0.28);
+    }
+
+    html[data-admin-theme="light"] .gt-table-wrap:not(.gt-perm-form .gt-table-wrap) > table > tbody > tr {
+        background: #FFFFFF !important;
+        border-color: #D4E3ED !important;
+        box-shadow: 0 4px 12px -6px rgba(6, 59, 92, 0.12);
+    }
+
+    .gt-table-wrap:not(.gt-perm-form .gt-table-wrap) > table > tbody > tr > td {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 4px 0 !important;
+        border: none !important;
+        width: 100% !important;
+        text-align: left !important;
+        white-space: normal !important;
+    }
+
+    .gt-table-wrap:not(.gt-perm-form .gt-table-wrap) > table > tbody > tr > td:last-child {
+        padding-top: 10px !important;
+        margin-top: 4px;
+        border-top: 1px solid rgba(22, 116, 154, 0.16) !important;
+        justify-content: flex-start;
+        flex-wrap: wrap;
+    }
+}
+
+@media (max-width: 480px) {
+    .gt-table-wrap:not(.gt-perm-form .gt-table-wrap) > table > tbody > tr {
+        padding: 12px;
+        border-radius: 12px;
+        gap: 6px;
+    }
+
+    .gt-page-header h1 {
+        font-size: 1.15rem !important;
+    }
+}
+
 
 
 

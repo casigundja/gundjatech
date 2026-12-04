@@ -1,7 +1,12 @@
 import { Hono } from 'hono';
 import { Env, AppVariables, UserRole } from '../types/env';
 import { requireAuth, requireGuest } from '../middleware/auth';
-import { rateLimit } from '../middleware/security';
+import {
+    rateLimit,
+    checkLoginProgressiveLock,
+    recordLoginFailure,
+    clearLoginFailures
+} from '../middleware/security';
 import { verifyPassword, hashPassword } from '../lib/password';
 import { createSession, destroySession, destroyAllUserSessions } from '../lib/session';
 import { findUserByEmail, createUser, updateUserPassword } from '../lib/users';
@@ -40,8 +45,19 @@ authRoutes.post('/login', rateLimit({ keyPrefix: 'auth_login', maxRequests: 15, 
         return c.redirect('/login?error=' + encodeURIComponent('Preencha seu e-mail e senha.'));
     }
 
+    const lockState = await checkLoginProgressiveLock(c, email);
+    if (lockState.locked) {
+        c.header('Retry-After', String(lockState.retryAfterSeconds));
+        const lockMsg = `Muitas tentativas de login falhas. Aguarde ${lockState.retryAfterSeconds}s e tente novamente.`;
+        if (c.req.header('accept')?.includes('application/json')) {
+            return c.json({ error: 'Too Many Requests', message: lockMsg }, 429);
+        }
+        return c.redirect('/login?error=' + encodeURIComponent(lockMsg));
+    }
+
     const user = await findUserByEmail(c.env.DB, email);
     if (!user) {
+        await recordLoginFailure(c, email);
         if (c.req.header('accept')?.includes('application/json')) {
             return c.json({ error: 'Unauthorized', message: 'As credenciais informadas não correspondem aos nossos registros.' }, 401);
         }
@@ -58,11 +74,14 @@ authRoutes.post('/login', rateLimit({ keyPrefix: 'auth_login', maxRequests: 15, 
     const { valid, needsRehash } = await verifyPassword(password, user.password);
 
     if (!valid) {
+        await recordLoginFailure(c, email);
         if (c.req.header('accept')?.includes('application/json')) {
             return c.json({ error: 'Unauthorized', message: 'As credenciais informadas não correspondem aos nossos registros.' }, 401);
         }
         return c.redirect('/login?error=' + encodeURIComponent('E-mail ou senha incorretos.'));
     }
+
+    await clearLoginFailures(c, email);
 
     // Se a senha precisar de re-hash para PBKDF2, atualiza no D1 de forma transparente
     if (needsRehash) {

@@ -90,4 +90,39 @@ describe('Fase 4 - Módulo 1: Website Público & Landing Pages (Estrutura Origin
         const text = await res.text();
         expect(text).toContain('<rss version="2.0">');
     });
+
+    it('deve aplicar redirects 301 para barra final, URLs legadas do blog, /about e /favicon.png', async () => {
+        const trailing = await app.request('https://gundjatech.com/servicos/');
+        expect(trailing.status).toBe(301);
+        expect(trailing.headers.get('location')).toBe('https://gundjatech.com/servicos');
+
+        const legacyBlog = await app.request('https://gundjatech.com/entenda-o-que-e-aplicacao-web');
+        expect(legacyBlog.status).toBe(301);
+        expect(legacyBlog.headers.get('location')).toBe('/blog/entenda-o-que-e-aplicacao-web');
+
+        const about = await app.request('https://gundjatech.com/about');
+        expect(about.status).toBe(301);
+        expect(about.headers.get('location')).toBe('/sobre');
+
+        const fav = await app.request('https://gundjatech.com/favicon.png');
+        expect(fav.status).toBe(301);
+        expect(fav.headers.get('location')).toBe('/img/favicon.svg');
+    });
+
+    it('deve servir ads.txt, app-ads.txt, /.well-known/security.txt e /cases/rachi', async () => {
+        const ads = await app.request('/ads.txt');
+        expect(ads.status).toBe(200);
+        expect(await ads.text()).toContain('gundjatech.com');
+
+        const appAds = await app.request('/app-ads.txt');
+        expect(appAds.status).toBe(200);
+
+        const sec = await app.request('/.well-known/security.txt');
+        expect(sec.status).toBe(200);
+        expect(await sec.text()).toContain('casimirogundja@gmail.com');
+
+        const rachi = await app.request('/cases/rachi');
+        expect(rachi.status).toBe(200);
+        expect(await rachi.text()).toContain('RACHI');
+    });
 });

@@ -8,14 +8,14 @@ export const securityHeaders: MiddlewareHandler<{ Bindings: Env; Variables: AppV
     await next();
 
     c.header('X-Content-Type-Options', 'nosniff');
-    c.header('X-Frame-Options', 'SAMEORIGIN');
+    c.header('X-Frame-Options', 'DENY');
     c.header('X-XSS-Protection', '1; mode=block');
     c.header('Referrer-Policy', 'strict-origin-when-cross-origin');
     c.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
     c.header('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
     c.header(
         'Content-Security-Policy-Report-Only',
-        "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https:; frame-ancestors 'self'; object-src 'none'; base-uri 'self'"
+        "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https:; frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
     );
 };
 
@@ -122,4 +122,99 @@ export function rateLimit(options: {
 
         await next();
     };
+}
+
+function getClientIp(c: any): string {
+    return (
+        c.req.header('cf-connecting-ip') ||
+        c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ||
+        'unknown'
+    );
+}
+
+/**
+ * Verifica se há bloqueio progressivo ativo para o IP ou e-mail no login.
+ */
+export async function checkLoginProgressiveLock(
+    c: any,
+    email: string
+): Promise<{ locked: boolean; retryAfterSeconds: number }> {
+    const kv = c.env?.KV_CACHE;
+    if (!kv || typeof kv.get !== 'function') {
+        return { locked: false, retryAfterSeconds: 0 };
+    }
+    const ip = getClientIp(c);
+    const normEmail = email.trim().toLowerCase();
+    const now = Math.floor(Date.now() / 1000);
+
+    try {
+        const [ipLockRaw, emailLockRaw] = await Promise.all([
+            kv.get(`rl:login_lock:ip:${ip}`),
+            normEmail ? kv.get(`rl:login_lock:email:${normEmail}`) : Promise.resolve(null)
+        ]);
+        const ipUntil = ipLockRaw ? parseInt(ipLockRaw, 10) || 0 : 0;
+        const emailUntil = emailLockRaw ? parseInt(emailLockRaw, 10) || 0 : 0;
+        const lockUntil = Math.max(ipUntil, emailUntil);
+        if (lockUntil > now) {
+            return { locked: true, retryAfterSeconds: lockUntil - now };
+        }
+    } catch { }
+    return { locked: false, retryAfterSeconds: 0 };
+}
+
+/**
+ * Registra falha de login por IP e por e-mail aplicando bloqueio progressivo (60s -> 300s -> 900s -> 3600s).
+ */
+export async function recordLoginFailure(c: any, email: string): Promise<void> {
+    const kv = c.env?.KV_CACHE;
+    if (!kv || typeof kv.get !== 'function' || typeof kv.put !== 'function') return;
+    const ip = getClientIp(c);
+    const normEmail = email.trim().toLowerCase();
+    const now = Math.floor(Date.now() / 1000);
+
+    const calcLockSeconds = (fails: number): number => {
+        if (fails >= 16) return 3600;
+        if (fails >= 12) return 900;
+        if (fails >= 8) return 300;
+        if (fails >= 5) return 60;
+        return 0;
+    };
+
+    const keys = [`ip:${ip}`];
+    if (normEmail) keys.push(`email:${normEmail}`);
+
+    try {
+        await Promise.all(
+            keys.map(async (k) => {
+                const failKey = `rl:login_fail:${k}`;
+                const raw = await kv.get(failKey);
+                const nextFails = (raw ? parseInt(raw, 10) || 0 : 0) + 1;
+                await kv.put(failKey, String(nextFails), { expirationTtl: 3600 });
+
+                const lockSec = calcLockSeconds(nextFails);
+                if (lockSec > 0) {
+                    await kv.put(`rl:login_lock:${k}`, String(now + lockSec), {
+                        expirationTtl: Math.max(60, lockSec + 10)
+                    });
+                }
+            })
+        );
+    } catch { }
+}
+
+/**
+ * Limpa contadores de falha e bloqueio após login bem-sucedido.
+ */
+export async function clearLoginFailures(c: any, email: string): Promise<void> {
+    const kv = c.env?.KV_CACHE;
+    if (!kv || typeof kv.delete !== 'function') return;
+    const ip = getClientIp(c);
+    const normEmail = email.trim().toLowerCase();
+    const keys = [`ip:${ip}`];
+    if (normEmail) keys.push(`email:${normEmail}`);
+    try {
+        await Promise.all(
+            keys.flatMap((k) => [kv.delete(`rl:login_fail:${k}`), kv.delete(`rl:login_lock:${k}`)])
+        );
+    } catch { }
 }

@@ -106,6 +106,6 @@ uploadRoutes.post('/api/uploads', requireAuth, async (c) => {
         }, 201);
     } catch (err: any) {
         console.error('Erro no processamento de upload R2:', err);
-        return c.json({ error: err.message || 'Erro interno ao realizar upload' }, 500);
+        return c.json({ error: 'Erro interno ao realizar upload. Tente novamente.' }, 500);
     }
 });
