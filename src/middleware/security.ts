@@ -14,8 +14,8 @@ export const securityHeaders: MiddlewareHandler<{ Bindings: Env; Variables: AppV
     c.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
     c.header('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
     c.header(
-        'Content-Security-Policy-Report-Only',
-        "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https:; frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+        'Content-Security-Policy',
+        "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' https:; frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
     );
 };
 

@@ -500,6 +500,8 @@ describe('Auditoria de Blindagem de Segurança (P0/P1/P2)', () => {
         expect(res.headers.get('x-frame-options')).toBe('DENY');
         expect(res.headers.get('x-content-type-options')).toBe('nosniff');
         expect(res.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin');
+        expect(res.headers.get('content-security-policy')).toContain("frame-ancestors 'none'");
+        expect(res.headers.get('content-security-policy')).toContain("object-src 'none'");
 
         const resetRes = await app.request('/redefinir-senha/token-teste?email=teste@gundjatech.com');
         expect(resetRes.status).toBe(200);
