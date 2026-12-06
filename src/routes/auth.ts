@@ -8,11 +8,11 @@ import {
     clearLoginFailures
 } from '../middleware/security';
 import { verifyPassword, hashPassword, validatePasswordPolicy } from '../lib/password';
-import { createSession, destroySession, destroyAllUserSessions } from '../lib/session';
+import { createSession, destroySession, destroyAllUserSessions, destroyAllUserSessionsExcept } from '../lib/session';
 import { findUserByEmail, createUser, updateUserPassword } from '../lib/users';
 import { logActivity, getRequestAuditMeta } from '../lib/audit';
 import { generateRandomToken, sha256Hex, timingSafeEqual } from '../lib/crypto';
-import { sendPasswordResetEmail } from '../lib/email';
+import { sendPasswordResetEmail, sendEmail, renderEmailTemplate, escapeEmailHtml } from '../lib/email';
 import { renderAuthBladePage } from '../views/auth-blade-templates';
 
 export const authRoutes = new Hono<{ Bindings: Env; Variables: AppVariables }>();
@@ -132,18 +132,84 @@ authRoutes.post('/login', rateLimit({ keyPrefix: 'auth_login', maxRequests: 15, 
         is_active: Boolean(user.is_active)
     };
 
-    const { cookieHeader } = await createSession(
+    // Evita sessão órfã caso este mesmo navegador já possua um cookie de sessão anterior
+    const previousBrowserSessionId = c.get('sessionId');
+    if (previousBrowserSessionId) {
+        await destroySession(c.env, previousBrowserSessionId);
+    }
+
+    const clientIp = auditMeta.ipAddress || undefined;
+    const userAgent = auditMeta.userAgent || undefined;
+
+    const { sessionId, cookieHeader } = await createSession(
         c.env,
         sessionPayload,
-        c.req.header('cf-connecting-ip'),
-        c.req.header('user-agent'),
+        clientIp,
+        userAgent,
         remember
     );
+
+    // Política de Sessão Única Estrita (Admin/Staff e Cliente):
+    // Um novo login encerra imediatamente qualquer sessão anterior da mesma conta em outros dispositivos.
+    const replacedSessions = await destroyAllUserSessionsExcept(c.env, user.id, sessionId, {
+        reason: 'concurrent_login'
+    });
+
+    if (replacedSessions.length > 0) {
+        await logActivity(c.env.DB, {
+            userId: user.id,
+            action: 'auth.session_replaced',
+            modelType: 'User',
+            modelId: user.id,
+            ...auditMeta,
+            metadata: {
+                role: user.role,
+                replaced_count: replacedSessions.length,
+                previous_ips: replacedSessions.map((s) => s.ip_address).filter(Boolean)
+            }
+        });
+
+        const fromDifferentContext = replacedSessions.some(
+            (s) =>
+                (Boolean(s.ip_address) && Boolean(clientIp) && s.ip_address !== clientIp) ||
+                (Boolean(s.user_agent) && Boolean(userAgent) && s.user_agent !== userAgent)
+        );
+
+        if (fromDifferentContext && c.env.RESEND_API_KEY && user.email && !user.email.endsWith('.local')) {
+            const appUrl = (c.env.APP_URL || 'https://gundjatech.com').replace(/\/$/, '');
+            const safeIp = escapeEmailHtml(clientIp || 'Não identificado');
+            const safeUa = escapeEmailHtml((userAgent || 'Navegador não identificado').slice(0, 140));
+            try {
+                await sendEmail(c.env, {
+                    to: user.email,
+                    subject: 'Alerta de Segurança • Novo acesso à sua conta GundjaTech',
+                    html: renderEmailTemplate(
+                        'Novo Login Detectado',
+                        `<p>Olá, <strong>${escapeEmailHtml(user.name)}</strong>!</p>
+                         <p>Identificamos um novo login na sua conta e, por política de <strong>sessão única</strong>, o acesso anterior foi desconectado automaticamente.</p>
+                         <p style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px 14px;font-size:13px;color:#0f172a;">
+                            <strong>IP:</strong> ${safeIp}<br/>
+                            <strong>Dispositivo/Navegador:</strong> ${safeUa}
+                         </p>
+                         <p>Se foi você, nenhuma ação é necessária. Caso não reconheça este acesso, redefina sua senha imediatamente.</p>`,
+                        { text: 'Redefinir minha senha', url: `${appUrl}/esqueci-minha-senha` }
+                    )
+                });
+            } catch {
+                // Falha no envio de e-mail não deve bloquear o login
+            }
+        }
+    }
 
     c.header('Set-Cookie', cookieHeader);
 
     if (c.req.header('accept')?.includes('application/json')) {
-        return c.json({ ok: true, message: 'Autenticado com sucesso', user: sessionPayload });
+        return c.json({
+            ok: true,
+            message: 'Autenticado com sucesso',
+            user: sessionPayload,
+            replaced_previous_sessions: replacedSessions.length
+        });
     }
 
     const redirectUrl = sessionPayload.role === 'client' ? '/portal/dashboard' : '/admin/dashboard';
@@ -284,6 +350,11 @@ authRoutes.post('/cadastro', rateLimit({ keyPrefix: 'auth_register', maxRequests
         ...getRequestAuditMeta(c),
         metadata: { client_id: newUser.client_id ?? null }
     });
+
+    const previousBrowserSessionId = c.get('sessionId');
+    if (previousBrowserSessionId) {
+        await destroySession(c.env, previousBrowserSessionId);
+    }
 
     const { cookieHeader } = await createSession(
         c.env,

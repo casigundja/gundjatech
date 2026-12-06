@@ -4,6 +4,18 @@ import { generateRandomToken, hmacSign, hmacVerify } from './crypto';
 const SESSION_COOKIE_NAME = 'gt_session';
 const DEFAULT_SESSION_TTL = 60 * 60 * 24 * 7; // 7 dias
 const REMEMBER_ME_TTL = 60 * 60 * 24 * 30; // 30 dias
+const REVOKED_REASON_TTL = 60 * 60 * 24; // 24 horas para exibir aviso no dispositivo desconectado
+
+export type SessionRevocationReason = 'concurrent_login';
+
+export interface RevokedSessionInfo {
+    id: string;
+    ip_address?: string | null;
+    user_agent?: string | null;
+    last_activity?: number | null;
+}
+
+export const CLEAR_SESSION_COOKIE = `${SESSION_COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`;
 
 export async function createSession(
     env: Env,
@@ -41,10 +53,10 @@ export async function createSession(
     return { sessionId, cookieHeader };
 }
 
-export async function getSession(
+async function extractVerifiedSessionId(
     env: Env,
     cookieHeader?: string | null
-): Promise<{ user: UserSessionPayload; sessionId: string } | null> {
+): Promise<string | null> {
     if (!cookieHeader) {
         return null;
     }
@@ -67,67 +79,140 @@ export async function getSession(
         return null;
     }
 
+    return sessionId;
+}
+
+export async function getSession(
+    env: Env,
+    cookieHeader?: string | null
+): Promise<{ user: UserSessionPayload; sessionId: string } | null> {
+    const state = await resolveSessionState(env, cookieHeader);
+    if (state.user && state.sessionId) {
+        return { user: state.user, sessionId: state.sessionId };
+    }
+    return null;
+}
+
+export async function resolveSessionState(
+    env: Env,
+    cookieHeader?: string | null
+): Promise<
+    | { user: UserSessionPayload; sessionId: string; revokedReason: null }
+    | { user: null; sessionId: null; revokedReason: SessionRevocationReason | null }
+> {
+    const sessionId = await extractVerifiedSessionId(env, cookieHeader);
+    if (!sessionId) {
+        return { user: null, sessionId: null, revokedReason: null };
+    }
+
     // 1. Tenta KV primeiro
     try {
         const cached = await env.KV_SESSIONS.get(`session:${sessionId}`);
         if (cached) {
-            return { user: JSON.parse(cached) as UserSessionPayload, sessionId };
+            return { user: JSON.parse(cached) as UserSessionPayload, sessionId, revokedReason: null };
         }
     } catch {}
 
     // 2. Consulta D1
-    const row = await env.DB.prepare(
-        `SELECT payload, last_activity FROM sessions WHERE id = ?`
-    )
-        .bind(sessionId)
-        .first<{ payload: string; last_activity: number }>();
+    let row: { payload: string; last_activity: number } | null = null;
+    try {
+        row = await env.DB.prepare(
+            `SELECT payload, last_activity FROM sessions WHERE id = ?`
+        )
+            .bind(sessionId)
+            .first<{ payload: string; last_activity: number }>();
+    } catch {
+        row = null;
+    }
 
     if (!row) {
-        return null;
+        // Verifica se a sessão foi derrubada por login concorrente em outro dispositivo
+        let revokedReason: SessionRevocationReason | null = null;
+        try {
+            const marker = await env.KV_SESSIONS?.get(`revoked:${sessionId}`);
+            if (marker === 'concurrent_login') {
+                revokedReason = 'concurrent_login';
+                try {
+                    await env.KV_SESSIONS.delete(`revoked:${sessionId}`);
+                } catch {}
+            }
+        } catch {}
+
+        return { user: null, sessionId: null, revokedReason };
     }
 
     const now = Math.floor(Date.now() / 1000);
     if (now - row.last_activity > REMEMBER_ME_TTL) {
         await destroySession(env, sessionId);
-        return null;
+        return { user: null, sessionId: null, revokedReason: null };
     }
 
     const user = JSON.parse(row.payload) as UserSessionPayload;
-    return { user, sessionId };
+    return { user, sessionId, revokedReason: null };
 }
 
 export async function destroySession(env: Env, sessionId: string): Promise<string> {
-    await env.DB.prepare(`DELETE FROM sessions WHERE id = ?`).bind(sessionId).run();
+    try {
+        await env.DB.prepare(`DELETE FROM sessions WHERE id = ?`).bind(sessionId).run();
+    } catch {}
     try {
         await env.KV_SESSIONS.delete(`session:${sessionId}`);
     } catch {}
 
-    return `${SESSION_COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`;
+    return CLEAR_SESSION_COOKIE;
 }
 
 export async function destroyAllUserSessionsExcept(
     env: Env,
     userId: number,
-    keepSessionId: string
-): Promise<void> {
+    keepSessionId: string,
+    options?: { reason?: SessionRevocationReason }
+): Promise<RevokedSessionInfo[]> {
+    let revokedSessions: RevokedSessionInfo[] = [];
     try {
         const rows = await env.DB.prepare(
-            `SELECT id FROM sessions WHERE user_id = ? AND id != ?`
+            `SELECT id, ip_address, user_agent, last_activity FROM sessions WHERE user_id = ? AND id != ?`
         )
             .bind(userId, keepSessionId)
-            .all<{ id: string }>();
-        for (const r of rows.results || []) {
+            .all<RevokedSessionInfo>();
+        revokedSessions = rows.results || [];
+        for (const r of revokedSessions) {
             try {
                 await env.KV_SESSIONS.delete(`session:${r.id}`);
             } catch {}
+            if (options?.reason) {
+                try {
+                    await env.KV_SESSIONS.put(`revoked:${r.id}`, options.reason, { expirationTtl: REVOKED_REASON_TTL });
+                } catch {}
+            }
         }
     } catch {}
 
-    await env.DB.prepare(
-        `DELETE FROM sessions WHERE user_id = ? AND id != ?`
-    )
-        .bind(userId, keepSessionId)
-        .run();
+    try {
+        await env.DB.prepare(
+            `DELETE FROM sessions WHERE user_id = ? AND id != ?`
+        )
+            .bind(userId, keepSessionId)
+            .run();
+    } catch {}
+
+    return revokedSessions;
+}
+
+export async function getActiveSessionInfo(
+    db: D1Database | undefined,
+    sessionId: string | null | undefined
+): Promise<RevokedSessionInfo | null> {
+    if (!db || !sessionId) return null;
+    try {
+        return await db.prepare(
+            `SELECT id, ip_address, user_agent, last_activity FROM sessions WHERE id = ? LIMIT 1`
+        )
+            .bind(sessionId)
+            .first<RevokedSessionInfo>();
+    } catch {
+        return null;
+    }
 }
 
 export async function destroyAllUserSessions(env: Env, userId: number): Promise<void> {

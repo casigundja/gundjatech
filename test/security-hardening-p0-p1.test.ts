@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import app from '../src/index';
 import { hmacSign } from '../src/lib/crypto';
 import { createUser } from '../src/lib/users';
-import { validatePasswordPolicy } from '../src/lib/password';
+import { hashPassword, validatePasswordPolicy } from '../src/lib/password';
 import { logActivity, sanitizeAuditMetadata } from '../src/lib/audit';
 import { validateUploadMagicBytes } from '../src/lib/storage';
 
@@ -597,5 +597,279 @@ describe('Auditoria RACHI (GPT) -> GundjaTech: Fase 2.5 — Qualidade & Integrid
         }, env);
         expect(goodRes.status).toBe(201);
         expect(storedKeys.length).toBe(1);
+    });
+});
+
+describe('Sessão Única Estrita (Admin/Staff e Cliente)', () => {
+    async function createSingleSessionEnv() {
+        const passwordHash = await hashPassword('SenhaForte2026');
+        const users = [
+            { id: 1, name: 'Admin Único', email: 'admin@gundjatech.com', role: 'admin', password: passwordHash, is_active: 1, phone: null, company: 'GundjaTech' },
+            { id: 2, name: 'Cliente Único', email: 'cliente@empresa.com', role: 'client', password: passwordHash, is_active: 1, phone: null, company: 'Empresa X' }
+        ];
+        const sessions: Array<{ id: string; user_id: number; ip_address: string | null; user_agent: string | null; payload: string; last_activity: number }> = [];
+        const activityLogs: Array<{ user_id: number | null; action: string; metadata: string | null }> = [];
+        const kvStore = new Map<string, string>();
+
+        const mockDb: any = {
+            prepare: (sql: string) => {
+                const q = sql.toLowerCase();
+                return {
+                    bind: (...params: any[]) => ({
+                        first: async () => {
+                            if (q.includes('from users where lower(email) = ?')) {
+                                return users.find((u) => u.email.toLowerCase() === String(params[0]).toLowerCase()) || null;
+                            }
+                            if (q.includes('from users where id = ?')) {
+                                return users.find((u) => u.id === Number(params[0])) || null;
+                            }
+                            if (q.includes('from sessions where id = ?')) {
+                                return sessions.find((s) => s.id === String(params[0])) || null;
+                            }
+                            return null;
+                        },
+                        all: async () => {
+                            if (q.includes('from sessions where user_id = ? and id != ?')) {
+                                return {
+                                    results: sessions.filter(
+                                        (s) => s.user_id === Number(params[0]) && s.id !== String(params[1])
+                                    )
+                                };
+                            }
+                            if (q.includes('from sessions where user_id = ?')) {
+                                return { results: sessions.filter((s) => s.user_id === Number(params[0])) };
+                            }
+                            return { results: [] };
+                        },
+                        run: async () => {
+                            if (q.includes('insert into sessions')) {
+                                sessions.push({
+                                    id: String(params[0]),
+                                    user_id: Number(params[1]),
+                                    ip_address: params[2] ?? null,
+                                    user_agent: params[3] ?? null,
+                                    payload: String(params[4]),
+                                    last_activity: Number(params[5])
+                                });
+                                return { meta: { changes: 1 } };
+                            }
+                            if (q.includes('delete from sessions where user_id = ? and id != ?')) {
+                                let removed = 0;
+                                for (let i = sessions.length - 1; i >= 0; i--) {
+                                    if (sessions[i].user_id === Number(params[0]) && sessions[i].id !== String(params[1])) {
+                                        sessions.splice(i, 1);
+                                        removed++;
+                                    }
+                                }
+                                return { meta: { changes: removed } };
+                            }
+                            if (q.includes('delete from sessions where id = ?')) {
+                                const idx = sessions.findIndex((s) => s.id === String(params[0]));
+                                if (idx >= 0) {
+                                    sessions.splice(idx, 1);
+                                    return { meta: { changes: 1 } };
+                                }
+                                return { meta: { changes: 0 } };
+                            }
+                            if (q.includes('insert into activity_logs')) {
+                                activityLogs.push({
+                                    user_id: params[0] ?? null,
+                                    action: String(params[1]),
+                                    metadata: params[6] ?? null
+                                });
+                                return { meta: { changes: 1 } };
+                            }
+                            return { meta: { changes: 1 } };
+                        }
+                    }),
+                    all: async () => ({ results: [] })
+                };
+            }
+        };
+
+        const env = {
+            DB: mockDb,
+            SESSION_SECRET: TEST_SECRET,
+            KV_SESSIONS: {
+                get: async (k: string) => kvStore.get(k) ?? null,
+                put: async (k: string, v: string) => { kvStore.set(k, v); },
+                delete: async (k: string) => { kvStore.delete(k); }
+            },
+            KV_CACHE: {
+                get: async () => null,
+                put: async () => {},
+                delete: async () => {}
+            }
+        } as any;
+
+        return { env, sessions, activityLogs, kvStore };
+    }
+
+    function extractSessionCookie(res: Response): string {
+        const setCookie = res.headers.get('set-cookie') || '';
+        const match = setCookie.match(/gt_session=([^;]+)/);
+        expect(match).not.toBeNull();
+        return `gt_session=${match![1]}`;
+    }
+
+    it('Admin/Staff: segundo login em outro dispositivo derruba imediatamente o acesso anterior e exibe aviso claro', async () => {
+        const { env, sessions, activityLogs } = await createSingleSessionEnv();
+
+        // Dispositivo A faz login como admin
+        const loginA = await app.request('https://gundjatech.com/login', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                Accept: 'application/json',
+                Origin: 'https://gundjatech.com',
+                'CF-Connecting-IP': '198.51.100.10',
+                'User-Agent': 'Mozilla/5.0 Chrome/125 Windows'
+            },
+            body: new URLSearchParams({ email: 'admin@gundjatech.com', password: 'SenhaForte2026' }).toString()
+        }, env);
+        expect(loginA.status).toBe(200);
+        const cookieA = extractSessionCookie(loginA);
+
+        // Dispositivo A acessa rota autenticada normalmente
+        const checkA1 = await app.request('https://gundjatech.com/minha-conta/me', {
+            headers: { Cookie: cookieA }
+        }, env);
+        expect(checkA1.status).toBe(200);
+
+        // Dispositivo B faz login com a MESMA conta admin
+        const loginB = await app.request('https://gundjatech.com/login', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                Accept: 'application/json',
+                Origin: 'https://gundjatech.com',
+                'CF-Connecting-IP': '203.0.113.55',
+                'User-Agent': 'Mozilla/5.0 Safari/17 iPhone'
+            },
+            body: new URLSearchParams({ email: 'admin@gundjatech.com', password: 'SenhaForte2026' }).toString()
+        }, env);
+        expect(loginB.status).toBe(200);
+        const dataB = (await loginB.json()) as any;
+        expect(dataB.replaced_previous_sessions).toBe(1);
+        const cookieB = extractSessionCookie(loginB);
+
+        // Apenas 1 sessão ativa permanece no banco + evento auditado
+        expect(sessions.length).toBe(1);
+        expect(activityLogs.some((l) => l.action === 'auth.session_replaced' && l.user_id === 1)).toBe(true);
+
+        // Dispositivo B continua autenticado
+        const checkB = await app.request('https://gundjatech.com/minha-conta/me', {
+            headers: { Cookie: cookieB }
+        }, env);
+        expect(checkB.status).toBe(200);
+
+        // Dispositivo A é desconectado no próximo acesso com redirecionamento claro e cookie limpo
+        const checkA2 = await app.request('https://gundjatech.com/admin/dashboard', {
+            headers: { Cookie: cookieA }
+        }, env);
+        expect(checkA2.status).toBe(302);
+        const location = decodeURIComponent(checkA2.headers.get('location') || '');
+        expect(location).toContain('/login?error=');
+        expect(location).toContain('outro dispositivo');
+        expect(checkA2.headers.get('set-cookie') || '').toContain('gt_session=;');
+    });
+
+    it('Cliente: segundo login em outro dispositivo derruba imediatamente o primeiro (JSON 401 SESSION_REPLACED e redirect HTML)', async () => {
+        const { env, sessions, activityLogs } = await createSingleSessionEnv();
+
+        // Cliente Dispositivo A faz login
+        const loginA = await app.request('https://gundjatech.com/login', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                Accept: 'application/json',
+                Origin: 'https://gundjatech.com',
+                'CF-Connecting-IP': '198.51.100.20',
+                'User-Agent': 'Mozilla/5.0 Chrome/125 Android'
+            },
+            body: new URLSearchParams({ email: 'cliente@empresa.com', password: 'SenhaForte2026' }).toString()
+        }, env);
+        expect(loginA.status).toBe(200);
+        const cookieA = extractSessionCookie(loginA);
+
+        // Cliente Dispositivo B faz login com a mesma conta
+        const loginB = await app.request('https://gundjatech.com/login', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                Accept: 'application/json',
+                Origin: 'https://gundjatech.com',
+                'CF-Connecting-IP': '203.0.113.88',
+                'User-Agent': 'Mozilla/5.0 Firefox/128 Windows'
+            },
+            body: new URLSearchParams({ email: 'cliente@empresa.com', password: 'SenhaForte2026' }).toString()
+        }, env);
+        expect(loginB.status).toBe(200);
+        const cookieB = extractSessionCookie(loginB);
+        expect(sessions.length).toBe(1);
+        expect(activityLogs.some((l) => l.action === 'auth.session_replaced' && l.user_id === 2)).toBe(true);
+
+        // Dispositivo A em chamada JSON recebe 401 SESSION_REPLACED
+        const checkAJson = await app.request('https://gundjatech.com/minha-conta/me', {
+            headers: { Cookie: cookieA, Accept: 'application/json' }
+        }, env);
+        expect(checkAJson.status).toBe(401);
+        const bodyA = (await checkAJson.json()) as any;
+        expect(bodyA.code).toBe('SESSION_REPLACED');
+        expect(bodyA.message).toContain('outro dispositivo');
+
+        // Dispositivo C faz novo login derrubando B -> B em rota HTML (/portal/dashboard) recebe redirect com aviso
+        const loginC = await app.request('https://gundjatech.com/login', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                Accept: 'application/json',
+                Origin: 'https://gundjatech.com',
+                'CF-Connecting-IP': '203.0.113.99',
+                'User-Agent': 'Mozilla/5.0 Edge/125 Windows'
+            },
+            body: new URLSearchParams({ email: 'cliente@empresa.com', password: 'SenhaForte2026' }).toString()
+        }, env);
+        expect(loginC.status).toBe(200);
+
+        const checkBHtml = await app.request('https://gundjatech.com/portal/dashboard', {
+            headers: { Cookie: cookieB }
+        }, env);
+        expect(checkBHtml.status).toBe(302);
+        const locB = decodeURIComponent(checkBHtml.headers.get('location') || '');
+        expect(locB).toContain('/login?error=');
+        expect(locB).toContain('outro dispositivo');
+    });
+
+    it('Mesmo navegador refazendo POST /login limpa a sessão anterior sem deixar sessão órfã', async () => {
+        const { env, sessions, kvStore } = await createSingleSessionEnv();
+
+        const login1 = await app.request('https://gundjatech.com/login', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                Accept: 'application/json',
+                Origin: 'https://gundjatech.com'
+            },
+            body: new URLSearchParams({ email: 'admin@gundjatech.com', password: 'SenhaForte2026' }).toString()
+        }, env);
+        const cookie1 = extractSessionCookie(login1);
+        const oldSessionId = sessions[0].id;
+
+        const login2 = await app.request('https://gundjatech.com/login', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                Accept: 'application/json',
+                Origin: 'https://gundjatech.com',
+                Cookie: cookie1
+            },
+            body: new URLSearchParams({ email: 'admin@gundjatech.com', password: 'SenhaForte2026' }).toString()
+        }, env);
+        expect(login2.status).toBe(200);
+        expect(sessions.length).toBe(1);
+        expect(sessions[0].id).not.toBe(oldSessionId);
+        expect(kvStore.has(`session:${oldSessionId}`)).toBe(false);
+        expect(kvStore.has(`revoked:${oldSessionId}`)).toBe(false);
     });
 });

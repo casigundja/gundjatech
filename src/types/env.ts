@@ -54,4 +54,5 @@ export interface UserSessionPayload {
 export interface AppVariables {
     user?: UserSessionPayload | null;
     sessionId?: string | null;
+    sessionRevokedReason?: 'concurrent_login' | null;
 }

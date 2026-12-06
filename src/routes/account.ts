@@ -5,7 +5,7 @@ import { rateLimit } from '../middleware/security';
 import { findUserById, updateUserProfile, updateUserPassword } from '../lib/users';
 import { verifyPassword, hashPassword, validatePasswordPolicy } from '../lib/password';
 import { logActivity, getRequestAuditMeta } from '../lib/audit';
-import { destroyAllUserSessionsExcept } from '../lib/session';
+import { destroyAllUserSessionsExcept, getActiveSessionInfo } from '../lib/session';
 import { putFile, generateStorageKey } from '../lib/storage';
 import { AccountView } from '../views/account';
 
@@ -26,10 +26,12 @@ accountRoutes.get('/', async (c) => {
 
     const successMsg = c.req.query('success') || null;
     const errorMsg = c.req.query('error') || null;
+    const activeSession = await getActiveSessionInfo(c.env.DB, c.get('sessionId'));
 
     return c.html(
         AccountView({
             user,
+            activeSession,
             successMessage: successMsg,
             errorMessage: errorMsg,
         }) as any

@@ -12,8 +12,39 @@ interface AccountViewProps {
         company?: string | null;
         created_at?: string | null;
     };
+    activeSession?: {
+        id: string;
+        ip_address?: string | null;
+        user_agent?: string | null;
+        last_activity?: number | null;
+    } | null;
     successMessage?: string | null;
     errorMessage?: string | null;
+}
+
+function summarizeUserAgent(ua?: string | null): string {
+    if (!ua) return 'Dispositivo atual';
+    const browser = /Edg\//i.test(ua)
+        ? 'Microsoft Edge'
+        : /Chrome\//i.test(ua) && !/Chromium/i.test(ua)
+            ? 'Google Chrome'
+            : /Firefox\//i.test(ua)
+                ? 'Mozilla Firefox'
+                : /Safari\//i.test(ua) && !/Chrome\//i.test(ua)
+                    ? 'Safari'
+                    : 'Navegador Web';
+    const os = /Windows/i.test(ua)
+        ? 'Windows'
+        : /Android/i.test(ua)
+            ? 'Android'
+            : /iPhone|iPad|iOS/i.test(ua)
+                ? 'iOS'
+                : /Mac OS X|Macintosh/i.test(ua)
+                    ? 'macOS'
+                    : /Linux/i.test(ua)
+                        ? 'Linux'
+                        : '';
+    return os ? `${browser} • ${os}` : browser;
 }
 
 const ROLE_TITLES: Record<string, string> = {
@@ -26,7 +57,7 @@ const ROLE_TITLES: Record<string, string> = {
     client: 'Cliente do Portal',
 };
 
-export const AccountView: FC<AccountViewProps> = ({ user, successMessage, errorMessage }) => {
+export const AccountView: FC<AccountViewProps> = ({ user, activeSession, successMessage, errorMessage }) => {
     const isClient = user.role === 'client';
     const backHref = isClient ? '/portal' : '/admin/dashboard';
     const initials = (user.name || 'GT').slice(0, 2).toUpperCase();
@@ -243,12 +274,33 @@ export const AccountView: FC<AccountViewProps> = ({ user, successMessage, errorM
                     </aside>
 
                     <aside class="gtb-card space-y-3 min-w-0">
-                        <div>
+                        <div class="flex items-center justify-between gap-2">
                             <h2 class="gt-font-display text-sm font-extrabold text-white">Proteção da Conta</h2>
-                            <p class="text-xs text-[#8C95AA] mt-0.5 leading-relaxed">
-                                Sua sessão é protegida com assinatura criptográfica e hash PBKDF2-SHA256.
-                            </p>
+                            <span
+                                class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider"
+                                style="background: rgba(242, 194, 48, 0.16); color: #F2C230; border: 1px solid rgba(242, 194, 48, 0.35);"
+                            >
+                                Sessão Única
+                            </span>
                         </div>
+                        <p class="text-xs text-[#8C95AA] leading-relaxed">
+                            Apenas 1 dispositivo pode permanecer conectado por vez. Um novo login encerra automaticamente a sessão anterior e registra auditoria.
+                        </p>
+
+                        {activeSession && (
+                            <div class="rounded-xl p-3 space-y-1.5 text-[11px]" style="background: rgba(6, 59, 92, 0.45); border: 1px solid rgba(22, 116, 154, 0.35);">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-[#8C95AA]">Dispositivo atual</span>
+                                    <span class="font-semibold text-white truncate">{summarizeUserAgent(activeSession.user_agent)}</span>
+                                </div>
+                                {activeSession.ip_address && (
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="text-[#8C95AA]">IP da sessão</span>
+                                        <span class="font-semibold text-[#E7F0F5]" style="font-variant-numeric: tabular-nums;">{activeSession.ip_address}</span>
+                                    </div>
+                                )}
+                            </div>
+                        )}
 
                         <form action="/auth/logout" method="post" class="pt-2 border-t border-white/10 m-0">
                             <button type="submit" class="gt-btn-danger-ghost gt-btn-sm w-full justify-center">
