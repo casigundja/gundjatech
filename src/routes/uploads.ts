@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { Env, AppVariables, UserRole } from '../types/env';
 import { requireAuth } from '../middleware/auth';
 import { hasPermission } from '../lib/rbac';
-import { getFile, putFile, generateStorageKey, streamR2Response } from '../lib/storage';
+import { getFile, putFile, generateStorageKey, streamR2Response, validateUploadMagicBytes } from '../lib/storage';
 
 export const uploadRoutes = new Hono<{ Bindings: Env; Variables: AppVariables }>();
 
@@ -89,8 +89,13 @@ uploadRoutes.post('/api/uploads', requireAuth, async (c) => {
         const key = generateStorageKey(folder, file.name);
         const arrayBuffer = await file.arrayBuffer();
 
+        const magicCheck = validateUploadMagicBytes(arrayBuffer, ext);
+        if (!magicCheck.valid) {
+            return c.json({ error: magicCheck.reason || 'Assinatura de arquivo inválida ou incompatível com a extensão.' }, 422);
+        }
+
         const result = await putFile(c.env.UPLOADS_BUCKET, key, arrayBuffer, {
-            contentType: file.type || 'application/octet-stream',
+            contentType: magicCheck.detectedContentType || file.type || 'application/octet-stream',
             metadata: {
                 originalName: file.name,
                 uploadedBy: String(c.get('user')?.id || 'anonymous')

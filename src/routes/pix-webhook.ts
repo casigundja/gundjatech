@@ -63,6 +63,9 @@ pixWebhookRoutes.post('/', rateLimit({ keyPrefix: 'pix_webhook', maxRequests: 60
     const mpId = String(body?.data?.id || c.req.query('data.id') || c.req.query('id') || '').trim();
     const mpType = String(body?.type || body?.topic || c.req.query('type') || '').toLowerCase();
     if (mpId && (mpType === 'payment' || body?.action?.startsWith?.('payment.'))) {
+        if (isProd && !cfg.webhookSecret) {
+            return c.json({ ok: false, error: 'Webhook secret not configured' }, 503);
+        }
         if (cfg.webhookSecret) {
             const xSig = (c.req.header('x-signature') || '').trim();
             const xReqId = (c.req.header('x-request-id') || '').trim();

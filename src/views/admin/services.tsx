@@ -129,6 +129,7 @@ export const AdminServicesView: FC<AdminServicesProps> = ({
                                     <div class="text-xs font-bold text-white">Serviço Ativo</div>
                                     <div class="text-[10.5px] text-[#8C95AA]">Disponível imediatamente no site e orçamentos</div>
                                 </div>
+                                <input type="hidden" name="is_active_submitted" value="1" />
                                 <input type="checkbox" name="is_active" value="1" checked class="gt-switch" />
                             </label>
                             <label class="flex items-center justify-between gap-3 px-4 py-3 cursor-pointer">

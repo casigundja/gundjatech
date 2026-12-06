@@ -8,6 +8,138 @@ export interface StorageUploadResult {
     etag?: string;
 }
 
+export interface MagicBytesValidationResult {
+    valid: boolean;
+    reason?: string;
+    detectedContentType?: string;
+}
+
+const ACTIVE_PAYLOAD_SIGNATURES = [
+    '<script',
+    '<svg',
+    '<!doctype html',
+    '<html',
+    '<?php',
+    '<iframe',
+    '<object',
+    '<embed'
+];
+
+/**
+ * Valida a assinatura binária real (magic bytes) de arquivos enviados e bloqueia
+ * payloads ativos (HTML/SVG/PHP/executáveis) disfarçados sob extensões permitidas.
+ */
+export function validateUploadMagicBytes(buf: ArrayBuffer, rawExt: string): MagicBytesValidationResult {
+    const bytes = new Uint8Array(buf);
+    if (bytes.length === 0) {
+        return { valid: false, reason: 'Arquivo vazio.' };
+    }
+
+    const headLen = Math.min(bytes.length, 512);
+    let headAscii = '';
+    for (let i = 0; i < headLen; i++) {
+        headAscii += String.fromCharCode(bytes[i]);
+    }
+    const headLower = headAscii.toLowerCase();
+
+    for (const sig of ACTIVE_PAYLOAD_SIGNATURES) {
+        if (headLower.includes(sig)) {
+            return { valid: false, reason: 'Conteúdo ativo/script não permitido no arquivo.' };
+        }
+    }
+
+    // Bloqueia executáveis nativos (PE/MZ, ELF, Mach-O, shebang)
+    const isPeExe = bytes.length >= 2 && bytes[0] === 0x4d && bytes[1] === 0x5a;
+    const isElf = bytes.length >= 4 && bytes[0] === 0x7f && bytes[1] === 0x45 && bytes[2] === 0x4c && bytes[3] === 0x46;
+    const isMachO = bytes.length >= 4 && (
+        (bytes[0] === 0xcf && bytes[1] === 0xfa && bytes[2] === 0xed && bytes[3] === 0xfe) ||
+        (bytes[0] === 0xfe && bytes[1] === 0xed && bytes[2] === 0xfa && bytes[3] === 0xcf)
+    );
+    const isShebang = bytes.length >= 2 && bytes[0] === 0x23 && bytes[1] === 0x21;
+    if (isPeExe || isElf || isMachO || isShebang) {
+        return { valid: false, reason: 'Arquivos executáveis não são permitidos.' };
+    }
+
+    const ext = rawExt.toLowerCase().replace(/^\./, '').trim();
+
+    if (ext === 'pdf') {
+        const ok = bytes.length >= 5 && bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46 && bytes[4] === 0x2d;
+        return ok
+            ? { valid: true, detectedContentType: 'application/pdf' }
+            : { valid: false, reason: 'O conteúdo do arquivo não corresponde a um PDF válido.' };
+    }
+
+    if (ext === 'png') {
+        const ok = bytes.length >= 8 &&
+            bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47 &&
+            bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a;
+        return ok
+            ? { valid: true, detectedContentType: 'image/png' }
+            : { valid: false, reason: 'O conteúdo do arquivo não corresponde a um PNG válido.' };
+    }
+
+    if (ext === 'jpg' || ext === 'jpeg') {
+        const ok = bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+        return ok
+            ? { valid: true, detectedContentType: 'image/jpeg' }
+            : { valid: false, reason: 'O conteúdo do arquivo não corresponde a um JPEG válido.' };
+    }
+
+    if (ext === 'webp') {
+        const ok = bytes.length >= 12 &&
+            bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 &&
+            bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50;
+        return ok
+            ? { valid: true, detectedContentType: 'image/webp' }
+            : { valid: false, reason: 'O conteúdo do arquivo não corresponde a um WEBP válido.' };
+    }
+
+    if (ext === 'gif') {
+        const ok = headAscii.startsWith('GIF87a') || headAscii.startsWith('GIF89a');
+        return ok
+            ? { valid: true, detectedContentType: 'image/gif' }
+            : { valid: false, reason: 'O conteúdo do arquivo não corresponde a um GIF válido.' };
+    }
+
+    if (ext === 'avif') {
+        const ok = bytes.length >= 12 &&
+            bytes[4] === 0x66 && bytes[5] === 0x74 && bytes[6] === 0x79 && bytes[7] === 0x70 &&
+            (headAscii.slice(8, 16).includes('avif') || headAscii.slice(8, 16).includes('avis') || headAscii.slice(8, 16).includes('mif1'));
+        return ok
+            ? { valid: true, detectedContentType: 'image/avif' }
+            : { valid: false, reason: 'O conteúdo do arquivo não corresponde a um AVIF válido.' };
+    }
+
+    if (ext === 'zip' || ext === 'docx' || ext === 'xlsx' || ext === 'pptx') {
+        const ok = bytes.length >= 4 &&
+            bytes[0] === 0x50 && bytes[1] === 0x4b &&
+            ((bytes[2] === 0x03 && bytes[3] === 0x04) || (bytes[2] === 0x05 && bytes[3] === 0x06) || (bytes[2] === 0x07 && bytes[3] === 0x08));
+        return ok
+            ? { valid: true }
+            : { valid: false, reason: `O conteúdo do arquivo não corresponde ao formato ${ext.toUpperCase()} válido.` };
+    }
+
+    if (ext === 'doc' || ext === 'xls' || ext === 'ppt') {
+        const ok = bytes.length >= 8 &&
+            bytes[0] === 0xd0 && bytes[1] === 0xcf && bytes[2] === 0x11 && bytes[3] === 0xe0 &&
+            bytes[4] === 0xa1 && bytes[5] === 0xb1 && bytes[6] === 0x1a && bytes[7] === 0xe1;
+        return ok
+            ? { valid: true }
+            : { valid: false, reason: `O conteúdo do arquivo não corresponde ao formato ${ext.toUpperCase()} válido.` };
+    }
+
+    if (ext === 'txt' || ext === 'csv' || ext === 'md' || ext === 'json') {
+        for (let i = 0; i < headLen; i++) {
+            if (bytes[i] === 0x00) {
+                return { valid: false, reason: 'Arquivo de texto contém bytes binários inválidos.' };
+            }
+        }
+        return { valid: true, detectedContentType: ext === 'json' ? 'application/json' : 'text/plain; charset=utf-8' };
+    }
+
+    return { valid: true };
+}
+
 /**
  * Sanitiza e gera uma chave única de arquivo no R2
  */

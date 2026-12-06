@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { Env, AppVariables } from '../../types/env';
 import { getRequestBody } from '../../lib/request';
+import { logActivity, getRequestAuditMeta } from '../../lib/audit';
 import { sendWhatsAppTextMessage } from '../../services/whatsapp';
 import { getSocialFeed, clearSocialFeedCache } from '../../services/social-feed';
 import { AdminSettingsView } from '../../views/admin/settings';
@@ -152,6 +153,17 @@ adminSettingsRoutes.post('/configuracoes', async (c) => {
     } catch { }
 
     await clearSocialFeedCache(c.env);
+
+    await logActivity(db, {
+        userId: c.get('user')?.id ?? null,
+        action: 'admin.settings_updated',
+        modelType: 'SystemSetting',
+        ...getRequestAuditMeta(c),
+        metadata: {
+            updated_keys: pairs.map(([k]) => k),
+            secrets_rotated: optionalSecrets.filter(([, v]) => Boolean(v)).map(([k]) => k)
+        }
+    });
 
     return c.redirect('/admin/configuracoes?success=Configurações gerais e redes sociais salvas com sucesso');
 });

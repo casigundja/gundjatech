@@ -3,6 +3,40 @@ import { bufferToBase64Url, base64UrlToBuffer, timingSafeEqual, generateRandomTo
 const PBKDF2_ITERATIONS = 600_000;
 const PBKDF2_KEYLEN = 32;
 
+export const MIN_PASSWORD_LENGTH = 8;
+export const MAX_PASSWORD_LENGTH = 128;
+
+export interface PasswordPolicyResult {
+    valid: boolean;
+    message?: string;
+}
+
+/**
+ * Política unificada de senha forte (cadastro, redefinição, conta e painel admin).
+ * Exige 8 a 128 caracteres, combinando pelo menos uma letra e um número.
+ */
+export function validatePasswordPolicy(password: string): PasswordPolicyResult {
+    if (!password || password.length < MIN_PASSWORD_LENGTH) {
+        return {
+            valid: false,
+            message: `A senha deve ter no mínimo ${MIN_PASSWORD_LENGTH} caracteres, contendo letras e números.`
+        };
+    }
+    if (password.length > MAX_PASSWORD_LENGTH) {
+        return {
+            valid: false,
+            message: `A senha deve ter no máximo ${MAX_PASSWORD_LENGTH} caracteres.`
+        };
+    }
+    if (!/[A-Za-zÀ-ÿ]/.test(password) || !/\d/.test(password)) {
+        return {
+            valid: false,
+            message: 'A senha deve conter pelo menos uma letra e um número.'
+        };
+    }
+    return { valid: true };
+}
+
 /**
  * Hash de senha seguro com PBKDF2-SHA256 usando Web Crypto API.
  * Formato persistido: pbkdf2_sha256$iterations$salt$hash

@@ -12,7 +12,8 @@ import {
 import { sha256Hex } from '../lib/crypto';
 import { destroyAllUserSessions } from '../lib/session';
 import { getRequestBody } from '../lib/request';
-import { hashPassword } from '../lib/password';
+import { hashPassword, validatePasswordPolicy } from '../lib/password';
+import { logActivity, getRequestAuditMeta } from '../lib/audit';
 import { getAdminDashboardStats } from '../lib/admin';
 
 import { AdminDashboardView } from '../views/admin/dashboard';
@@ -2530,8 +2531,9 @@ adminRoutes.post('/usuarios', async (c) => {
         return c.redirect('/admin/usuarios?error=Nome, E-mail e Senha são obrigatórios');
     }
 
-    if (password.length < 8) {
-        return c.redirect('/admin/usuarios?error=A senha deve ter no mínimo 8 caracteres');
+    const pwdCheck = validatePasswordPolicy(password);
+    if (!pwdCheck.valid) {
+        return c.redirect('/admin/usuarios?error=' + encodeURIComponent(pwdCheck.message || 'A senha deve ter no mínimo 8 caracteres, contendo letras e números.'));
     }
 
     const existing = await db.prepare(`SELECT id FROM users WHERE lower(email) = lower(?)`).bind(email).first();
@@ -2541,10 +2543,19 @@ adminRoutes.post('/usuarios', async (c) => {
 
     const hashedPassword = await hashPassword(password);
 
-    await db.prepare(
+    const insertRes = await db.prepare(
         `INSERT INTO users (name, email, phone, role, company, password, is_active, created_at, updated_at)
          VALUES (?, ?, ?, ?, ?, ?, 1, datetime('now'), datetime('now'))`
     ).bind(name, email, phone, role, company, hashedPassword).run();
+
+    await logActivity(db, {
+        userId: currentUser.id,
+        action: 'admin.user_created',
+        modelType: 'User',
+        modelId: Number(insertRes.meta?.last_row_id || 0) || null,
+        ...getRequestAuditMeta(c),
+        metadata: { email, role }
+    });
 
     return c.redirect('/admin/usuarios?success=Novo usuário cadastrado com sucesso');
 });
@@ -2581,6 +2592,15 @@ adminRoutes.post('/usuarios/:id/status', async (c) => {
         await destroyAllUserSessions(c.env, id);
     }
 
+    await logActivity(db, {
+        userId: currentUser.id,
+        action: 'admin.user_status_changed',
+        modelType: 'User',
+        modelId: id,
+        ...getRequestAuditMeta(c),
+        metadata: { is_active: isActive, target_role: target.role }
+    });
+
     return c.redirect('/admin/usuarios?success=Status do usuário atualizado com sucesso');
 });
 
@@ -2613,8 +2633,11 @@ adminRoutes.post('/usuarios/:id/editar', async (c) => {
         return c.redirect('/admin/usuarios?error=Nome e E-mail são obrigatórios.');
     }
 
-    if (newPassword && newPassword.length < 8) {
-        return c.redirect('/admin/usuarios?error=A nova senha deve ter no mínimo 8 caracteres.');
+    if (newPassword) {
+        const pwdCheck = validatePasswordPolicy(newPassword);
+        if (!pwdCheck.valid) {
+            return c.redirect('/admin/usuarios?error=' + encodeURIComponent(pwdCheck.message || 'A nova senha deve ter no mínimo 8 caracteres, contendo letras e números.'));
+        }
     }
 
     // Somente Super Admin pode atribuir ou alterar papel de Super Admin
@@ -2649,6 +2672,14 @@ adminRoutes.post('/usuarios/:id/editar', async (c) => {
             `UPDATE users SET name = ?, email = ?, phone = ?, company = ?, role = ?, is_active = ?, password = ?, updated_at = datetime('now') WHERE id = ?`
         ).bind(name, email, phone, company, nextRole, nextActive, hashed, id).run();
         await destroyAllUserSessions(c.env, id);
+        await logActivity(db, {
+            userId: currentUser.id,
+            action: 'admin.user_updated',
+            modelType: 'User',
+            modelId: id,
+            ...getRequestAuditMeta(c),
+            metadata: { role: nextRole, is_active: nextActive, password_changed: true }
+        });
         return c.redirect('/admin/usuarios?success=Usuário atualizado e nova senha definida com sucesso!');
     }
 
@@ -2660,6 +2691,15 @@ adminRoutes.post('/usuarios/:id/editar', async (c) => {
     if (nextActive === 0 || nextRole !== target.role) {
         await destroyAllUserSessions(c.env, id);
     }
+
+    await logActivity(db, {
+        userId: currentUser.id,
+        action: 'admin.user_updated',
+        modelType: 'User',
+        modelId: id,
+        ...getRequestAuditMeta(c),
+        metadata: { role: nextRole, is_active: nextActive, password_changed: false }
+    });
 
     return c.redirect('/admin/usuarios?success=Dados do usuário atualizados com sucesso!');
 });
@@ -2673,6 +2713,13 @@ adminRoutes.post('/usuarios/:id/revogar-sessoes', async (c) => {
     }
 
     await destroyAllUserSessions(c.env, id);
+    await logActivity(c.env.DB, {
+        userId: currentUser.id,
+        action: 'admin.user_sessions_revoked',
+        modelType: 'User',
+        modelId: id,
+        ...getRequestAuditMeta(c)
+    });
     return c.redirect('/admin/usuarios?success=Todas as sessões ativas do usuário foram encerradas.');
 });
 
@@ -4319,6 +4366,13 @@ adminRoutes.post('/permissoes/cargo', async (c) => {
         : [];
 
     await saveRolePermissions(db, role, permsList);
+    await logActivity(db, {
+        userId: user.id,
+        action: 'admin.rbac_role_updated',
+        modelType: 'RolePermission',
+        ...getRequestAuditMeta(c),
+        metadata: { role, permissions_count: permsList.length }
+    });
     return c.redirect(`/admin/permissoes?tab=roles&role=${role}&success=` + encodeURIComponent('Permissões do cargo atualizadas com sucesso!'));
 });
 
@@ -4337,6 +4391,13 @@ adminRoutes.post('/permissoes/cargo/reset', async (c) => {
     }
 
     await saveRolePermissions(db, role, null);
+    await logActivity(db, {
+        userId: user.id,
+        action: 'admin.rbac_role_reset',
+        modelType: 'RolePermission',
+        ...getRequestAuditMeta(c),
+        metadata: { role }
+    });
     return c.redirect(`/admin/permissoes?tab=roles&role=${role}&success=` + encodeURIComponent('Permissões restauradas para o padrão do sistema!'));
 });
 
@@ -4366,6 +4427,14 @@ adminRoutes.post('/permissoes/usuario', async (c) => {
         : [];
 
     await saveUserPermissionOverride(db, targetId, permsList);
+    await logActivity(db, {
+        userId: user.id,
+        action: 'admin.rbac_user_override_updated',
+        modelType: 'User',
+        modelId: targetId,
+        ...getRequestAuditMeta(c),
+        metadata: { permissions_count: permsList.length }
+    });
     return c.redirect(`/admin/permissoes?tab=users&user_id=${targetId}&success=` + encodeURIComponent(`Acessos individuais de ${target.name} salvos com sucesso!`));
 });
 
@@ -4385,6 +4454,13 @@ adminRoutes.post('/permissoes/usuario/reset', async (c) => {
     }
 
     await saveUserPermissionOverride(db, targetId, null);
+    await logActivity(db, {
+        userId: user.id,
+        action: 'admin.rbac_user_override_reset',
+        modelType: 'User',
+        modelId: targetId,
+        ...getRequestAuditMeta(c)
+    });
     return c.redirect(`/admin/permissoes?tab=users&user_id=${targetId}&success=` + encodeURIComponent('Usuário voltou a herdar as permissões padrão do cargo!'));
 });
 

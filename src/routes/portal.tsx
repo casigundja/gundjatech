@@ -15,6 +15,7 @@ import {
 } from '../services/pix-gateway';
 import { sendEmail, renderEmailTemplate, escapeEmailHtml } from '../lib/email';
 import { recordRequestTimeline } from '../lib/timeline';
+import { logActivity, getRequestAuditMeta } from '../lib/audit';
 import { AutonomousCrmAgent } from '../services/ai-crm-agent';
 import { PortalDashboardView } from '../views/portal/dashboard';
 import { PortalProjectsView } from '../views/portal/projects';
@@ -1345,20 +1346,14 @@ portalRoutes.post('/atendimento/:id/nova-conversa', rateLimit({ keyPrefix: 'port
             `UPDATE conversations SET status = 'closed', updated_at = datetime('now') WHERE id = ? AND client_id = ?`
         ).bind(convId, client.id).run();
 
-        try {
-            const clientIp = c.req.header('cf-connecting-ip') || c.req.header('x-forwarded-for') || 'unknown';
-            const userAgent = c.req.header('user-agent') || 'unknown';
-            await db.prepare(
-                `INSERT INTO audit_logs (user_id, action, entity_type, entity_id, details, ip_address, user_agent, created_at)
-                 VALUES (?, 'portal_chat_archived', 'conversation', ?, ?, ?, ?, datetime('now'))`
-            ).bind(
-                user.id,
-                convId,
-                JSON.stringify({ archived_by: 'client', client_id: client.id, preserved_for_audit: true }),
-                clientIp,
-                userAgent
-            ).run();
-        } catch {}
+        await logActivity(db, {
+            userId: user.id,
+            action: 'portal.chat_archived',
+            modelType: 'Conversation',
+            modelId: convId,
+            ...getRequestAuditMeta(c),
+            metadata: { archived_by: 'client', client_id: client.id, preserved_for_audit: true }
+        });
     }
 
     return c.redirect('/portal/atendimento?success=' + encodeURIComponent('Nova conversa iniciada! O histórico anterior permanece salvo com nossa equipe.'));

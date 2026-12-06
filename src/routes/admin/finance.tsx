@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { Env, AppVariables } from '../../types/env';
 import { getRequestBody } from '../../lib/request';
+import { logActivity, getRequestAuditMeta } from '../../lib/audit';
 import { sendInvoiceNoticeEmail, sendEmail, renderEmailTemplate, escapeEmailHtml } from '../../lib/email';
 import { loadBankPaymentSettings, renderOfficialPaymentReceiptHtml } from '../../lib/pix';
 import { AdminFinanceView } from '../../views/admin/finance';
@@ -101,10 +102,19 @@ export function createAdminFinanceRoutes(deps: {
             return c.redirect('/admin/financeiro?error=' + encodeURIComponent('Preencha todos os campos obrigatórios com um valor positivo válido.'));
         }
 
-        await db.prepare(
+        const insertRes = await db.prepare(
             `INSERT INTO financial_transactions (client_id, type, category, description, amount, status, due_date, payment_method, invoice_number, created_at, updated_at)
              VALUES (?, ?, 'contract', ?, ?, 'pending', ?, ?, ?, datetime('now'), datetime('now'))`
         ).bind(clientId, txType, description, amount, dueDate, paymentMethod, invoiceNumber).run();
+
+        await logActivity(db, {
+            userId: c.get('user')?.id ?? null,
+            action: 'admin.invoice_created',
+            modelType: 'FinancialTransaction',
+            modelId: Number(insertRes.meta?.last_row_id || 0) || null,
+            ...getRequestAuditMeta(c),
+            metadata: { client_id: clientId, type: txType, amount, due_date: dueDate }
+        });
 
         try {
             const client = await db.prepare(`SELECT name, email FROM clients WHERE id = ?`).bind(clientId).first<{ name: string; email: string }>();
@@ -187,6 +197,15 @@ export function createAdminFinanceRoutes(deps: {
             ).bind(txId).run();
         } catch { }
 
+        await logActivity(db, {
+            userId: c.get('user')?.id ?? null,
+            action: 'admin.invoice_proof_rejected',
+            modelType: 'FinancialTransaction',
+            modelId: txId,
+            ...getRequestAuditMeta(c),
+            metadata: { reason }
+        });
+
         return c.redirect('/admin/financeiro?success=Comprovante recusado e fatura devolvida ao cliente como Pendente.');
     });
 
@@ -255,6 +274,15 @@ export function createAdminFinanceRoutes(deps: {
             } catch { }
         }
 
+        await logActivity(db, {
+            userId: c.get('user')?.id ?? null,
+            action: 'admin.invoice_marked_paid',
+            modelType: 'FinancialTransaction',
+            modelId: Number(id) || null,
+            ...getRequestAuditMeta(c),
+            metadata: { type: txType, client_id: txClientId, amount: txAmount }
+        });
+
         const msg = txType === 'expense' ? 'Despesa marcada como paga com sucesso' : 'Recebimento confirmado em caixa com sucesso';
         return c.redirect(`/admin/financeiro?success=${encodeURIComponent(msg)}`);
     });
@@ -285,6 +313,15 @@ export function createAdminFinanceRoutes(deps: {
             } catch { }
         }
 
+        await logActivity(db, {
+            userId: c.get('user')?.id ?? null,
+            action: 'admin.invoice_canceled',
+            modelType: 'FinancialTransaction',
+            modelId: Number(id) || null,
+            ...getRequestAuditMeta(c),
+            metadata: { client_id: txClientId }
+        });
+
         return c.redirect('/admin/financeiro?success=Fatura cancelada');
     });
 
@@ -301,6 +338,13 @@ export function createAdminFinanceRoutes(deps: {
             }
             try { await db.prepare(`DELETE FROM payments WHERE financial_transaction_id = ?`).bind(id).run(); } catch { }
             await db.prepare(`DELETE FROM financial_transactions WHERE id = ? AND status != 'paid'`).bind(id).run();
+            await logActivity(db, {
+                userId: c.get('user')?.id ?? null,
+                action: 'admin.invoice_deleted',
+                modelType: 'FinancialTransaction',
+                modelId: id,
+                ...getRequestAuditMeta(c)
+            });
         }
 
         return c.redirect('/admin/financeiro?success=Lançamento financeiro excluído com sucesso.');

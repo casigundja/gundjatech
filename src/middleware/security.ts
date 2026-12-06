@@ -1,8 +1,99 @@
 import { MiddlewareHandler } from 'hono';
 import { Env, AppVariables } from '../types/env';
+import { generateRandomToken, timingSafeEqual } from '../lib/crypto';
+
+const CSRF_COOKIE_NAME = 'gt_csrf';
+const PUBLIC_CACHEABLE_PATHS = new Set([
+    '/sitemap.xml',
+    '/feed.xml',
+    '/ads.txt',
+    '/app-ads.txt',
+    '/.well-known/security.txt'
+]);
+
+const SENSITIVE_NO_STORE_RE =
+    /^\/(admin|portal|minha-conta|login|cadastro|auth|esqueci-senha|redefinir-senha|ativar-conta|solicitar-orcamento|solicitar-servico|acompanhar-solicitacao|api\/account|api\/uploads)(\/|$)/;
+
+function parseCookieValue(cookieHeader: string | undefined, name: string): string | null {
+    if (!cookieHeader) return null;
+    for (const part of cookieHeader.split(';')) {
+        const idx = part.indexOf('=');
+        if (idx <= 0) continue;
+        const k = part.slice(0, idx).trim();
+        if (k === name) {
+            return part.slice(idx + 1).trim();
+        }
+    }
+    return null;
+}
+
+function isValidCsrfToken(token: string | null | undefined): token is string {
+    return Boolean(token && /^[a-zA-Z0-9_-]{32,128}$/.test(token));
+}
+
+function appendVaryCookie(existingVary: string | null): string {
+    if (!existingVary) return 'Cookie';
+    const items = existingVary
+        .split(',')
+        .map((v) => v.trim())
+        .filter(Boolean);
+    if (!items.some((v) => v.toLowerCase() === 'cookie')) {
+        items.push('Cookie');
+    }
+    return items.join(', ');
+}
+
+function injectCsrfIntoHtml(html: string, csrfToken: string): string {
+    const safeToken = csrfToken.replace(/[^a-zA-Z0-9_-]/g, '');
+    let out = html.replace(
+        /(<script\b[^>]*>[\s\S]*?<\/script>)|(<form\b(?=[^>]*\bmethod\s*=\s*["']?post["']?)[^>]*>)/gi,
+        (match, scriptBlock: string | undefined, formOpen: string | undefined) => {
+            if (scriptBlock) return scriptBlock;
+            return `${formOpen}<input type="hidden" name="_csrf" value="${safeToken}">`;
+        }
+    );
+
+    if (!/meta\s+name=["']csrf-token["']/i.test(out) && /<\/head>/i.test(out)) {
+        const headSnippet =
+            `<meta name="csrf-token" content="${safeToken}">` +
+            `<script>(function(){if(window.__gtCsrfFetch)return;window.__gtCsrfFetch=1;var o=window.fetch;if(!o)return;window.fetch=function(i,n){try{var r=n?Object.assign({},n):{};var m=(r.method||(i&&typeof i==='object'&&i.method)||'GET').toUpperCase();if(m!=='GET'&&m!=='HEAD'&&m!=='OPTIONS'){var raw=typeof i==='string'?i:(i&&i.url)||'';var u=new URL(raw,location.href);if(u.origin===location.origin){var tk=(document.cookie.match(/(?:^|;\\s*)gt_csrf=([^;]+)/)||[])[1]||(document.querySelector('meta[name="csrf-token"]')||{}).content||'';if(tk){var h=new Headers(r.headers||(i&&typeof i==='object'&&i.headers)||undefined);if(!h.has('X-CSRF-Token'))h.set('X-CSRF-Token',decodeURIComponent(tk));r.headers=h;return o.call(this,i,r);}}}}catch(e){}return o.call(this,i,n);};})();</script>`;
+        out = out.replace(/<\/head>/i, `${headSnippet}</head>`);
+    }
+
+    return out;
+}
+
+async function extractSubmittedCsrfToken(c: any): Promise<string | null> {
+    const headerToken = (c.req.header('x-csrf-token') || '').trim();
+    if (headerToken) return headerToken;
+
+    const contentType = (c.req.header('content-type') || '').toLowerCase();
+    try {
+        const cloned = c.req.raw.clone();
+        if (contentType.includes('application/x-www-form-urlencoded')) {
+            const rawText = await cloned.text();
+            const val = new URLSearchParams(rawText).get('_csrf');
+            return val ? val.trim() : null;
+        }
+        if (contentType.includes('multipart/form-data')) {
+            const fd = await cloned.formData();
+            const val = fd.get('_csrf');
+            return typeof val === 'string' ? val.trim() : null;
+        }
+        if (contentType.includes('application/json')) {
+            const parsed = (await cloned.json()) as Record<string, unknown>;
+            return typeof parsed?._csrf === 'string' ? parsed._csrf.trim() : null;
+        }
+    } catch {
+        // Corpo ausente ou malformado — tratado abaixo como ausente
+    }
+
+    return null;
+}
 
 /**
- * Injeta Security Headers padrão na resposta (HSTS, CSP, etc.)
+ * Injeta Security Headers padrão na resposta (HSTS, CSP sem CDN externo, anti-clickjacking)
+ * e proteção contra exposição de sessão via cache (Cache-Control: private, no-store + Vary: Cookie).
  */
 export const securityHeaders: MiddlewareHandler<{ Bindings: Env; Variables: AppVariables }> = async (c, next) => {
     await next();
@@ -15,28 +106,92 @@ export const securityHeaders: MiddlewareHandler<{ Bindings: Env; Variables: AppV
     c.header('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
     c.header(
         'Content-Security-Policy',
-        "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' https:; frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+        "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' https:; frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
     );
+
+    const path = c.req.path;
+    const contentType = (c.res.headers.get('content-type') || '').toLowerCase();
+    const isHtml = contentType.includes('text/html');
+    const isSensitiveRoute = SENSITIVE_NO_STORE_RE.test(path);
+    const hasAuthUser = Boolean(c.get('user'));
+    const hasSessionCookie = (c.req.header('cookie') || '').includes('gt_session=');
+    const setsCookie = Boolean(c.res.headers.get('set-cookie'));
+    const isPublicStaticDoc = PUBLIC_CACHEABLE_PATHS.has(path);
+
+    if (
+        isSensitiveRoute ||
+        isHtml ||
+        setsCookie ||
+        ((hasAuthUser || hasSessionCookie) && !isPublicStaticDoc)
+    ) {
+        const existingCc = (c.res.headers.get('cache-control') || '').toLowerCase();
+        const alreadyPrivateNoStore = existingCc.includes('private') && existingCc.includes('no-store');
+        if (!alreadyPrivateNoStore) {
+            c.header('Cache-Control', 'private, no-cache, no-store, must-revalidate');
+        }
+        c.header('Pragma', 'no-cache');
+        c.header('Vary', appendVaryCookie(c.res.headers.get('vary')));
+    }
 };
 
 /**
- * Middleware CSRF baseado em verificação de Origin/Referer (Fetch Metadata / Same-Origin)
- * para endpoints de mutação HTML (POST/PUT/DELETE/PATCH).
- * Rotas /api/* possuem mecanismos próprios (webhooks/tokens).
+ * Middleware CSRF em duas camadas:
+ * 1) Verificação Origin / Referer / Sec-Fetch-Site (fail-closed em produção para navegadores/sessões)
+ * 2) Double-Submit CSRF Token (cookie gt_csrf + input _csrf / header X-CSRF-Token)
+ * Rotas /api/* de webhooks/públicas possuem mecanismos próprios (HMAC/rate-limit/honeypot).
  */
 export const csrfProtection: MiddlewareHandler<{ Bindings: Env; Variables: AppVariables }> = async (c, next) => {
     const path = c.req.path;
     const method = c.req.method.toUpperCase();
+    const reqUrl = new URL(c.req.url);
 
-    const isCookieAuthenticatedApi = path.startsWith('/api/account') || path.startsWith('/api/uploads');
-    if (['GET', 'HEAD', 'OPTIONS'].includes(method)) {
+    // Em requisições GET HTML, garante cookie gt_csrf e injeta campo _csrf + meta/fetch helper
+    if (method === 'GET') {
+        await next();
+
+        const contentType = (c.res.headers.get('content-type') || '').toLowerCase();
+        if (contentType.includes('text/html') && c.res.status >= 200 && c.res.status < 300) {
+            const existingCookieToken = parseCookieValue(c.req.header('cookie'), CSRF_COOKIE_NAME);
+            const hasValidCookie = isValidCsrfToken(existingCookieToken);
+            const csrfToken = hasValidCookie ? existingCookieToken : generateRandomToken(32);
+
+            try {
+                const html = await c.res.text();
+                const transformed = injectCsrfIntoHtml(html, csrfToken);
+                const headers = new Headers(c.res.headers);
+                headers.delete('content-length');
+
+                if (!hasValidCookie) {
+                    const envName = String(c.env?.APP_ENV || c.env?.ENVIRONMENT || '').toLowerCase();
+                    const isSecure = reqUrl.protocol === 'https:' || envName === 'production';
+                    headers.append(
+                        'Set-Cookie',
+                        `${CSRF_COOKIE_NAME}=${csrfToken}; Path=/; SameSite=Lax${isSecure ? '; Secure' : ''}`
+                    );
+                }
+
+                c.res = new Response(transformed, {
+                    status: c.res.status,
+                    statusText: c.res.statusText,
+                    headers
+                });
+            } catch {
+                // Mantém resposta original se o corpo não puder ser transformado
+            }
+        }
+        return;
+    }
+
+    if (method === 'HEAD' || method === 'OPTIONS') {
         return next();
     }
+
+    const isCookieAuthenticatedApi = path.startsWith('/api/account') || path.startsWith('/api/uploads');
     if (path.startsWith('/api/') && !isCookieAuthenticatedApi) {
         return next();
     }
 
-    const requestOrigin = new URL(c.req.url).origin;
+    const requestOrigin = reqUrl.origin;
     const originHeader = c.req.header('origin');
     const refererHeader = c.req.header('referer');
     const secFetchSite = (c.req.header('sec-fetch-site') || '').toLowerCase();
@@ -67,6 +222,35 @@ export const csrfProtection: MiddlewareHandler<{ Bindings: Env; Variables: AppVa
         } catch {
             return c.json(
                 { error: 'Forbidden', message: 'Requisição bloqueada por proteção CSRF (Referer malformado).' },
+                403
+            );
+        }
+    } else {
+        // Fail-closed em produção quando cabeçalhos de origem estão ausentes em navegador/sessão
+        const envName = String(c.env?.APP_ENV || c.env?.ENVIRONMENT || '').toLowerCase();
+        const isProd = envName === 'production';
+        const userAgent = c.req.header('user-agent') || '';
+        const hasSessionCookie = (c.req.header('cookie') || '').includes('gt_session=');
+        const isSameOriginFetch = secFetchSite === 'same-origin';
+
+        if (isProd && !isSameOriginFetch && (hasSessionCookie || userAgent.includes('Mozilla/'))) {
+            return c.json(
+                { error: 'Forbidden', message: 'Requisição bloqueada por proteção CSRF (cabeçalhos de origem ausentes).' },
+                403
+            );
+        }
+    }
+
+    // Camada 2: Validação Double-Submit CSRF quando o cliente possui cookie gt_csrf
+    const csrfCookie = parseCookieValue(c.req.header('cookie'), CSRF_COOKIE_NAME);
+    if (isValidCsrfToken(csrfCookie)) {
+        const submittedToken = await extractSubmittedCsrfToken(c);
+        if (!submittedToken || !timingSafeEqual(submittedToken, csrfCookie)) {
+            return c.json(
+                {
+                    error: 'Forbidden',
+                    message: 'Token CSRF inválido ou ausente. Recarregue a página e tente novamente.'
+                },
                 403
             );
         }

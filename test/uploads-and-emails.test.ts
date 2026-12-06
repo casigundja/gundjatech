@@ -134,7 +134,7 @@ describe('Fase 4 • Módulo 7: Uploads R2 Storage & E-mails Transacionais', () 
         const cookie = await makeSignedCookie('sess_auth_user');
 
         const formData = new FormData();
-        const testFile = new File(['contrato assinado gundjatech'], 'contrato_final.pdf', { type: 'application/pdf' });
+        const testFile = new File(['%PDF-1.4\ncontrato assinado gundjatech'], 'contrato_final.pdf', { type: 'application/pdf' });
         formData.append('file', testFile);
         formData.append('folder', 'contratos');
 

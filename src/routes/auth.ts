@@ -7,9 +7,10 @@ import {
     recordLoginFailure,
     clearLoginFailures
 } from '../middleware/security';
-import { verifyPassword, hashPassword } from '../lib/password';
+import { verifyPassword, hashPassword, validatePasswordPolicy } from '../lib/password';
 import { createSession, destroySession, destroyAllUserSessions } from '../lib/session';
 import { findUserByEmail, createUser, updateUserPassword } from '../lib/users';
+import { logActivity, getRequestAuditMeta } from '../lib/audit';
 import { generateRandomToken, sha256Hex, timingSafeEqual } from '../lib/crypto';
 import { sendPasswordResetEmail } from '../lib/email';
 import { renderAuthBladePage } from '../views/auth-blade-templates';
@@ -55,9 +56,16 @@ authRoutes.post('/login', rateLimit({ keyPrefix: 'auth_login', maxRequests: 15, 
         return c.redirect('/login?error=' + encodeURIComponent(lockMsg));
     }
 
+    const auditMeta = getRequestAuditMeta(c);
     const user = await findUserByEmail(c.env.DB, email);
     if (!user) {
         await recordLoginFailure(c, email);
+        await logActivity(c.env.DB, {
+            action: 'auth.login_failed',
+            modelType: 'User',
+            ...auditMeta,
+            metadata: { email, reason: 'user_not_found' }
+        });
         if (c.req.header('accept')?.includes('application/json')) {
             return c.json({ error: 'Unauthorized', message: 'As credenciais informadas não correspondem aos nossos registros.' }, 401);
         }
@@ -65,6 +73,14 @@ authRoutes.post('/login', rateLimit({ keyPrefix: 'auth_login', maxRequests: 15, 
     }
 
     if (!user.is_active) {
+        await logActivity(c.env.DB, {
+            userId: user.id,
+            action: 'auth.login_failed',
+            modelType: 'User',
+            modelId: user.id,
+            ...auditMeta,
+            metadata: { email, reason: 'account_inactive' }
+        });
         if (c.req.header('accept')?.includes('application/json')) {
             return c.json({ error: 'Forbidden', message: 'Esta conta de usuário está desativada.' }, 403);
         }
@@ -75,6 +91,14 @@ authRoutes.post('/login', rateLimit({ keyPrefix: 'auth_login', maxRequests: 15, 
 
     if (!valid) {
         await recordLoginFailure(c, email);
+        await logActivity(c.env.DB, {
+            userId: user.id,
+            action: 'auth.login_failed',
+            modelType: 'User',
+            modelId: user.id,
+            ...auditMeta,
+            metadata: { email, reason: 'invalid_password' }
+        });
         if (c.req.header('accept')?.includes('application/json')) {
             return c.json({ error: 'Unauthorized', message: 'As credenciais informadas não correspondem aos nossos registros.' }, 401);
         }
@@ -89,8 +113,16 @@ authRoutes.post('/login', rateLimit({ keyPrefix: 'auth_login', maxRequests: 15, 
         await updateUserPassword(c.env.DB, user.id, newHash);
     }
 
-    // Registra último login
+    // Registra último login e evento de auditoria
     await c.env.DB.prepare("UPDATE users SET last_login_at = datetime('now') WHERE id = ?").bind(user.id).run();
+    await logActivity(c.env.DB, {
+        userId: user.id,
+        action: 'auth.login_success',
+        modelType: 'User',
+        modelId: user.id,
+        ...auditMeta,
+        metadata: { role: user.role, remember }
+    });
 
     const sessionPayload = {
         id: user.id,
@@ -122,11 +154,20 @@ authRoutes.post('/login', rateLimit({ keyPrefix: 'auth_login', maxRequests: 15, 
 // LOGOUT & LOGOUT ALL
 // ----------------------------------------------------
 authRoutes.post('/logout', requireAuth, async (c) => {
+    const user = c.get('user');
     const sessionId = c.get('sessionId');
     if (sessionId) {
         const clearCookie = await destroySession(c.env, sessionId);
         c.header('Set-Cookie', clearCookie);
     }
+
+    await logActivity(c.env.DB, {
+        userId: user?.id ?? null,
+        action: 'auth.logout',
+        modelType: 'User',
+        modelId: user?.id ?? null,
+        ...getRequestAuditMeta(c)
+    });
 
     if (c.req.header('accept')?.includes('application/json')) {
         return c.json({ ok: true, message: 'Sessão encerrada com sucesso.' });
@@ -146,6 +187,14 @@ authRoutes.post('/logout-all', requireAuth, async (c) => {
         const clearCookie = await destroySession(c.env, sessionId);
         c.header('Set-Cookie', clearCookie);
     }
+
+    await logActivity(c.env.DB, {
+        userId: user?.id ?? null,
+        action: 'auth.logout_all',
+        modelType: 'User',
+        modelId: user?.id ?? null,
+        ...getRequestAuditMeta(c)
+    });
 
     return c.json({ ok: true, message: 'Todas as sessões ativas foram desconectadas.' });
 });
@@ -169,8 +218,16 @@ authRoutes.post('/cadastro', rateLimit({ keyPrefix: 'auth_register', maxRequests
     const company = String(body.company || body.company_name || '').trim();
     const phone = String(body.phone || '').trim();
 
-    if (!name || !email || password.length < 6) {
-        return c.json({ error: 'Campos inválidos', message: 'Preencha nome, email e senha com no mínimo 6 caracteres.' }, 422);
+    const pwdCheck = validatePasswordPolicy(password);
+    if (!name || !email || !pwdCheck.valid) {
+        const msg = !name || !email
+            ? 'Preencha nome, e-mail e uma senha segura.'
+            : (pwdCheck.message || 'A senha informada não atende à política mínima de segurança.');
+        const accept = c.req.header('accept') || '';
+        if (accept.includes('text/html') && !accept.includes('application/json')) {
+            return c.redirect('/cadastro?error=' + encodeURIComponent(msg));
+        }
+        return c.json({ error: 'Campos inválidos', message: msg }, 422);
     }
 
     const existingUser = await findUserByEmail(c.env.DB, email);
@@ -180,7 +237,7 @@ authRoutes.post('/cadastro', rateLimit({ keyPrefix: 'auth_register', maxRequests
 
     // Regra de Governança & Segurança:
     // Impede criação de usuários fantasmas/desnecessários em /cadastro se o e-mail não possuir
-    // um cadastro de cliente com Orçamento Enviado/Aprovado, Projeto Ativo ou Serviço Contínuo.
+    // um cadastro de cliente (ainda sem usuário vinculado) com Orçamento Enviado/Aprovado, Projeto Ativo ou Serviço Contínuo.
     let authorizedClient: { id: number } | null = null;
     try {
         if (c.env.DB) {
@@ -188,6 +245,7 @@ authRoutes.post('/cadastro', rateLimit({ keyPrefix: 'auth_register', maxRequests
                 `SELECT c.id
                  FROM clients c
                  WHERE lower(c.email) = lower(?)
+                   AND c.user_id IS NULL
                    AND (
                        EXISTS (SELECT 1 FROM quotations q WHERE q.client_id = c.id AND q.status IN ('sent', 'approved'))
                        OR EXISTS (SELECT 1 FROM projects p WHERE p.client_id = c.id AND p.status IN ('planning', 'in_progress', 'reviewing'))
@@ -216,6 +274,15 @@ authRoutes.post('/cadastro', rateLimit({ keyPrefix: 'auth_register', maxRequests
         role: 'client',
         phone,
         company
+    });
+
+    await logActivity(c.env.DB, {
+        userId: newUser.id,
+        action: 'auth.register',
+        modelType: 'User',
+        modelId: newUser.id,
+        ...getRequestAuditMeta(c),
+        metadata: { client_id: newUser.client_id ?? null }
     });
 
     const { cookieHeader } = await createSession(
@@ -301,8 +368,12 @@ authRoutes.post('/redefinir-senha', rateLimit({ keyPrefix: 'auth_reset', maxRequ
     const email = String(body.email || '').trim().toLowerCase();
     const password = String(body.password || '');
 
-    if (!token || !email || password.length < 6) {
-        return c.json({ error: 'Dados inválidos' }, 422);
+    const pwdCheck = validatePasswordPolicy(password);
+    if (!token || !email || !pwdCheck.valid) {
+        return c.json({
+            error: 'Dados inválidos',
+            message: !token || !email ? 'Token e e-mail são obrigatórios.' : pwdCheck.message
+        }, 422);
     }
 
     const resetRecord = await c.env.DB.prepare(
@@ -352,6 +423,14 @@ authRoutes.post('/redefinir-senha', rateLimit({ keyPrefix: 'auth_reset', maxRequ
     // Remove token usado e revoga todas as sessões anteriores
     await c.env.DB.prepare(`DELETE FROM password_reset_tokens WHERE email = ?`).bind(email).run();
     await destroyAllUserSessions(c.env, user.id);
+
+    await logActivity(c.env.DB, {
+        userId: user.id,
+        action: 'auth.password_reset',
+        modelType: 'User',
+        modelId: user.id,
+        ...getRequestAuditMeta(c)
+    });
 
     return c.html(`
         <body style="font-family: sans-serif; background: #063B5C; color: #fff; text-align: center; padding: 80px 20px;">

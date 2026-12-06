@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { Env, AppVariables } from '../types/env';
 import { renderPublicBladePage, renderPublicLayoutShell } from '../views/public-blade-templates';
 import { getRequestBody } from '../lib/request';
+import { validateUploadMagicBytes } from '../lib/storage';
 import { sendQuoteConfirmationEmail, sendNewLeadStaffNotification } from '../lib/email';
 import { rateLimit } from '../middleware/security';
 import { getSocialFeed, renderSocialFeedCardsHtml, renderSocialCarouselControlsHtml } from '../services/social-feed';
@@ -436,19 +437,23 @@ publicRoutes.post(
                         'pdf', 'png', 'jpg', 'jpeg', 'webp', 'doc', 'docx', 'xls', 'xlsx', 'zip', 'txt'
                     ]);
                     if (allowedPublicExts.has(ext)) {
-                        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 120);
-                        const fileKey = `private/attachments/${protocol}/${Date.now()}_${safeName}`;
                         const arrayBuffer = await file.arrayBuffer();
-                        await c.env.UPLOADS_BUCKET.put(fileKey, arrayBuffer, {
-                            httpMetadata: { contentType: file.type || 'application/octet-stream' }
-                        });
+                        const magicCheck = validateUploadMagicBytes(arrayBuffer, ext);
+                        if (magicCheck.valid) {
+                            const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 120);
+                            const fileKey = `private/attachments/${protocol}/${Date.now()}_${safeName}`;
+                            const safeContentType = magicCheck.detectedContentType || file.type || 'application/octet-stream';
+                            await c.env.UPLOADS_BUCKET.put(fileKey, arrayBuffer, {
+                                httpMetadata: { contentType: safeContentType }
+                            });
 
-                        await c.env.DB.prepare(
-                            `INSERT INTO request_attachments (service_request_id, file_name, file_path, file_size, mime_type, created_at, updated_at)
-                             VALUES (?, ?, ?, ?, ?, datetime('now'), datetime('now'))`
-                        )
-                            .bind(requestId, safeName, fileKey, file.size, file.type || 'application/octet-stream')
-                            .run();
+                            await c.env.DB.prepare(
+                                `INSERT INTO request_attachments (service_request_id, file_name, file_path, file_size, mime_type, created_at, updated_at)
+                                 VALUES (?, ?, ?, ?, ?, datetime('now'), datetime('now'))`
+                            )
+                                .bind(requestId, safeName, fileKey, file.size, safeContentType)
+                                .run();
+                        }
                     }
                 }
 
@@ -693,17 +698,21 @@ publicRoutes.post('/solicitar-orcamento', rateLimit({ keyPrefix: 'public_quote',
                 const ext = file.name.includes('.') ? file.name.split('.').pop()!.toLowerCase().trim() : '';
                 const allowedPublicExts = new Set(['pdf', 'png', 'jpg', 'jpeg', 'webp', 'doc', 'docx', 'xls', 'xlsx', 'zip', 'txt']);
                 if (allowedPublicExts.has(ext)) {
-                    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 120);
-                    const fileKey = `private/attachments/${protocol}/${Date.now()}_${safeName}`;
                     const arrayBuffer = await file.arrayBuffer();
-                    await c.env.UPLOADS_BUCKET.put(fileKey, arrayBuffer, {
-                        httpMetadata: { contentType: file.type || 'application/octet-stream' }
-                    });
+                    const magicCheck = validateUploadMagicBytes(arrayBuffer, ext);
+                    if (magicCheck.valid) {
+                        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 120);
+                        const fileKey = `private/attachments/${protocol}/${Date.now()}_${safeName}`;
+                        const safeContentType = magicCheck.detectedContentType || file.type || 'application/octet-stream';
+                        await c.env.UPLOADS_BUCKET.put(fileKey, arrayBuffer, {
+                            httpMetadata: { contentType: safeContentType }
+                        });
 
-                    await c.env.DB.prepare(
-                        `INSERT INTO request_attachments (service_request_id, file_name, file_path, file_size, mime_type, created_at, updated_at)
-                         VALUES (?, ?, ?, ?, ?, datetime('now'), datetime('now'))`
-                    ).bind(requestId, safeName, fileKey, file.size, file.type || 'application/octet-stream').run();
+                        await c.env.DB.prepare(
+                            `INSERT INTO request_attachments (service_request_id, file_name, file_path, file_size, mime_type, created_at, updated_at)
+                             VALUES (?, ?, ?, ?, ?, datetime('now'), datetime('now'))`
+                        ).bind(requestId, safeName, fileKey, file.size, safeContentType).run();
+                    }
                 }
             }
 
@@ -966,16 +975,20 @@ publicRoutes.post('/api/lead', rateLimit({ keyPrefix: 'public_lead', maxRequests
                 const ext = file.name.includes('.') ? file.name.split('.').pop()!.toLowerCase().trim() : '';
                 const allowedPublicExts = new Set(['pdf', 'png', 'jpg', 'jpeg', 'webp', 'doc', 'docx', 'xls', 'xlsx', 'zip', 'txt']);
                 if (allowedPublicExts.has(ext)) {
-                    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 120);
-                    const fileKey = `private/attachments/${protocol}/${Date.now()}_${safeName}`;
                     const arrayBuffer = await file.arrayBuffer();
-                    await c.env.UPLOADS_BUCKET.put(fileKey, arrayBuffer, {
-                        httpMetadata: { contentType: file.type || 'application/octet-stream' }
-                    });
-                    await c.env.DB.prepare(
-                        `INSERT INTO request_attachments (service_request_id, file_name, file_path, file_size, mime_type, created_at, updated_at)
-                         VALUES (?, ?, ?, ?, ?, datetime('now'), datetime('now'))`
-                    ).bind(requestId, safeName, fileKey, file.size, file.type || 'application/octet-stream').run();
+                    const magicCheck = validateUploadMagicBytes(arrayBuffer, ext);
+                    if (magicCheck.valid) {
+                        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 120);
+                        const fileKey = `private/attachments/${protocol}/${Date.now()}_${safeName}`;
+                        const safeContentType = magicCheck.detectedContentType || file.type || 'application/octet-stream';
+                        await c.env.UPLOADS_BUCKET.put(fileKey, arrayBuffer, {
+                            httpMetadata: { contentType: safeContentType }
+                        });
+                        await c.env.DB.prepare(
+                            `INSERT INTO request_attachments (service_request_id, file_name, file_path, file_size, mime_type, created_at, updated_at)
+                             VALUES (?, ?, ?, ?, ?, datetime('now'), datetime('now'))`
+                        ).bind(requestId, safeName, fileKey, file.size, safeContentType).run();
+                    }
                 }
             }
         }

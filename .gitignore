@@ -31,4 +31,6 @@ Thumbs.db
 /database/*.sqlite
 /.wrangler
 .dev.vars
+/backups
+
 

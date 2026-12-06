@@ -3,7 +3,8 @@ import { Env, AppVariables } from '../types/env';
 import { requireAuth } from '../middleware/auth';
 import { rateLimit } from '../middleware/security';
 import { findUserById, updateUserProfile, updateUserPassword } from '../lib/users';
-import { verifyPassword, hashPassword } from '../lib/password';
+import { verifyPassword, hashPassword, validatePasswordPolicy } from '../lib/password';
+import { logActivity, getRequestAuditMeta } from '../lib/audit';
 import { destroyAllUserSessionsExcept } from '../lib/session';
 import { putFile, generateStorageKey } from '../lib/storage';
 import { AccountView } from '../views/account';
@@ -53,12 +54,13 @@ accountRoutes.post('/perfil', async (c) => {
     await updateUserProfile(c.env.DB, sessionUser.id, { name, phone, company });
 
     // Registra log de auditoria
-    await c.env.DB.prepare(
-        `INSERT INTO activity_logs (user_id, action, model_type, model_id, ip_address, created_at, updated_at)
-         VALUES (?, 'account.profile_updated', 'User', ?, ?, datetime('now'), datetime('now'))`
-    )
-        .bind(sessionUser.id, sessionUser.id, c.req.header('cf-connecting-ip') || null)
-        .run();
+    await logActivity(c.env.DB, {
+        userId: sessionUser.id,
+        action: 'account.profile_updated',
+        modelType: 'User',
+        modelId: sessionUser.id,
+        ...getRequestAuditMeta(c)
+    });
 
     if (c.req.header('accept')?.includes('application/json')) {
         return c.json({ ok: true, message: 'Perfil atualizado com sucesso!' });
@@ -126,8 +128,9 @@ accountRoutes.post('/senha', rateLimit({ keyPrefix: 'account_password', maxReque
     const newPassword = String(body.password || '');
     const confirmPassword = body.password_confirmation !== undefined ? String(body.password_confirmation) : null;
 
-    if (newPassword.length < 8) {
-        return c.json({ error: 'Nova senha deve ter no mínimo 8 caracteres.' }, 422);
+    const pwdCheck = validatePasswordPolicy(newPassword);
+    if (!pwdCheck.valid) {
+        return c.json({ error: pwdCheck.message || 'Nova senha deve ter no mínimo 8 caracteres, contendo letras e números.' }, 422);
     }
     if (confirmPassword !== null && newPassword !== confirmPassword) {
         return c.redirect('/minha-conta?error=' + encodeURIComponent('A confirmação da nova senha não confere.'));
@@ -150,12 +153,13 @@ accountRoutes.post('/senha', rateLimit({ keyPrefix: 'account_password', maxReque
     await destroyAllUserSessionsExcept(c.env, user.id, sessionId);
 
     // Registra log de auditoria
-    await c.env.DB.prepare(
-        `INSERT INTO activity_logs (user_id, action, model_type, model_id, ip_address, created_at, updated_at)
-         VALUES (?, 'account.password_updated', 'User', ?, ?, datetime('now'), datetime('now'))`
-    )
-        .bind(user.id, user.id, c.req.header('cf-connecting-ip') || null)
-        .run();
+    await logActivity(c.env.DB, {
+        userId: user.id,
+        action: 'account.password_updated',
+        modelType: 'User',
+        modelId: user.id,
+        ...getRequestAuditMeta(c)
+    });
 
     if (c.req.header('accept')?.includes('application/json')) {
         return c.json({ ok: true, message: 'Senha alterada com sucesso! Outras sessões ativas foram desconectadas por segurança.' });
