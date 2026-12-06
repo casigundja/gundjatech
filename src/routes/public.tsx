@@ -5,8 +5,144 @@ import { getRequestBody } from '../lib/request';
 import { sendQuoteConfirmationEmail, sendNewLeadStaffNotification } from '../lib/email';
 import { rateLimit } from '../middleware/security';
 import { getSocialFeed, renderSocialFeedCardsHtml, renderSocialCarouselControlsHtml } from '../services/social-feed';
+import { renderFacebookServiceRequestHtml, type ServiceOption } from '../views/facebook-service-request';
 
 export const publicRoutes = new Hono<{ Bindings: Env; Variables: AppVariables }>();
+
+const DEFAULT_FACEBOOK_SERVICES: ServiceOption[] = [
+    {
+        id: null,
+        name: 'Site Institucional Corporativo',
+        slug: 'site-institucional-premium',
+        category: 'sites',
+        summary: 'Sites sob medida rápidos, modernos e otimizados para o Google.'
+    },
+    {
+        id: null,
+        name: 'Loja Virtual & E-commerce',
+        slug: 'loja-virtual-alta-conversao',
+        category: 'ecommerce',
+        summary: 'E-commerce completo com catálogo, pagamentos e checkout ágil.'
+    },
+    {
+        id: null,
+        name: 'Landing Page de Alta Conversão',
+        slug: 'landing-page-alta-performance',
+        category: 'landing',
+        summary: 'Páginas desenhadas para transformar cliques do Facebook em clientes.'
+    },
+    {
+        id: null,
+        name: 'Sistemas Web & Portais Sob Medida',
+        slug: 'sistemas-web-portais-sob-medida',
+        category: 'software',
+        summary: 'Portais, painéis administrativos e integrações empresariais em nuvem.'
+    },
+    {
+        id: null,
+        name: 'Tráfego Pago • Meta & Google Ads',
+        slug: 'gestao-trafego-meta-ads',
+        category: 'marketing',
+        summary: 'Campanhas no Facebook, Instagram e Google focadas em vendas.'
+    },
+    {
+        id: null,
+        name: 'Domínios & Cibersegurança',
+        slug: 'gestao-e-registro-de-dominios',
+        category: 'infra',
+        summary: 'Registro de domínio, SSL, blindagem DNS e operação contínua.'
+    }
+];
+
+const URGENCY_LABELS: Record<string, string> = {
+    urgente: 'Urgente (esta semana)',
+    '30_dias': 'Em até 30 dias',
+    '1_3_meses': 'Em 1 a 3 meses',
+    pesquisando: 'Só cotando valores'
+};
+
+function generateProtocolCode(): string {
+    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    const bytes = new Uint8Array(4);
+    crypto.getRandomValues(bytes);
+    let suffix = '';
+    for (let i = 0; i < bytes.length; i++) {
+        suffix += alphabet[bytes[i] % alphabet.length];
+    }
+    const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+    return `GNDJ-${dateStr}-${suffix}`;
+}
+
+function sanitizePipeSegment(value: string): string {
+    return value.replace(/\|/g, '/').replace(/\s+/g, ' ').trim();
+}
+
+function formatWhatsAppDisplay(digits: string): string {
+    if (digits.startsWith('55') && digits.length === 13) {
+        return `(${digits.slice(2, 4)}) ${digits.slice(4, 9)}-${digits.slice(9)}`;
+    }
+    if (digits.startsWith('55') && digits.length === 12) {
+        return `(${digits.slice(2, 4)}) ${digits.slice(4, 8)}-${digits.slice(8)}`;
+    }
+    return `+${digits}`;
+}
+
+async function loadFacebookLpContext(env?: Env): Promise<{
+    services: ServiceOption[];
+    whatsappDigits: string;
+    whatsappDisplay: string;
+    companyEmail: string;
+}> {
+    let services: ServiceOption[] = [];
+    let whatsappDigits = '5519953248420';
+    let companyEmail = 'contato@gundjatech.com';
+
+    if (env?.DB) {
+        try {
+            const srvRes = await env.DB.prepare(
+                `SELECT id, COALESCE(name, title) AS name, slug, category, COALESCE(short_description, summary, '') AS summary
+                 FROM services
+                 WHERE is_active = 1
+                 ORDER BY sort_order ASC, order_position ASC, id ASC`
+            ).all<{ id: number; name: string; slug: string; category?: string | null; summary?: string | null }>();
+            if (srvRes.results && srvRes.results.length > 0) {
+                services = srvRes.results.map((s) => ({
+                    id: s.id,
+                    name: s.name,
+                    slug: s.slug,
+                    category: s.category,
+                    summary: s.summary
+                }));
+            }
+        } catch {}
+
+        try {
+            const settingsRes = await env.DB.prepare(
+                `SELECT key, value FROM system_settings WHERE key IN ('company_whatsapp', 'company_email')`
+            ).all<{ key: string; value: string }>();
+            for (const row of settingsRes.results || []) {
+                if (row.key === 'company_whatsapp') {
+                    const cleanDigits = String(row.value || '').replace(/\D+/g, '');
+                    if (cleanDigits.length >= 10) whatsappDigits = cleanDigits;
+                }
+                if (row.key === 'company_email' && row.value && row.value.includes('@')) {
+                    companyEmail = row.value.trim();
+                }
+            }
+        } catch {}
+    }
+
+    if (services.length === 0) {
+        services = DEFAULT_FACEBOOK_SERVICES;
+    }
+
+    return {
+        services,
+        whatsappDigits,
+        whatsappDisplay: formatWhatsAppDisplay(whatsappDigits),
+        companyEmail
+    };
+}
 
 function escapeHtml(str: unknown): string {
     return String(str ?? '')
@@ -15,6 +151,338 @@ function escapeHtml(str: unknown): string {
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
 }
+
+// ----------------------------------------------------
+// LANDING PAGE DE SOLICITAÇÃO DE SERVIÇO (OTIMIZADA PARA FACEBOOK / META ADS)
+// ----------------------------------------------------
+const redirectToFacebookLp = (c: any) => {
+    const reqUrl = new URL(c.req.url);
+    const params = new URLSearchParams(reqUrl.search);
+    if (!params.get('utm_source')) {
+        params.set('utm_source', 'facebook');
+    }
+    if (!params.get('origem')) {
+        params.set('origem', 'Facebook');
+    }
+    return c.redirect(`/solicitar-servico?${params.toString()}`, 302);
+};
+
+publicRoutes.get('/fb', redirectToFacebookLp);
+publicRoutes.get('/facebook', redirectToFacebookLp);
+
+publicRoutes.get('/solicitar-servico', async (c) => {
+    const user = c.get('user');
+    const ctx = await loadFacebookLpContext(c.env);
+    const reqUrl = new URL(c.req.url);
+    const appUrl = (c.env?.APP_URL || reqUrl.origin || 'https://gundjatech.com').replace(/\/+$/, '');
+
+    const selectedSlug = (c.req.query('servico') || c.req.query('service') || '').trim() || null;
+    const serviceIdParam = c.req.query('service_id');
+    const parsedServiceId = serviceIdParam ? parseInt(serviceIdParam, 10) : NaN;
+    const selectedServiceId = Number.isFinite(parsedServiceId) && parsedServiceId > 0 ? parsedServiceId : null;
+
+    const utmSource = (c.req.query('utm_source') || '').trim().slice(0, 80);
+    const utmMedium = (c.req.query('utm_medium') || '').trim().slice(0, 80);
+    const utmCampaign = (c.req.query('utm_campaign') || '').trim().slice(0, 120);
+    const utmContent = (c.req.query('utm_content') || '').trim().slice(0, 120);
+    const utmTerm = (c.req.query('utm_term') || '').trim().slice(0, 120);
+    const fbclid = (c.req.query('fbclid') || '').trim().slice(0, 160);
+    const rawOrigem = (c.req.query('origem') || '').trim().slice(0, 60);
+    const origem = rawOrigem || (utmSource ? utmSource : 'Facebook');
+
+    const errorMessage = (c.req.query('error') || '').trim() || null;
+    const enviado = c.req.query('enviado') === '1';
+    const rawProtocol = (c.req.query('protocol') || '').trim().toUpperCase();
+
+    let submitted: { protocol: string; serviceTitle?: string | null } | null = null;
+    if (enviado && /^GNDJ-\d{8}-[A-Z0-9]{4}$/.test(rawProtocol)) {
+        let serviceTitle: string | null = null;
+        if (c.env?.DB) {
+            try {
+                const found = await c.env.DB.prepare(
+                    `SELECT COALESCE(service_title, title) AS service_title
+                     FROM service_requests
+                     WHERE protocol = ? OR tracking_code = ?
+                     LIMIT 1`
+                )
+                    .bind(rawProtocol, rawProtocol)
+                    .first<{ service_title?: string | null }>();
+                serviceTitle = found?.service_title || null;
+            } catch {}
+        }
+        submitted = { protocol: rawProtocol, serviceTitle };
+    }
+
+    c.header('Cache-Control', 'private, no-cache, no-store, must-revalidate');
+    return c.html(
+        renderFacebookServiceRequestHtml({
+            appUrl,
+            services: ctx.services,
+            selectedSlug,
+            selectedServiceId,
+            whatsappDigits: ctx.whatsappDigits,
+            whatsappDisplay: ctx.whatsappDisplay,
+            companyEmail: ctx.companyEmail,
+            user,
+            attribution: {
+                origem,
+                utmSource,
+                utmMedium,
+                utmCampaign,
+                utmContent,
+                utmTerm,
+                fbclid
+            },
+            errorMessage,
+            submitted
+        })
+    );
+});
+
+publicRoutes.post(
+    '/solicitar-servico',
+    rateLimit({ keyPrefix: 'public_fb_service_request', maxRequests: 10, windowSeconds: 600 }),
+    async (c) => {
+        const body = await getRequestBody(c);
+        const wantsJson = Boolean(c.req.header('accept')?.includes('application/json'));
+
+        // Honeypot silencioso contra bots/spam
+        if (body.website_hp) {
+            if (wantsJson) {
+                return c.json({ ok: true, message: 'Solicitação recebida.' }, 200);
+            }
+            return c.redirect('/solicitar-servico', 303);
+        }
+
+        const contactName = String(body.contact_name || '').trim().slice(0, 120);
+        const companyName = String(body.company_name || '').trim().slice(0, 120);
+        const email = String(body.email || '').trim().toLowerCase().slice(0, 160);
+        const phone = String(body.phone || '').trim().slice(0, 32);
+        const phoneDigits = phone.replace(/\D+/g, '');
+        const serviceChoice = String(body.service_choice || '').trim().slice(0, 100);
+        const serviceNameRaw = String(body.service_name || '').trim().slice(0, 140);
+        const customServiceTitle = String(body.custom_service_title || '').trim().slice(0, 140);
+        const parsedServiceId = body.service_id ? parseInt(String(body.service_id), 10) : NaN;
+        const requestedServiceId = Number.isFinite(parsedServiceId) && parsedServiceId > 0 ? parsedServiceId : null;
+        const urgencyKey = String(body.urgency || '30_dias').trim();
+        const urgencyLabel = URGENCY_LABELS[urgencyKey] || URGENCY_LABELS['30_dias'];
+        const description = String(body.description || '').trim().slice(0, 3000);
+
+        const origemRaw = String(body.origem || 'Facebook').trim().slice(0, 60) || 'Facebook';
+        const utmSource = String(body.utm_source || '').trim().slice(0, 80);
+        const utmMedium = String(body.utm_medium || '').trim().slice(0, 80);
+        const utmCampaign = String(body.utm_campaign || '').trim().slice(0, 120);
+        const utmContent = String(body.utm_content || '').trim().slice(0, 120);
+        const utmTerm = String(body.utm_term || '').trim().slice(0, 120);
+        const fbclid = String(body.fbclid || '').trim().slice(0, 160);
+
+        const isValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+        if (!contactName || !isValidEmail || phoneDigits.length < 7 || !description) {
+            const errText = !isValidEmail
+                ? 'Informe um endereço de e-mail válido para receber seu protocolo.'
+                : phoneDigits.length < 7
+                  ? 'Informe um número de WhatsApp ou telefone válido com DDD/código.'
+                  : 'Preencha seu nome, WhatsApp, e-mail e a descrição do que precisa.';
+            if (wantsJson) {
+                return c.json({ ok: false, error: errText }, 422);
+            }
+            return c.redirect(`/solicitar-servico?error=${encodeURIComponent(errText)}`, 303);
+        }
+
+        const protocol = generateProtocolCode();
+        const channelLabel =
+            origemRaw.toLowerCase() === 'facebook' || Boolean(fbclid)
+                ? 'Facebook (Landing Page)'
+                : `${origemRaw} (Landing Page)`;
+
+        let resolvedServiceId: number | null = null;
+        let resolvedServiceName =
+            serviceChoice === 'outro-servico' && customServiceTitle
+                ? customServiceTitle
+                : serviceNameRaw || customServiceTitle || 'Solicitação de Serviço Digital';
+
+        const priority = urgencyKey === 'urgente' ? 'high' : 'normal';
+
+        try {
+            if (c.env?.DB) {
+                if (requestedServiceId) {
+                    const existingSrv = await c.env.DB.prepare(
+                        `SELECT id, COALESCE(name, title) AS name FROM services WHERE id = ? LIMIT 1`
+                    )
+                        .bind(requestedServiceId)
+                        .first<{ id: number; name?: string | null }>();
+                    if (existingSrv) {
+                        resolvedServiceId = existingSrv.id;
+                        if (!serviceNameRaw && existingSrv.name) {
+                            resolvedServiceName = existingSrv.name;
+                        }
+                    }
+                } else if (serviceChoice && serviceChoice !== 'outro-servico') {
+                    const existingBySlug = await c.env.DB.prepare(
+                        `SELECT id, COALESCE(name, title) AS name FROM services WHERE slug = ? LIMIT 1`
+                    )
+                        .bind(serviceChoice)
+                        .first<{ id: number; name?: string | null }>();
+                    if (existingBySlug) {
+                        resolvedServiceId = existingBySlug.id;
+                        if (!serviceNameRaw && existingBySlug.name) {
+                            resolvedServiceName = existingBySlug.name;
+                        }
+                    }
+                }
+
+                let client = await c.env.DB.prepare(
+                    `SELECT id, phone, company FROM clients WHERE lower(email) = ? LIMIT 1`
+                )
+                    .bind(email)
+                    .first<{ id: number; phone?: string | null; company?: string | null }>();
+
+                let clientId: number;
+                if (!client) {
+                    const clientRes = await c.env.DB.prepare(
+                        `INSERT INTO clients (name, email, phone, company, status, is_active, created_at, updated_at)
+                         VALUES (?, ?, ?, ?, 'lead', 1, datetime('now'), datetime('now'))`
+                    )
+                        .bind(contactName, email, phone, companyName || null)
+                        .run();
+                    clientId = Number(clientRes.meta.last_row_id);
+                } else {
+                    clientId = client.id;
+                    if ((!client.phone && phone) || (!client.company && companyName)) {
+                        await c.env.DB.prepare(
+                            `UPDATE clients
+                             SET phone = COALESCE(NULLIF(phone, ''), ?),
+                                 company = COALESCE(NULLIF(company, ''), ?),
+                                 updated_at = datetime('now')
+                             WHERE id = ?`
+                        )
+                            .bind(phone, companyName || null, clientId)
+                            .run();
+                    }
+                }
+
+                const requestTitle = companyName
+                    ? `${resolvedServiceName} — ${companyName}`
+                    : resolvedServiceName;
+
+                const descSegments = [
+                    `Canal: ${sanitizePipeSegment(channelLabel)}`,
+                    `Serviço: ${sanitizePipeSegment(resolvedServiceName)}`,
+                    `Urgência: ${sanitizePipeSegment(urgencyLabel)}`,
+                    utmCampaign ? `Campanha: ${sanitizePipeSegment(utmCampaign)}` : '',
+                    `Descrição: ${sanitizePipeSegment(description)}`
+                ].filter(Boolean);
+                const structuredDescription = descSegments.join(' | ');
+
+                const utmParts = [
+                    utmSource ? `utm_source=${utmSource}` : '',
+                    utmMedium ? `utm_medium=${utmMedium}` : '',
+                    utmCampaign ? `utm_campaign=${utmCampaign}` : '',
+                    utmContent ? `utm_content=${utmContent}` : '',
+                    utmTerm ? `utm_term=${utmTerm}` : '',
+                    fbclid ? `fbclid=${fbclid}` : ''
+                ].filter(Boolean);
+
+                const internalNotes = [
+                    `Canal: ${channelLabel}`,
+                    `Contato: ${contactName}`,
+                    `WhatsApp: ${phone}`,
+                    companyName ? `Empresa: ${companyName}` : '',
+                    `Urgência: ${urgencyLabel}`,
+                    utmParts.length > 0 ? `Rastreio: ${utmParts.join('&')}` : ''
+                ]
+                    .filter(Boolean)
+                    .join(' | ');
+
+                const reqRes = await c.env.DB.prepare(
+                    `INSERT INTO service_requests (protocol, tracking_code, client_id, service_id, name, company, email, phone, title, service_title, description, briefing, status, priority, internal_notes, created_at, updated_at)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?, datetime('now'), datetime('now'))`
+                )
+                    .bind(
+                        protocol,
+                        protocol,
+                        clientId,
+                        resolvedServiceId,
+                        contactName,
+                        companyName || null,
+                        email,
+                        phone,
+                        requestTitle,
+                        requestTitle,
+                        structuredDescription,
+                        structuredDescription,
+                        priority,
+                        internalNotes
+                    )
+                    .run();
+
+                const requestId = Number(reqRes.meta.last_row_id);
+
+                const historyNote = utmCampaign
+                    ? `Solicitação recebida via ${channelLabel} (Campanha: ${utmCampaign}).`
+                    : `Solicitação recebida via ${channelLabel}.`;
+
+                await c.env.DB.prepare(
+                    `INSERT INTO request_status_histories (service_request_id, action, status_from, status_to, new_status, notes, comment, created_at, updated_at)
+                     VALUES (?, 'created', NULL, 'new', 'new', ?, ?, datetime('now'), datetime('now'))`
+                )
+                    .bind(requestId, historyNote, historyNote)
+                    .run();
+
+                const file = body.attachment;
+                if (file instanceof File && file.size > 0 && file.size <= 10 * 1024 * 1024 && c.env?.UPLOADS_BUCKET) {
+                    const ext = file.name.includes('.') ? file.name.split('.').pop()!.toLowerCase().trim() : '';
+                    const allowedPublicExts = new Set([
+                        'pdf', 'png', 'jpg', 'jpeg', 'webp', 'doc', 'docx', 'xls', 'xlsx', 'zip', 'txt'
+                    ]);
+                    if (allowedPublicExts.has(ext)) {
+                        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 120);
+                        const fileKey = `private/attachments/${protocol}/${Date.now()}_${safeName}`;
+                        const arrayBuffer = await file.arrayBuffer();
+                        await c.env.UPLOADS_BUCKET.put(fileKey, arrayBuffer, {
+                            httpMetadata: { contentType: file.type || 'application/octet-stream' }
+                        });
+
+                        await c.env.DB.prepare(
+                            `INSERT INTO request_attachments (service_request_id, file_name, file_path, file_size, mime_type, created_at, updated_at)
+                             VALUES (?, ?, ?, ?, ?, datetime('now'), datetime('now'))`
+                        )
+                            .bind(requestId, safeName, fileKey, file.size, file.type || 'application/octet-stream')
+                            .run();
+                    }
+                }
+
+                await sendQuoteConfirmationEmail(c.env, email, contactName, protocol, requestTitle);
+                await sendNewLeadStaffNotification(c.env, {
+                    name: contactName,
+                    email,
+                    phone,
+                    company: companyName,
+                    serviceTitle: `${requestTitle} [${channelLabel}]`,
+                    protocol
+                });
+            }
+        } catch (err) {
+            console.error('Erro ao salvar solicitação via Landing Page Facebook:', err);
+        }
+
+        if (wantsJson) {
+            return c.json(
+                {
+                    ok: true,
+                    protocol,
+                    service_title: resolvedServiceName,
+                    track_url: `/acompanhar-solicitacao?protocol=${protocol}`,
+                    confirmation_url: `/solicitar-servico?enviado=1&protocol=${protocol}`,
+                    message: 'Solicitação registrada com sucesso!'
+                },
+                201
+            );
+        }
+
+        return c.redirect(`/solicitar-servico?enviado=1&protocol=${encodeURIComponent(protocol)}`, 303);
+    }
+);
 
 // ----------------------------------------------------
 // SOLICITAR ORÇAMENTO (Estrutura idêntica a resources/views/public/request-quote.blade.php)
@@ -269,7 +737,7 @@ publicRoutes.post('/solicitar-orcamento', rateLimit({ keyPrefix: 'public_quote',
 // ----------------------------------------------------
 publicRoutes.get('/acompanhar-solicitacao', async (c) => {
     const user = c.get('user');
-    const protocol = c.req.query('protocol')?.trim().toUpperCase() || null;
+    const protocol = (c.req.query('protocol') || c.req.query('protocolo'))?.trim().toUpperCase() || null;
 
     let serviceRequest: {
         id: number;
@@ -701,6 +1169,7 @@ publicRoutes.get('/sitemap.xml', (c) => {
         'https://gundjatech.com/portfolio',
         'https://gundjatech.com/sobre',
         'https://gundjatech.com/contato',
+        'https://gundjatech.com/solicitar-servico',
         'https://gundjatech.com/blog',
         'https://gundjatech.com/criacao-de-sites',
         'https://gundjatech.com/criacao-de-sites-alphaville',
