@@ -256,6 +256,8 @@
             sendBotMessages(prompts, function () {
                 currentStep = { tipo: type, depois: callback };
                 chatForm.hidden = false;
+                chatInput.disabled = false;
+                chatInput.readOnly = false;
                 chatInput.type = type === "tel" ? "tel" : (type === "email" ? "email" : "text");
                 chatInput.placeholder = L(
                     type === "tel" ? "(11) 90000-0000"
@@ -268,9 +270,18 @@
         function enableLiveChatInput() {
             currentStep = { tipo: "live" };
             chatForm.hidden = false;
+            chatInput.disabled = false;
+            chatInput.readOnly = false;
             chatInput.type = "text";
             chatInput.placeholder = L("Escreva sua mensagem para a equipe...");
         }
+
+        chatForm.addEventListener("click", function (ev) {
+            if (ev.target && ev.target.closest && ev.target.closest("button")) { return; }
+            chatInput.disabled = false;
+            chatInput.readOnly = false;
+            chatInput.focus();
+        });
 
         function startPollingLiveMessages() {
             stopPollingLiveMessages();

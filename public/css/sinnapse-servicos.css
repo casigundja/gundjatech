@@ -448,3 +448,4 @@ video::-webkit-media-controls,video::-webkit-media-controls-panel,video::-webkit
 }
 
 @media (max-width:760px){.chatbox.aberto{left:12px;right:12px;bottom:12px;align-items:stretch}.chatbox.aberto .chat-painel{width:100%;max-width:100%;height:min(520px,calc(100dvh - 84px))}.chat-form input{font-size:16px;touch-action:manipulation}.chat-form button{touch-action:manipulation;flex-shrink:0}}
+.chat-form{position:relative;z-index:3;pointer-events:auto!important;cursor:text}.chat-form input{position:relative;z-index:4;pointer-events:auto!important;-webkit-user-select:text!important;user-select:text!important;-webkit-appearance:none;appearance:none;cursor:text}
