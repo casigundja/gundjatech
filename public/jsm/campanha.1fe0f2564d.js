@@ -795,6 +795,11 @@
         });
         var chatCloseBtn = qs(".js-chat-fecha");
         if (chatCloseBtn) { chatCloseBtn.addEventListener("click", closeChat); }
+        chatRoot.addEventListener("click", function (ev) {
+            if (chatRoot.classList.contains("aberto") && ev.target === chatRoot) {
+                closeChat();
+            }
+        });
         if (chatInvite) {
             chatInvite.addEventListener("click", function (ev) {
                 if (!ev.target.closest(".js-convite-fecha")) { openChat(); }
