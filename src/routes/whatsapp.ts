@@ -271,10 +271,13 @@ whatsappRoutes.post('/', async (c) => {
     }
 
     const sigHeader = (c.req.header('x-hub-signature-256') || '').trim();
+    const authHeader = (c.req.header('authorization') || '').trim();
+    const bearerToken = authHeader.toLowerCase().startsWith('bearer ') ? authHeader.slice(7).trim() : '';
     const providedToken = (
         c.req.query('token') ||
         c.req.header('x-webhook-secret') ||
         c.req.header('client-token') ||
+        bearerToken ||
         ''
     ).trim();
 
