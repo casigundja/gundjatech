@@ -730,6 +730,7 @@
 
         function openChat() {
             chatRoot.classList.add("aberto");
+            document.documentElement.classList.add("gt-chat-aberto");
             chatPanel.hidden = false;
             if (chatInvite) { chatInvite.classList.remove("on"); }
             chatToggleBtn.setAttribute("aria-expanded", "true");
@@ -778,6 +779,7 @@
 
         function closeChat() {
             chatRoot.classList.remove("aberto");
+            document.documentElement.classList.remove("gt-chat-aberto");
             chatPanel.hidden = true;
             chatToggleBtn.setAttribute("aria-expanded", "false");
             chatToggleBtn.setAttribute("aria-label", "Abrir chat");
