@@ -411,6 +411,13 @@ export const AdminLayout: FC<PropsWithChildren<AdminLayoutProps>> = ({
                             <span class="gtb-collapse-label">Recolher menu</span>
                         </button>
                     </div>
+
+                    <div class="gtb-promo-card">
+                        <div class="text-[10.5px] font-bold tracking-wider uppercase text-white/90 leading-snug">
+                            GESTÃO OPERACIONAL<br />
+                            <strong class="text-[#F2C230]">GUNDJATECH PRO ✦</strong>
+                        </div>
+                    </div>
                 </aside>
 
                 {/* Main Workspace Area */}
