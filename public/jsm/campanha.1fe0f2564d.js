@@ -19,6 +19,19 @@
         try { sessionStorage.removeItem(key); } catch (e) { }
     }
 
+    function getLocal(key) {
+        try { return localStorage.getItem(key); } catch (e) { return getSession(key); }
+    }
+
+    function setLocal(key, val) {
+        try { localStorage.setItem(key, val); } catch (e) { setSession(key, val); }
+    }
+
+    function removeLocal(key) {
+        try { localStorage.removeItem(key); } catch (e) { }
+        removeSession(key);
+    }
+
     function pushDataLayer(event, extra) {
         if (window.dataLayer) {
             window.dataLayer.push(Object.assign({ event: event }, extra || {}));
@@ -119,10 +132,57 @@
         var isSendingLiveMessage = false;
         var closedHandled = false;
 
+        var CHAT_TTL_MS = 24 * 60 * 60 * 1000;
+        var draftMessages = [];
+
+        function isFreshRecord(rec) {
+            if (!rec || typeof rec !== "object") { return false; }
+            if (!rec.updatedAt) { return true; }
+            return (Date.now() - Number(rec.updatedAt)) < CHAT_TTL_MS;
+        }
+
+        function clearChatDraft() {
+            draftMessages = [];
+            removeLocal("gt_chat_draft");
+        }
+
+        function saveChatDraft() {
+            if (liveSession && liveSession.token) { return; }
+            if (closedHandled || draftMessages.length === 0) { return; }
+            try {
+                setLocal("gt_chat_draft", JSON.stringify({
+                    messages: draftMessages.slice(-40),
+                    visitorData: visitorData,
+                    updatedAt: Date.now()
+                }));
+            } catch (e) { }
+        }
+
+        function loadChatDraft() {
+            try {
+                var raw = getLocal("gt_chat_draft");
+                if (!raw) { return null; }
+                var parsed = JSON.parse(raw);
+                if (!isFreshRecord(parsed) || !Array.isArray(parsed.messages) || parsed.messages.length === 0) {
+                    removeLocal("gt_chat_draft");
+                    return null;
+                }
+                return parsed;
+            } catch (e) {
+                return null;
+            }
+        }
+
         try {
-            var storedSession = getSession("gt_chat_session");
+            var storedSession = getLocal("gt_chat_session") || getSession("gt_chat_session");
             if (storedSession) {
-                liveSession = JSON.parse(storedSession);
+                var parsedSession = JSON.parse(storedSession);
+                if (parsedSession && parsedSession.token && isFreshRecord(parsedSession)) {
+                    liveSession = parsedSession;
+                    setLocal("gt_chat_session", JSON.stringify(Object.assign({}, liveSession, { updatedAt: liveSession.updatedAt || Date.now() })));
+                } else {
+                    removeLocal("gt_chat_session");
+                }
             }
         } catch (e) {
             liveSession = null;
@@ -130,7 +190,9 @@
 
         function saveLiveSession() {
             if (liveSession) {
-                setSession("gt_chat_session", JSON.stringify(liveSession));
+                liveSession.updatedAt = Date.now();
+                setLocal("gt_chat_session", JSON.stringify(liveSession));
+                clearChatDraft();
             }
         }
 
@@ -154,7 +216,9 @@
                     texto: L("Iniciar nova conversa"),
                     silent: true,
                     acao: function () {
-                        removeSession("gt_chat_session");
+                        removeLocal("gt_chat_session");
+                        clearChatDraft();
+                        setSession("gt_chat_open", "0");
                         liveSession = null;
                         renderedMsgIds = {};
                         closedHandled = false;
@@ -172,23 +236,31 @@
             chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
         }
 
-        function appendUserBubble(text, msgId) {
+        function appendUserBubble(text, msgId, skipDraft) {
             if (msgId && renderedMsgIds[msgId]) { return; }
             if (msgId) { renderedMsgIds[msgId] = true; }
             var el = document.createElement("div");
             el.className = "msg-eu";
             el.textContent = text;
             chatMessagesEl.appendChild(el);
+            if (!skipDraft && (!liveSession || !liveSession.token)) {
+                draftMessages.push({ role: "eu", text: String(text || "") });
+                saveChatDraft();
+            }
             scrollChatBottom();
         }
 
-        function appendBotBubbleInstant(text, msgId) {
+        function appendBotBubbleInstant(text, msgId, skipDraft) {
             if (msgId && renderedMsgIds[msgId]) { return; }
             if (msgId) { renderedMsgIds[msgId] = true; }
             var el = document.createElement("div");
             el.className = "msg-bot";
             el.textContent = text;
             chatMessagesEl.appendChild(el);
+            if (!skipDraft && (!liveSession || !liveSession.token)) {
+                draftMessages.push({ role: "bot", text: String(text || "") });
+                saveChatDraft();
+            }
             scrollChatBottom();
         }
 
@@ -347,7 +419,7 @@
                 .then(function (r) { return r.ok ? r.json() : null; })
                 .then(function (data) {
                     if (!data || !data.ok) {
-                        removeSession("gt_chat_session");
+                        removeLocal("gt_chat_session");
                         liveSession = null;
                         chatMessagesEl.innerHTML = "";
                         chatStarted = false;
@@ -728,10 +800,34 @@
             nextAction(value);
         });
 
+        function restoreChatDraft() {
+            var draft = loadChatDraft();
+            if (!draft) { return false; }
+            chatStarted = true;
+            closedHandled = false;
+            visitorData = draft.visitorData || {};
+            draftMessages = draft.messages.slice(-40);
+            chatMessagesEl.innerHTML = "";
+            draftMessages.forEach(function (item) {
+                if (item.role === "eu") {
+                    appendUserBubble(item.text, null, true);
+                } else {
+                    appendBotBubbleInstant(item.text, null, true);
+                }
+            });
+            enableFreeTextInput();
+            renderOptions([
+                { texto: L("Continuar atendimento"), acao: function () { startLeadCaptureFlow(true); } },
+                { texto: L("Falar no WhatsApp"), link: WA_URL }
+            ]);
+            return true;
+        }
+
         function openChat() {
             chatRoot.classList.add("aberto");
             document.documentElement.classList.add("gt-chat-aberto");
             chatPanel.hidden = false;
+            setSession("gt_chat_open", "1");
             if (chatInvite) { chatInvite.classList.remove("on"); }
             chatToggleBtn.setAttribute("aria-expanded", "true");
             chatToggleBtn.setAttribute("aria-label", "Fechar chat");
@@ -739,6 +835,7 @@
 
             if (!chatStarted) {
                 if (restoreExistingLiveSession()) { return; }
+                if (restoreChatDraft()) { return; }
                 chatStarted = true;
                 enableFreeTextInput();
                 pushDataLayer("chat_aberto");
@@ -781,6 +878,7 @@
             chatRoot.classList.remove("aberto");
             document.documentElement.classList.remove("gt-chat-aberto");
             chatPanel.hidden = true;
+            setSession("gt_chat_open", "0");
             chatToggleBtn.setAttribute("aria-expanded", "false");
             chatToggleBtn.setAttribute("aria-label", "Abrir chat");
         }
@@ -822,6 +920,11 @@
         document.addEventListener("keydown", function (ev) {
             if (ev.key === "Escape" && chatRoot.classList.contains("aberto")) { closeChat(); }
         });
+
+        // No desktop, reabre automaticamente se o visitante estava com conversa ativa/aberta ao trocar de página
+        if (window.innerWidth > 760 && getSession("gt_chat_open") === "1" && ((liveSession && liveSession.token) || loadChatDraft())) {
+            openChat();
+        }
     }
 })();
 
