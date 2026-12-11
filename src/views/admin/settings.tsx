@@ -31,6 +31,7 @@ export const AdminSettingsView: FC<AdminSettingsProps> = ({
     const activeProvider = settings.whatsapp_provider || 'zapi_omni';
     const isZapi = activeProvider === 'zapi_omni' || activeProvider === 'zapi';
     const isEvolution = activeProvider === 'evolution';
+    const isGreenApi = activeProvider === 'greenapi';
     const isMeta = activeProvider === 'meta';
     const socialMetaConfigured = Boolean(settings.meta_social_access_token && (settings.meta_ig_account_id || settings.meta_fb_page_id));
     let manualReelsParsed: Array<{ permalink?: string; imageUrl?: string; caption?: string }> = [];
@@ -362,7 +363,7 @@ export const AdminSettingsView: FC<AdminSettingsProps> = ({
                         <div class="flex items-start justify-between gap-2 pb-2.5" style="border-bottom: 1px solid rgba(22, 116, 154, 0.14);">
                             <div>
                                 <h2 class="gt-font-display text-sm font-extrabold text-white">Integração WhatsApp IA</h2>
-                                <p class="text-[11px] text-[#8C95AA] mt-0.5">Conexão via QR Code (Z-API / Evolution) ou Meta Oficial.</p>
+                                <p class="text-[11px] text-[#8C95AA] mt-0.5">Conexão via QR Code (Green-API / Z-API / Evolution) ou Meta Oficial.</p>
                             </div>
                             <span id="gt-wa-status-badge" data-configured={whatsappConfigured ? '1' : '0'} class={`gt-badge shrink-0 ${statusMeta.cls}`}>
                                 {statusMeta.label}
@@ -419,7 +420,7 @@ export const AdminSettingsView: FC<AdminSettingsProps> = ({
                                 <div class="min-w-0">
                                     <div class="text-xs font-extrabold text-white">Credenciais Técnicas &amp; Webhook</div>
                                     <div class="text-[11px] text-[#8C95AA] mt-0.5 truncate">
-                                        {isMeta ? 'Meta Cloud API' : isEvolution ? 'Evolution API v2' : 'Z-API Omni'} • {whatsappConfigured ? 'Credenciais salvas ✓' : 'Aguardando configuração'}
+                                        {isMeta ? 'Meta Cloud API' : isEvolution ? 'Evolution API v2' : isGreenApi ? 'Green-API' : 'Z-API Omni'} • {whatsappConfigured ? 'Credenciais salvas ✓' : 'Aguardando configuração'}
                                     </div>
                                 </div>
                                 <span class="text-[10.5px] font-extrabold text-[#F2C230] shrink-0"><span class="gt-acc-open">EXPANDIR ▾</span><span class="gt-acc-close">RECOLHER ▴</span></span>
@@ -455,11 +456,51 @@ export const AdminSettingsView: FC<AdminSettingsProps> = ({
                                         onchange="var v=this.value==='zapi_omni'?'zapi':this.value;document.querySelectorAll('[data-wa-pane]').forEach(function(el){el.style.display=el.getAttribute('data-wa-pane')===v?'block':'none';});var mt=document.querySelector('[data-wa-meta-token]');if(mt){mt.style.display=this.value==='meta'?'block':'none';}"
                                         class="w-full rounded-xl px-3.5 py-2 text-xs"
                                     >
+                                        <option value="greenapi" selected={activeProvider === 'greenapi'}>Green-API (QR Code — api.greenapi.com)</option>
                                         <option value="zapi_omni" selected={activeProvider === 'zapi_omni'}>Z-API Omni (QR Code — api.omni.z-api.io)</option>
                                         <option value="zapi" selected={activeProvider === 'zapi'}>Z-API Clássico (QR Code — api.z-api.io)</option>
                                         <option value="evolution" selected={activeProvider === 'evolution'}>Evolution API v2 (QR Code / Self-Hosted)</option>
                                         <option value="meta" selected={activeProvider === 'meta'}>Meta WhatsApp Cloud API (Oficial)</option>
                                     </select>
+                                </div>
+
+                                {/* Campos Green-API */}
+                                <div data-wa-pane="greenapi" style={`display: ${isGreenApi ? 'block' : 'none'};`} class="space-y-3">
+                                    <div>
+                                        <label class="block text-[10px] font-extrabold uppercase tracking-wider text-[#8C95AA] mb-1">API URL (Green-API)</label>
+                                        <input
+                                            type="url"
+                                            name="whatsapp_greenapi_api_url"
+                                            value={settings.whatsapp_greenapi_api_url || ''}
+                                            placeholder="https://7107.api.greenapi.com"
+                                            class="w-full rounded-xl px-3.5 py-2 text-xs font-mono"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] font-extrabold uppercase tracking-wider text-[#8C95AA] mb-1">idInstance</label>
+                                        <input
+                                            type="text"
+                                            name="whatsapp_greenapi_id_instance"
+                                            value={settings.whatsapp_greenapi_id_instance || ''}
+                                            placeholder="Ex: 710722839955"
+                                            class="w-full rounded-xl px-3.5 py-2 text-xs font-mono"
+                                        />
+                                    </div>
+                                    <div>
+                                        <div class="flex items-center justify-between gap-2 mb-1">
+                                            <label class="block text-[10px] font-extrabold uppercase tracking-wider text-[#8C95AA]">apiTokenInstance</label>
+                                            {settings.has_greenapi_token && <span class="gt-badge gt-badge-success text-[10px]">✓ Salvo</span>}
+                                        </div>
+                                        <input
+                                            type="password"
+                                            name="whatsapp_greenapi_api_token"
+                                            autocomplete="new-password"
+                                            readonly
+                                            onfocus="this.removeAttribute('readonly');"
+                                            placeholder={settings.has_greenapi_token ? '•••••••• (deixe vazio para manter)' : 'Token da instância Green-API'}
+                                            class="w-full rounded-xl px-3.5 py-2 text-xs font-mono"
+                                        />
+                                    </div>
                                 </div>
 
                                 {/* Campos Z-API / Z-API Omni */}

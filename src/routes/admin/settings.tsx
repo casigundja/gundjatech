@@ -31,7 +31,9 @@ adminSettingsRoutes.get('/configuracoes', async (c) => {
             ? Boolean(settingsMap.whatsapp_zapi_instance_id && (settingsMap.whatsapp_zapi_token || settingsMap.whatsapp_zapi_client_token))
             : activeProvider === 'evolution'
                 ? Boolean(settingsMap.whatsapp_evolution_url && settingsMap.whatsapp_evolution_instance && settingsMap.whatsapp_evolution_api_key)
-                : Boolean((c.env.WHATSAPP_ACCESS_TOKEN || settingsMap.whatsapp_access_token) && (c.env.WHATSAPP_PHONE_NUMBER_ID || settingsMap.whatsapp_phone_number_id));
+                : activeProvider === 'greenapi'
+                    ? Boolean(settingsMap.whatsapp_greenapi_api_url && settingsMap.whatsapp_greenapi_id_instance && settingsMap.whatsapp_greenapi_api_token)
+                    : Boolean((c.env.WHATSAPP_ACCESS_TOKEN || settingsMap.whatsapp_access_token) && (c.env.WHATSAPP_PHONE_NUMBER_ID || settingsMap.whatsapp_phone_number_id));
 
     let whatsappLastError: string | null = null;
     if (c.env?.KV_CACHE) {
@@ -49,10 +51,12 @@ adminSettingsRoutes.get('/configuracoes', async (c) => {
     settingsMap.has_zapi_token = settingsMap.whatsapp_zapi_token ? '1' : '';
     settingsMap.has_zapi_client_token = settingsMap.whatsapp_zapi_client_token ? '1' : '';
     settingsMap.has_evolution_key = settingsMap.whatsapp_evolution_api_key ? '1' : '';
+    settingsMap.has_greenapi_token = settingsMap.whatsapp_greenapi_api_token ? '1' : '';
     delete settingsMap.whatsapp_access_token;
     delete settingsMap.whatsapp_zapi_token;
     delete settingsMap.whatsapp_zapi_client_token;
     delete settingsMap.whatsapp_evolution_api_key;
+    delete settingsMap.whatsapp_greenapi_api_token;
 
     const origin = new URL(c.req.url).origin;
     return c.html(
@@ -91,7 +95,7 @@ adminSettingsRoutes.post('/configuracoes', async (c) => {
     ];
 
     const provider = String(body.whatsapp_provider || '').trim();
-    if (provider === 'zapi' || provider === 'zapi_omni' || provider === 'evolution' || provider === 'meta') {
+    if (provider === 'zapi' || provider === 'zapi_omni' || provider === 'evolution' || provider === 'greenapi' || provider === 'meta') {
         pairs.push(['whatsapp_provider', provider, 'integrations']);
     }
 
@@ -104,6 +108,9 @@ adminSettingsRoutes.post('/configuracoes', async (c) => {
         ['whatsapp_evolution_url', String(body.whatsapp_evolution_url || '').trim()],
         ['whatsapp_evolution_instance', String(body.whatsapp_evolution_instance || '').trim()],
         ['whatsapp_evolution_api_key', String(body.whatsapp_evolution_api_key || '').trim()],
+        ['whatsapp_greenapi_api_url', String(body.whatsapp_greenapi_api_url || '').trim().replace(/\/+$/, '')],
+        ['whatsapp_greenapi_id_instance', String(body.whatsapp_greenapi_id_instance || '').trim()],
+        ['whatsapp_greenapi_api_token', String(body.whatsapp_greenapi_api_token || '').trim()],
         ['meta_social_access_token', String(body.meta_social_access_token || '').trim()],
         ['payment_gateway_api_key', String(body.payment_gateway_api_key || '').trim()],
         ['payment_gateway_webhook_secret', String(body.payment_gateway_webhook_secret || '').trim()]

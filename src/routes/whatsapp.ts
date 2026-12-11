@@ -125,6 +125,46 @@ function parseIncomingWebhook(payload: any): {
         return { messages, metaStatuses };
     }
 
+    // 1.5. Green-API Webhook Format (QR Code)
+    const greenType = String(payload?.typeWebhook || '').trim();
+    if (greenType) {
+        if (greenType === 'incomingMessageReceived') {
+            const senderData = payload.senderData || {};
+            const msgData = payload.messageData || {};
+            const chatId = String(senderData.chatId || senderData.sender || '');
+            const isGroup = chatId.endsWith('@g.us');
+            if (!isGroup) {
+                const fromPhone = normalizeWhatsAppPhone(chatId.split('@')[0]);
+                const msgType = String(msgData.typeMessage || '');
+                const text = String(
+                    msgData.textMessageData?.textMessage ||
+                    msgData.extendedTextMessageData?.text ||
+                    msgData.quotedMessage?.textMessage ||
+                    msgData.fileMessageData?.caption ||
+                    (msgType === 'imageMessage' ? '[Imagem enviada via WhatsApp]' : '') ||
+                    (msgType === 'documentMessage' ? '[Documento enviado via WhatsApp]' : '') ||
+                    (msgType === 'audioMessage' ? '[Áudio enviado via WhatsApp]' : '') ||
+                    ''
+                ).trim();
+                if (fromPhone && text) {
+                    messages.push({
+                        provider: 'greenapi',
+                        messageId: String(payload.idMessage || '').trim(),
+                        quotedMessageId: String(
+                            msgData.quotedMessage?.stanzaId ||
+                            msgData.extendedTextMessageData?.stanzaId ||
+                            ''
+                        ).trim() || undefined,
+                        fromPhone,
+                        contactName: String(senderData.senderName || senderData.chatName || `WhatsApp ${fromPhone}`).trim(),
+                        text
+                    });
+                }
+            }
+        }
+        return { messages, metaStatuses };
+    }
+
     // 2. Evolution API v2 Webhook Format (QR Code)
     const eventName = String(payload?.event || '').toLowerCase();
     if (eventName === 'messages.upsert' || eventName === 'messages_upsert') {

@@ -1,6 +1,6 @@
 import type { Env } from '../types/env';
 
-export type WhatsAppProvider = 'meta' | 'zapi' | 'zapi_omni' | 'evolution';
+export type WhatsAppProvider = 'meta' | 'zapi' | 'zapi_omni' | 'evolution' | 'greenapi';
 
 export interface WhatsAppSendResult {
     ok: boolean;
@@ -51,6 +51,10 @@ interface ResolvedWhatsAppConfig {
     evolutionBaseUrl: string;
     evolutionInstance: string;
     evolutionApiKey: string;
+    // Green-API (QR Code)
+    greenapiApiUrl: string;
+    greenapiIdInstance: string;
+    greenapiApiToken: string;
 }
 
 async function resolveWhatsAppConfig(env: Env): Promise<ResolvedWhatsAppConfig> {
@@ -68,7 +72,10 @@ async function resolveWhatsAppConfig(env: Env): Promise<ResolvedWhatsAppConfig> 
         zapiClientToken: '',
         evolutionBaseUrl: '',
         evolutionInstance: '',
-        evolutionApiKey: ''
+        evolutionApiKey: '',
+        greenapiApiUrl: '',
+        greenapiIdInstance: '',
+        greenapiApiToken: ''
     };
 
     if (env?.DB) {
@@ -87,7 +94,10 @@ async function resolveWhatsAppConfig(env: Env): Promise<ResolvedWhatsAppConfig> 
                     'whatsapp_zapi_client_token',
                     'whatsapp_evolution_url',
                     'whatsapp_evolution_instance',
-                    'whatsapp_evolution_api_key'
+                    'whatsapp_evolution_api_key',
+                    'whatsapp_greenapi_api_url',
+                    'whatsapp_greenapi_id_instance',
+                    'whatsapp_greenapi_api_token'
                 )`
             ).all<{ key: string; value: string }>();
 
@@ -110,7 +120,7 @@ async function resolveWhatsAppConfig(env: Env): Promise<ResolvedWhatsAppConfig> 
                     cfg.directorPhone = normalizeWhatsAppPhone(val);
                     continue;
                 }
-                if (row.key === 'whatsapp_provider' && (val === 'zapi' || val === 'zapi_omni' || val === 'evolution' || val === 'meta')) {
+                if (row.key === 'whatsapp_provider' && (val === 'zapi' || val === 'zapi_omni' || val === 'evolution' || val === 'greenapi' || val === 'meta')) {
                     cfg.provider = val;
                 }
                 if (row.key === 'whatsapp_access_token') cfg.metaAccessToken = val;
@@ -121,6 +131,9 @@ async function resolveWhatsAppConfig(env: Env): Promise<ResolvedWhatsAppConfig> 
                 if (row.key === 'whatsapp_evolution_url') cfg.evolutionBaseUrl = val.replace(/\/+$/, '');
                 if (row.key === 'whatsapp_evolution_instance') cfg.evolutionInstance = val;
                 if (row.key === 'whatsapp_evolution_api_key') cfg.evolutionApiKey = val;
+                if (row.key === 'whatsapp_greenapi_api_url') cfg.greenapiApiUrl = val.replace(/\/+$/, '');
+                if (row.key === 'whatsapp_greenapi_id_instance') cfg.greenapiIdInstance = val;
+                if (row.key === 'whatsapp_greenapi_api_token') cfg.greenapiApiToken = val;
             }
         } catch {}
     }
@@ -186,9 +199,16 @@ async function sendViaZApiOmni(cfg: ResolvedWhatsAppConfig, to: string, body: st
                 };
             }
 
-            lastError = `${attempt.url} -> HTTP ${res.status}: ${payload?.message || payload?.error || 'erro'}`;
+            const rawDetail = payload?.message || payload?.error || 'erro';
+            lastError = `${attempt.url} -> HTTP ${res.status}: ${rawDetail}`;
             console.warn('[WhatsApp Z-API Omni]', lastError);
-            if (res.status === 401 || res.status === 403) {
+
+            const normalizedDetail = String(rawDetail).toLowerCase();
+            if (res.status === 402 || (res.status === 422 && normalizedDetail.includes('subscription is not active'))) {
+                lastError = `Assinatura da instância Z-API Omni inativa no painel da Z-API (canal ${channelId}). Reative o plano na Z-API ou altere o canal/provedor em Configurações. (HTTP ${res.status}: ${rawDetail})`;
+                break;
+            }
+            if (res.status === 401 || res.status === 403 || res.status === 422) {
                 break;
             }
         } catch (err) {
@@ -255,6 +275,35 @@ async function sendViaEvolution(cfg: ResolvedWhatsAppConfig, to: string, body: s
         return { ok: true, provider: 'evolution', messageId: payload?.key?.id };
     } catch (err) {
         return { ok: false, provider: 'evolution', error: err instanceof Error ? err.message : 'Erro de rede Evolution API' };
+    }
+}
+
+async function sendViaGreenApi(cfg: ResolvedWhatsAppConfig, to: string, body: string): Promise<WhatsAppSendResult> {
+    if (!cfg.greenapiApiUrl || !cfg.greenapiIdInstance || !cfg.greenapiApiToken) {
+        return { ok: false, provider: 'greenapi', error: 'Credenciais Green-API não configuradas (API URL / idInstance / apiTokenInstance).' };
+    }
+
+    try {
+        const url = `${cfg.greenapiApiUrl}/waInstance${encodeURIComponent(cfg.greenapiIdInstance)}/sendMessage/${encodeURIComponent(cfg.greenapiApiToken)}`;
+        const res = await fetch(url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                chatId: `${to}@c.us`,
+                message: body.slice(0, 4096)
+            })
+        });
+
+        const payload = (await res.json().catch(() => ({}))) as { idMessage?: string; message?: string; error?: string };
+        if (!res.ok) {
+            return { ok: false, provider: 'greenapi', error: payload?.error || payload?.message || `HTTP ${res.status}` };
+        }
+
+        return { ok: true, provider: 'greenapi', messageId: payload?.idMessage };
+    } catch (err) {
+        return { ok: false, provider: 'greenapi', error: err instanceof Error ? err.message : 'Erro de rede Green-API' };
     }
 }
 
@@ -343,6 +392,9 @@ export async function sendWhatsAppTextMessage(
     }
     if (provider === 'evolution') {
         return sendViaEvolution(cfg, to, body);
+    }
+    if (provider === 'greenapi') {
+        return sendViaGreenApi(cfg, to, body);
     }
     return sendViaMeta(cfg, to, body);
 }

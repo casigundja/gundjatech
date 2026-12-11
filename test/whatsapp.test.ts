@@ -263,4 +263,151 @@ describe('Integração Meta WhatsApp Cloud API & CRM Autônomo', () => {
         expect(res.ok).toBe(false);
         expect(res.error).toContain('pausado');
     });
+
+    it('deve interromper fallback e retornar mensagem clara quando Z-API Omni retornar HTTP 422 (assinatura inativa)', async () => {
+        const fetchMock = vi.fn().mockResolvedValue(
+            new Response(JSON.stringify({ message: 'instance subscription is not active' }), {
+                status: 422,
+                headers: { 'Content-Type': 'application/json' }
+            })
+        );
+        vi.stubGlobal('fetch', fetchMock);
+
+        const { sendWhatsAppTextMessage } = await import('../src/services/whatsapp');
+        const mockEnv = {
+            DB: {
+                prepare: () => ({
+                    all: async () => ({
+                        results: [
+                            { key: 'whatsapp_sync_enabled', value: '1' },
+                            { key: 'whatsapp_provider', value: 'zapi_omni' },
+                            { key: 'whatsapp_zapi_instance_id', value: '01A20068C3327BE580A3E93A9A0EBF10' },
+                            { key: 'whatsapp_zapi_client_token', value: 'secret_key_test' }
+                        ]
+                    })
+                })
+            }
+        } as any;
+
+        const res = await sendWhatsAppTextMessage(mockEnv, '5519999999999', 'Olá teste');
+
+        expect(res.ok).toBe(false);
+        expect(res.provider).toBe('zapi_omni');
+        expect(res.error).toContain('Assinatura da instância Z-API Omni inativa');
+        expect(res.error).toContain('01A20068C3327BE580A3E93A9A0EBF10');
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('deve enviar mensagem de texto via Green-API com URL e payload corretos', async () => {
+        const fetchMock = vi.fn().mockResolvedValue(
+            new Response(JSON.stringify({ idMessage: 'GREEN-MSG-123' }), {
+                status: 200,
+                headers: { 'Content-Type': 'application/json' }
+            })
+        );
+        vi.stubGlobal('fetch', fetchMock);
+
+        const { sendWhatsAppTextMessage } = await import('../src/services/whatsapp');
+        const mockEnv = {
+            DB: {
+                prepare: () => ({
+                    all: async () => ({
+                        results: [
+                            { key: 'whatsapp_sync_enabled', value: '1' },
+                            { key: 'whatsapp_provider', value: 'greenapi' },
+                            { key: 'whatsapp_greenapi_api_url', value: 'https://7107.api.greenapi.com' },
+                            { key: 'whatsapp_greenapi_id_instance', value: '710722839955' },
+                            { key: 'whatsapp_greenapi_api_token', value: 'token_teste_green' }
+                        ]
+                    })
+                })
+            }
+        } as any;
+
+        const res = await sendWhatsAppTextMessage(mockEnv, '5519999999999', 'Olá via Green-API');
+
+        expect(res.ok).toBe(true);
+        expect(res.provider).toBe('greenapi');
+        expect(res.messageId).toBe('GREEN-MSG-123');
+        expect(fetchMock).toHaveBeenCalledWith(
+            'https://7107.api.greenapi.com/waInstance710722839955/sendMessage/token_teste_green',
+            expect.objectContaining({
+                method: 'POST',
+                body: JSON.stringify({ chatId: '5519999999999@c.us', message: 'Olá via Green-API' })
+            })
+        );
+    });
+
+    it('deve receber webhook incomingMessageReceived da Green-API e acionar resposta', async () => {
+        const fetchMock = vi.fn().mockResolvedValue(
+            new Response(JSON.stringify({ idMessage: 'GREEN-OUT-1' }), {
+                status: 200,
+                headers: { 'Content-Type': 'application/json' }
+            })
+        );
+        vi.stubGlobal('fetch', fetchMock);
+
+        const mockEnv = {
+            DB: {
+                prepare: (sql: string) => ({
+                    bind: () => ({
+                        first: async () => (sql.includes('conversations') ? null : { id: 1 }),
+                        all: async () => ({ results: [] }),
+                        run: async () => ({ meta: { last_row_id: 101 } })
+                    }),
+                    all: async () => ({
+                        results: sql.includes('whatsapp_greenapi_id_instance')
+                            ? [
+                                { key: 'whatsapp_sync_enabled', value: '1' },
+                                { key: 'whatsapp_ai_enabled', value: '1' },
+                                { key: 'whatsapp_provider', value: 'greenapi' },
+                                { key: 'whatsapp_greenapi_api_url', value: 'https://7107.api.greenapi.com' },
+                                { key: 'whatsapp_greenapi_id_instance', value: '710722839955' },
+                                { key: 'whatsapp_greenapi_api_token', value: 'token_teste_green' }
+                            ]
+                            : []
+                    }),
+                    run: async () => ({ meta: { last_row_id: 101 } })
+                })
+            },
+            AI: {
+                run: async () => ({ response: 'Olá! Como posso ajudar?' })
+            }
+        } as any;
+
+        const { default: app } = await import('../src/index');
+        const res = await app.request(
+            '/api/webhooks/whatsapp',
+            {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    typeWebhook: 'incomingMessageReceived',
+                    instanceData: { idInstance: 710722839955 },
+                    idMessage: 'GREEN-IN-1',
+                    senderData: {
+                        chatId: '5519988887777@c.us',
+                        sender: '5519988887777@c.us',
+                        senderName: 'Cliente Green'
+                    },
+                    messageData: {
+                        typeMessage: 'textMessage',
+                        textMessageData: { textMessage: 'Quero um orçamento' }
+                    }
+                })
+            },
+            mockEnv
+        );
+
+        expect(res.status).toBe(200);
+        const data = (await res.json()) as any;
+        expect(data.ok).toBe(true);
+        expect(data.processed).toHaveLength(1);
+        expect(data.processed[0].provider).toBe('greenapi');
+        expect(data.processed[0].replied).toBe(true);
+        expect(fetchMock).toHaveBeenCalledWith(
+            'https://7107.api.greenapi.com/waInstance710722839955/sendMessage/token_teste_green',
+            expect.objectContaining({ method: 'POST' })
+        );
+    });
 });
