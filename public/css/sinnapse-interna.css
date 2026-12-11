@@ -4241,7 +4241,7 @@ html[lang="pt-PT"] .orcamento {
     border-radius: 999px;
     padding: 0 14px;
     min-height: 42px;
-    font-size: 13px;
+    font-size:16px;
     color: #000
 }
 
@@ -16984,7 +16984,7 @@ html[lang="pt-PT"] .orcamento {
     border-radius: 999px;
     padding: 0 14px;
     min-height: 42px;
-    font-size: 13px;
+    font-size:16px;
     color: #000
 }
 
@@ -26121,3 +26121,5 @@ video::-webkit-media-controls,video::-webkit-media-controls-panel,video::-webkit
   .topo-acesso svg{width:18px;height:18px;color:#FFFFFF}
   .pg-home .topo-fixo:not(.rolou) .topo-acesso svg,.pg-claro .topo-fixo:not(.rolou) .topo-acesso svg{color:#0B0E1A}
 }
+
+@media (max-width:760px){.chatbox.aberto{left:12px;right:12px;bottom:12px;align-items:stretch}.chatbox.aberto .chat-painel{width:100%;max-width:100%;height:min(520px,calc(100dvh - 84px))}.chat-form input{font-size:16px;touch-action:manipulation}.chat-form button{touch-action:manipulation;flex-shrink:0}}

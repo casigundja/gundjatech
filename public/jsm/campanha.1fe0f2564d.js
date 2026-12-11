@@ -636,7 +636,6 @@
                 if (!liveSession || !liveSession.token || isSendingLiveMessage) { return; }
                 isSendingLiveMessage = true;
                 chatInput.value = "";
-                chatInput.disabled = true;
                 appendUserBubble(value);
 
                 var replyTyping = document.createElement("div");
@@ -665,7 +664,6 @@
                     .then(function (result) {
                         replyTyping.remove();
                         isSendingLiveMessage = false;
-                        chatInput.disabled = false;
 
                         var data = result.body;
                         if (result.httpStatus === 409 || (data && data.status === "closed")) {
@@ -693,7 +691,6 @@
                     .catch(function () {
                         replyTyping.remove();
                         isSendingLiveMessage = false;
-                        chatInput.disabled = false;
                         appendBotBubbleInstant(L("Sem conexão no momento. Tente novamente ou chame no WhatsApp."));
                     });
                 return;
