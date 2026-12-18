@@ -49,7 +49,7 @@ export async function ensureClientProfile(db: D1Database, user: { id: number; na
 
     const result = await db.prepare(
         `INSERT INTO clients (user_id, name, email, phone, company, status, is_active, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, 'active', 1, datetime('now'), datetime('now'))`
+         VALUES (?, ?, ?, ?, ?, 'lead', 1, datetime('now'), datetime('now'))`
     ).bind(user.id, user.name, normalizedEmail, user.phone || null, user.name).run();
 
     const newId = Number(result.meta.last_row_id);
@@ -64,7 +64,7 @@ export async function ensureClientProfile(db: D1Database, user: { id: number; na
         tax_id: null,
         address: null,
         notes: null,
-        status: 'active',
+        status: 'lead',
         is_active: 1
     };
 }

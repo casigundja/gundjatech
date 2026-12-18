@@ -346,9 +346,18 @@ adminRoutes.get('/clientes', async (c) => {
 
     let query = `
         SELECT clients.*,
-               (SELECT u.id FROM users u WHERE u.id = clients.user_id OR (clients.email IS NOT NULL AND clients.email != '' AND lower(u.email) = lower(clients.email)) LIMIT 1) AS portal_user_id
+               (SELECT u.id FROM users u WHERE u.id = clients.user_id OR (clients.email IS NOT NULL AND clients.email != '' AND lower(u.email) = lower(clients.email)) LIMIT 1) AS portal_user_id,
+               (SELECT COUNT(*) FROM projects p WHERE p.client_id = clients.id) AS projects_count,
+               (SELECT COUNT(*) FROM quotations q WHERE q.client_id = clients.id) AS quotations_count,
+               (SELECT COUNT(*) FROM financial_transactions ft WHERE ft.client_id = clients.id) AS invoices_count,
+               (SELECT COUNT(*) FROM service_requests sr WHERE sr.client_id = clients.id) AS requests_count
         FROM clients
-        WHERE 1=1
+        WHERE NOT EXISTS (
+            SELECT 1 FROM users u
+            WHERE (u.id = clients.user_id OR (clients.email IS NOT NULL AND clients.email != '' AND lower(u.email) = lower(clients.email)))
+              AND u.role IS NOT NULL
+              AND u.role != 'client'
+        )
     `;
     const params: any[] = [];
 
@@ -362,9 +371,14 @@ adminRoutes.get('/clientes', async (c) => {
         query += ` AND status = 'active'`;
     } else if (statusFilter === 'lead') {
         query += ` AND status != 'active' AND (email IS NULL OR email NOT LIKE '%.local')`;
-    } else if (statusFilter === 'whatsapp') {
-        query += ` AND status != 'active' AND email LIKE '%.local'`;
-    } else if (statusFilter) {
+    } else if (statusFilter === 'whatsapp' || statusFilter === 'orphan') {
+        query += ` AND status != 'active' AND (email LIKE '%.local' OR (
+            NOT EXISTS (SELECT 1 FROM projects p WHERE p.client_id = clients.id)
+            AND NOT EXISTS (SELECT 1 FROM quotations q WHERE q.client_id = clients.id)
+            AND NOT EXISTS (SELECT 1 FROM financial_transactions ft WHERE ft.client_id = clients.id)
+            AND NOT EXISTS (SELECT 1 FROM service_requests sr WHERE sr.client_id = clients.id)
+        ))`;
+    } else if (statusFilter && statusFilter !== 'all') {
         query += ` AND status = ?`;
         params.push(statusFilter);
     }
@@ -635,6 +649,55 @@ adminRoutes.post('/clientes/:id/ativar-portal', async (c) => {
     });
 });
 
+adminRoutes.post('/clientes/limpar-avulsos', async (c) => {
+    const db = c.env.DB;
+
+    try {
+        const orphanRes = await db.prepare(
+            `SELECT id FROM clients
+             WHERE status != 'active'
+               AND NOT EXISTS (SELECT 1 FROM projects p WHERE p.client_id = clients.id)
+               AND NOT EXISTS (SELECT 1 FROM quotations q WHERE q.client_id = clients.id)
+               AND NOT EXISTS (SELECT 1 FROM financial_transactions ft WHERE ft.client_id = clients.id)
+               AND NOT EXISTS (SELECT 1 FROM service_requests sr WHERE sr.client_id = clients.id)`
+        ).all<{ id: number }>();
+
+        const orphanIds = (orphanRes?.results || []).map((r) => Number(r.id)).filter((id) => id > 0);
+        if (orphanIds.length === 0) {
+            return c.redirect('/admin/clientes?success=' + encodeURIComponent('Nenhum contato avulso sem vínculo encontrado para limpeza.'));
+        }
+
+        let removed = 0;
+        for (const oid of orphanIds) {
+            try {
+                await db.batch([
+                    db.prepare(`UPDATE conversations SET client_id = NULL WHERE client_id = ?`).bind(oid),
+                    db.prepare(`DELETE FROM clients WHERE id = ? AND status != 'active'`).bind(oid)
+                ]);
+                removed++;
+            } catch (err) {
+                console.warn('[Limpar Contatos Avulsos] Ignorando registro com vínculo:', oid, err);
+            }
+        }
+
+        await logActivity(db, {
+            userId: c.get('user')?.id ?? null,
+            action: 'admin.clients_orphan_cleanup',
+            modelType: 'Client',
+            modelId: null,
+            ...getRequestAuditMeta(c),
+            metadata: { removed }
+        });
+
+        return c.redirect(
+            `/admin/clientes?success=${encodeURIComponent(`${removed} contato(s) avulso(s) removido(s) da aba Clientes. O histórico de conversas no Atendimento foi preservado.`)}`
+        );
+    } catch (err) {
+        console.error('[Limpar Contatos Avulsos] Falha ao executar saneamento:', err);
+        return c.redirect('/admin/clientes?error=' + encodeURIComponent('Não foi possível limpar os contatos avulsos no momento.'));
+    }
+});
+
 adminRoutes.post('/clientes/:id/excluir', async (c) => {
     const db = c.env.DB;
     const id = c.req.param('id');
@@ -656,7 +719,10 @@ adminRoutes.post('/clientes/:id/excluir', async (c) => {
         ).bind(id).first<{ id: number }>();
         if (activeProj) {
             return c.redirect(
-                `/admin/clientes?error=${encodeURIComponent('Trava de Fase: Este cliente possui projeto ativo em andamento. Conclua ou cancele os projetos antes de remover o cliente.')}`
+                buildErrorRedirectUrl(
+                    `/admin/projetos/${activeProj.id}`,
+                    'Trava de Fase: Este cliente possui projeto ativo em andamento. Conclua ou cancele os projetos antes de remover o cliente.'
+                )
             );
         }
     } catch (lockErr) {
@@ -1319,6 +1385,16 @@ async function autoStartProjectFromApprovedRequest(
     return { projectId: newProjectId, alreadyExisted: Boolean(existingProjId) };
 }
 
+function buildErrorRedirectUrl(targetUrl: string, errorMessage: string): string {
+    const sep = targetUrl.includes('?') ? '&' : '?';
+    return `${targetUrl}${sep}error=${encodeURIComponent(errorMessage)}`;
+}
+
+function buildFinanceiroPaidUrl(invoiceNumber?: string | null): string {
+    const inv = String(invoiceNumber || '').trim();
+    return inv ? `/admin/financeiro?status=paid&search=${encodeURIComponent(inv)}` : '/admin/financeiro?status=paid';
+}
+
 /**
  * Retorno de fase seguro (Rollback ERP):
  * 1) Bloqueia retorno se houver fatura já paga (Trava Contábil) ou projeto já concluído (Trava de Fase).
@@ -1335,7 +1411,7 @@ async function rollbackUnfinishedFlow(
         title?: string | null;
         refs?: Array<string | null | undefined>;
     }
-): Promise<{ blockedReason?: string; canceledProjects: number; canceledInvoices: number }> {
+): Promise<{ blockedReason?: string; blockedRedirectTo?: string; canceledProjects: number; canceledInvoices: number }> {
     const clientId = params.clientId ? Number(params.clientId) : 0;
     const requestId = params.requestId ? Number(params.requestId) : 0;
     const quotationId = params.quotationId ? Number(params.quotationId) : 0;
@@ -1367,6 +1443,7 @@ async function rollbackUnfinishedFlow(
                     if (p.status === 'completed') {
                         return {
                             blockedReason: 'Trava de Fase: O projeto vinculado já foi concluído e entregue. Não é possível retornar para fase anterior.',
+                            blockedRedirectTo: `/admin/projetos/${p.id}`,
                             canceledProjects: 0,
                             canceledInvoices: 0
                         };
@@ -1398,6 +1475,7 @@ async function rollbackUnfinishedFlow(
                 if (matchesTx(tx)) {
                     return {
                         blockedReason: 'Trava Contábil: Este fluxo já possui fatura paga. Para preservar o Recibo Oficial de Quitação e a auditoria financeira, não é possível voltar de fase.',
+                        blockedRedirectTo: buildFinanceiroPaidUrl(tx.invoice_number),
                         canceledProjects: 0,
                         canceledInvoices: 0
                     };
@@ -1451,6 +1529,7 @@ async function deleteLinkedCommercialFlow(
     anchor: { requestId?: number; quotationId?: number; projectId?: number }
 ): Promise<{
     blockedReason?: string;
+    blockedRedirectTo?: string;
     deletedRequests: number;
     deletedQuotations: number;
     deletedProjects: number;
@@ -1567,8 +1646,10 @@ async function deleteLinkedCommercialFlow(
 
     // Trava de Fase 1: Orçamento ou Solicitação que já gerou Projeto vinculado não pode ser excluído diretamente
     if ((anchor.quotationId || anchor.requestId) && projectIds.size > 0) {
+        const firstProjectId = projectIds.size === 1 ? [...projectIds][0] : null;
         return {
             blockedReason: 'Trava de Fase: Este registro já possui projeto vinculado. Exclua ou cancele o projeto primeiro em Projetos antes de remover o orçamento ou solicitação.',
+            blockedRedirectTo: firstProjectId ? `/admin/projetos/${firstProjectId}` : '/admin/projetos',
             deletedRequests: 0,
             deletedQuotations: 0,
             deletedProjects: 0,
@@ -1584,6 +1665,7 @@ async function deleteLinkedCommercialFlow(
                 if (pSt?.status === 'completed') {
                     return {
                         blockedReason: 'Trava de Fase: Projetos já concluídos não podem ser excluídos para preservar o histórico de entregas e auditoria.',
+                        blockedRedirectTo: `/admin/projetos/${pid}`,
                         deletedRequests: 0,
                         deletedQuotations: 0,
                         deletedProjects: 0,
@@ -1626,6 +1708,7 @@ async function deleteLinkedCommercialFlow(
                 if (matchesTransactionToFlow(tx)) {
                     return {
                         blockedReason: 'Trava Contábil: Este fluxo possui fatura já paga. Para preservar o Recibo Oficial de Quitação e o histórico financeiro, cancele/arquive em vez de excluir.',
+                        blockedRedirectTo: buildFinanceiroPaidUrl(tx.invoice_number),
                         deletedRequests: 0,
                         deletedQuotations: 0,
                         deletedProjects: 0,
@@ -2090,13 +2173,20 @@ adminRoutes.post('/solicitacoes/:id/status', async (c) => {
             current.status !== 'quotation_sent'
         ) {
             return c.redirect(
-                `/admin/solicitacoes/${id}?error=${encodeURIComponent('Trava de Fase: Finalize e envie o orçamento ao cliente primeiro ("Finalizar & Enviar Orçamento" ou status "3. Orçamento Enviado") antes de aprovar.')}`
+                buildErrorRedirectUrl(
+                    `/admin/orcamentos/${linkedQuotation.id}`,
+                    'Trava de Fase: Finalize e envie o orçamento ao cliente primeiro ("Finalizar & Enviar Orçamento" ou status "3. Orçamento Enviado") antes de aprovar.'
+                )
             );
         }
 
         if ((newStatus === 'in_progress' || newStatus === 'completed') && !isAlreadyApprovedOrRunning && linkedQuotation?.status !== 'approved') {
+            const targetUrl = linkedQuotation?.id ? `/admin/orcamentos/${linkedQuotation.id}` : `/admin/solicitacoes/${id}`;
             return c.redirect(
-                `/admin/solicitacoes/${id}?error=${encodeURIComponent('Só é possível iniciar ou concluir o trabalho depois que o orçamento estiver Aprovado.')}`
+                buildErrorRedirectUrl(
+                    targetUrl,
+                    'Só é possível iniciar ou concluir o trabalho depois que o orçamento estiver Aprovado.'
+                )
             );
         }
 
@@ -2149,7 +2239,10 @@ adminRoutes.post('/solicitacoes/:id/status', async (c) => {
                         const pendingSt = allSt.filter((s) => s.status !== 'completed');
                         if (allSt.length > 0 && pendingSt.length > 0) {
                             return c.redirect(
-                                `/admin/solicitacoes/${id}?error=${encodeURIComponent(`Trava de Qualidade: O projeto possui ${pendingSt.length} etapa(s) pendente(s) no cronograma (${allSt.length - pendingSt.length}/${allSt.length} concluídas). Conclua todas as etapas em Projetos antes de encerrar.`)}`
+                                buildErrorRedirectUrl(
+                                    `/admin/projetos/${projRow.id}`,
+                                    `Trava de Qualidade: O projeto possui ${pendingSt.length} etapa(s) pendente(s) no cronograma (${allSt.length - pendingSt.length}/${allSt.length} concluídas). Conclua todas as etapas em Projetos antes de encerrar.`
+                                )
                             );
                         }
                     }
@@ -2183,7 +2276,7 @@ adminRoutes.post('/solicitacoes/:id/status', async (c) => {
             refs: [current.protocol, linkedQuotation?.reference_code]
         });
         if (rb.blockedReason) {
-            return c.redirect(`/admin/solicitacoes/${id}?error=${encodeURIComponent(rb.blockedReason)}`);
+            return c.redirect(buildErrorRedirectUrl(rb.blockedRedirectTo || `/admin/solicitacoes/${id}`, rb.blockedReason));
         }
         // Sincroniza orçamento vinculado ao voltar de Em Execução
         if (linkedQuotation && linkedQuotation.status === 'approved') {
@@ -2378,7 +2471,7 @@ adminRoutes.post('/solicitacoes/:id/cancelar', async (c) => {
         refs: [current.protocol, linkedQuote?.reference_code]
     });
     if (rb.blockedReason) {
-        return c.redirect(`/admin/solicitacoes/${id}?error=${encodeURIComponent(rb.blockedReason)}`);
+        return c.redirect(buildErrorRedirectUrl(rb.blockedRedirectTo || `/admin/solicitacoes/${id}`, rb.blockedReason));
     }
 
     await db.prepare(
@@ -2432,8 +2525,12 @@ adminRoutes.post('/solicitacoes/:id/converter', async (c) => {
 
     const isApproved = req.status === 'approved' || req.status === 'in_progress' || linkedQuotation?.status === 'approved';
     if (!isApproved) {
+        const targetUrl = linkedQuotation?.id ? `/admin/orcamentos/${linkedQuotation.id}` : `/admin/solicitacoes/${id}`;
         return c.redirect(
-            `/admin/solicitacoes/${id}?error=${encodeURIComponent('Só é possível iniciar o projeto depois que o orçamento da solicitação for aprovado.')}`
+            buildErrorRedirectUrl(
+                targetUrl,
+                'Só é possível iniciar o projeto depois que o orçamento da solicitação for aprovado.'
+            )
         );
     }
 
@@ -2453,7 +2550,7 @@ adminRoutes.post('/solicitacoes/:id/excluir', async (c) => {
     if (id > 0) {
         const res = await deleteLinkedCommercialFlow(db, c.env, { requestId: id });
         if (res.blockedReason) {
-            return c.redirect(`/admin/solicitacoes?error=${encodeURIComponent(res.blockedReason)}`);
+            return c.redirect(buildErrorRedirectUrl(res.blockedRedirectTo || '/admin/solicitacoes', res.blockedReason));
         }
     }
 
@@ -3403,7 +3500,7 @@ adminRoutes.post('/projetos/:id', async (c) => {
                 refs: [linkedReqForCompletion?.protocol, linkedQuoteForRollback?.reference_code]
             });
             if (rbProj.blockedReason) {
-                return c.redirect(`/admin/projetos/${id}?error=${encodeURIComponent(rbProj.blockedReason)}`);
+                return c.redirect(buildErrorRedirectUrl(rbProj.blockedRedirectTo || `/admin/projetos/${id}`, rbProj.blockedReason));
             }
         } catch (rbErr) {
             console.error('[POST /projetos/:id] Falha fail-closed ao validar rollback:', rbErr);
@@ -3524,7 +3621,7 @@ adminRoutes.post('/projetos/:id/excluir', async (c) => {
     if (id > 0) {
         const res = await deleteLinkedCommercialFlow(db, c.env, { projectId: id });
         if (res.blockedReason) {
-            return c.redirect(`/admin/projetos?error=${encodeURIComponent(res.blockedReason)}`);
+            return c.redirect(buildErrorRedirectUrl(res.blockedRedirectTo || '/admin/projetos', res.blockedReason));
         }
     }
 
@@ -4053,7 +4150,7 @@ adminRoutes.post('/orcamentos/:id', async (c) => {
                     });
                     if (rb.blockedReason) {
                         await db.prepare(`UPDATE quotations SET status = 'approved', updated_at = datetime('now') WHERE id = ?`).bind(id).run();
-                        return c.redirect(`/admin/orcamentos/${id}?error=${encodeURIComponent(rb.blockedReason)}`);
+                        return c.redirect(buildErrorRedirectUrl(rb.blockedRedirectTo || `/admin/orcamentos/${id}`, rb.blockedReason));
                     }
                     await db.prepare(`UPDATE service_requests SET status = 'quotation_sent', estimated_budget = ?, updated_at = datetime('now') WHERE id = ?`).bind(finalAmount, reqRow.id).run();
                     await recordRequestTimeline(db, {
@@ -4074,7 +4171,7 @@ adminRoutes.post('/orcamentos/:id', async (c) => {
                     });
                     if (rb.blockedReason) {
                         await db.prepare(`UPDATE quotations SET status = 'approved', updated_at = datetime('now') WHERE id = ?`).bind(id).run();
-                        return c.redirect(`/admin/orcamentos/${id}?error=${encodeURIComponent(rb.blockedReason)}`);
+                        return c.redirect(buildErrorRedirectUrl(rb.blockedRedirectTo || `/admin/orcamentos/${id}`, rb.blockedReason));
                     }
                     await db.prepare(`UPDATE service_requests SET status = 'analyzing', updated_at = datetime('now') WHERE id = ?`).bind(reqRow.id).run();
                     await recordRequestTimeline(db, {
@@ -4095,7 +4192,7 @@ adminRoutes.post('/orcamentos/:id', async (c) => {
                     });
                     if (rb.blockedReason) {
                         await db.prepare(`UPDATE quotations SET status = 'approved', updated_at = datetime('now') WHERE id = ?`).bind(id).run();
-                        return c.redirect(`/admin/orcamentos/${id}?error=${encodeURIComponent(rb.blockedReason)}`);
+                        return c.redirect(buildErrorRedirectUrl(rb.blockedRedirectTo || `/admin/orcamentos/${id}`, rb.blockedReason));
                     }
                     await db.prepare(`UPDATE service_requests SET status = 'analyzing', estimated_budget = ?, updated_at = datetime('now') WHERE id = ?`).bind(finalAmount, reqRow.id).run();
                     await recordRequestTimeline(db, {
@@ -4226,7 +4323,7 @@ adminRoutes.post('/orcamentos/:id/status', async (c) => {
             if (rb.blockedReason) {
                 await db.prepare(`UPDATE quotations SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`)
                     .bind(quotation.status || 'approved', id).run();
-                return c.redirect(`${backUrl}?error=${encodeURIComponent(rb.blockedReason)}`);
+                return c.redirect(buildErrorRedirectUrl(rb.blockedRedirectTo || backUrl, rb.blockedReason));
             }
             try {
                 const reqRow = await db.prepare('SELECT id, status FROM service_requests WHERE id = ?').bind(quotation.service_request_id).first<{ id: number; status: string }>();
@@ -4300,7 +4397,7 @@ adminRoutes.post('/orcamentos/:id/excluir', async (c) => {
     if (id > 0) {
         const res = await deleteLinkedCommercialFlow(db, c.env, { quotationId: id });
         if (res.blockedReason) {
-            return c.redirect(`/admin/orcamentos?error=${encodeURIComponent(res.blockedReason)}`);
+            return c.redirect(buildErrorRedirectUrl(res.blockedRedirectTo || '/admin/orcamentos', res.blockedReason));
         }
     }
     return c.redirect('/admin/orcamentos?success=Orçamento e vínculos (solicitação e faturas em aberto) excluídos com sucesso.');

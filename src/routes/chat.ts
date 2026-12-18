@@ -70,21 +70,12 @@ chatRoutes.post('/start', rateLimit({ keyPrefix: 'chat_start', maxRequests: 15, 
                 }
             } catch {}
 
-            // 1. Cria ou atualiza cliente
-            let client = await c.env.DB.prepare(
+            // 1. Vincula cliente apenas se já existir cadastro prévio (contatos iniciais do chat ficam em conversations/service_requests sem poluir Clientes)
+            const client = await c.env.DB.prepare(
                 `SELECT id FROM clients WHERE lower(email) = ?`
             ).bind(email).first<{ id: number }>();
 
-            let clientId: number;
-            if (!client) {
-                const clientRes = await c.env.DB.prepare(
-                    `INSERT INTO clients (name, email, phone, status, is_active, created_at, updated_at)
-                     VALUES (?, ?, ?, 'lead', 1, datetime('now'), datetime('now'))`
-                ).bind(nome, email, telefone || null).run();
-                clientId = Number(clientRes.meta.last_row_id);
-            } else {
-                clientId = client.id;
-            }
+            const clientId: number | null = client ? client.id : null;
 
             // 2. Cria solicitação de atendimento vinculada (isolado para não bloquear criação da conversa)
             try {

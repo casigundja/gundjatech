@@ -32,7 +32,7 @@ export const AdminLayout: FC<PropsWithChildren<AdminLayoutProps>> = ({
     const can = (permission: string) => hasPermission(role, permission, effectivePermissions);
 
     return (
-        <html lang="pt-BR" class="h-full dark">
+        <html lang="pt-BR" class="h-full" data-admin-theme="light">
             <head>
                 <meta charset="UTF-8" />
                 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -52,14 +52,23 @@ export const AdminLayout: FC<PropsWithChildren<AdminLayoutProps>> = ({
                 <script dangerouslySetInnerHTML={{
                     __html: `
                     (function () {
+                        function syncAdminThemeBtn(theme) {
+                            var btn = document.getElementById('gt-admin-theme-toggle');
+                            if (!btn) return;
+                            var nextLabel = theme === 'dark' ? 'Ativar modo claro' : 'Ativar modo escuro';
+                            btn.setAttribute('title', nextLabel);
+                            btn.setAttribute('aria-label', nextLabel);
+                            btn.setAttribute('aria-pressed', theme === 'light' ? 'true' : 'false');
+                        }
                         function applyAdminTheme(val) {
-                            var theme = val === 'light' ? 'light' : 'dark';
+                            var theme = val === 'dark' ? 'dark' : 'light';
                             document.documentElement.setAttribute('data-admin-theme', theme);
                             document.documentElement.classList.toggle('dark', theme === 'dark');
                             if (document.body) {
                                 document.body.classList.toggle('is-light-mode', theme === 'light');
                                 document.body.classList.toggle('is-dark-mode', theme === 'dark');
                             }
+                            syncAdminThemeBtn(theme);
                             return theme;
                         }
                         window.GT_SetAdminTheme = function (val) {
@@ -67,8 +76,12 @@ export const AdminLayout: FC<PropsWithChildren<AdminLayoutProps>> = ({
                             try { localStorage.setItem('gt_admin_theme', theme); } catch (e) {}
                             return theme;
                         };
-                        var saved = 'dark';
-                        try { saved = localStorage.getItem('gt_admin_theme') || 'dark'; } catch (e) {}
+                        window.GT_ToggleAdminTheme = function () {
+                            var current = document.documentElement.getAttribute('data-admin-theme') === 'dark' ? 'dark' : 'light';
+                            return window.GT_SetAdminTheme(current === 'dark' ? 'light' : 'dark');
+                        };
+                        var saved = 'light';
+                        try { saved = localStorage.getItem('gt_admin_theme') || 'light'; } catch (e) {}
                         applyAdminTheme(saved);
 
                         function applySidebarCollapsed(collapsed, animate) {
@@ -102,6 +115,7 @@ export const AdminLayout: FC<PropsWithChildren<AdminLayoutProps>> = ({
                             try { localStorage.setItem('gt_admin_sidebar_collapsed', next ? '1' : '0'); } catch (e) {}
                         };
                         document.addEventListener('DOMContentLoaded', function () {
+                            applyAdminTheme(document.documentElement.getAttribute('data-admin-theme') || saved);
                             applySidebarCollapsed(initCollapsed, false);
                         });
                     })();
@@ -201,11 +215,11 @@ export const AdminLayout: FC<PropsWithChildren<AdminLayoutProps>> = ({
                     .gt-badge-danger { background: rgba(239, 68, 68, 0.2); color: #F87171; }
                 ` }} />
             </head>
-            <body class="gt-admin-boost font-sans antialiased h-full flex overflow-hidden is-dark-mode">
+            <body class="gt-admin-boost font-sans antialiased h-full flex overflow-hidden is-light-mode">
                 <script dangerouslySetInnerHTML={{
                     __html: `
                     (function () {
-                        var t = document.documentElement.getAttribute('data-admin-theme') || 'dark';
+                        var t = document.documentElement.getAttribute('data-admin-theme') || 'light';
                         document.body.classList.toggle('is-light-mode', t === 'light');
                         document.body.classList.toggle('is-dark-mode', t !== 'light');
                     })();
@@ -445,29 +459,19 @@ export const AdminLayout: FC<PropsWithChildren<AdminLayoutProps>> = ({
                                 <span class="gtb-kbd-pill hidden lg:inline-flex">⌘ F</span>
                             </form>
 
-                            {/* Theme / Mode Toggle Pill */}
-                            <div class="gtb-theme-switch" role="group" aria-label="Alternar entre modo claro e modo escuro">
-                                <button
-                                    type="button"
-                                    data-theme-orb="light"
-                                    onclick="window.GT_SetAdminTheme && window.GT_SetAdminTheme('light')"
-                                    class="gtb-theme-orb cursor-pointer border-0"
-                                    title="Modo Claro"
-                                    aria-label="Ativar modo claro"
-                                >
-                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
-                                </button>
-                                <button
-                                    type="button"
-                                    data-theme-orb="dark"
-                                    onclick="window.GT_SetAdminTheme && window.GT_SetAdminTheme('dark')"
-                                    class="gtb-theme-orb cursor-pointer border-0"
-                                    title="Modo Escuro"
-                                    aria-label="Ativar modo escuro"
-                                >
-                                    <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z" /></svg>
-                                </button>
-                            </div>
+                            {/* Single Theme / Mode Toggle Button */}
+                            <button
+                                type="button"
+                                id="gt-admin-theme-toggle"
+                                onclick="window.GT_ToggleAdminTheme && window.GT_ToggleAdminTheme()"
+                                class="gtb-icon-btn gtb-theme-toggle cursor-pointer"
+                                title="Alternar entre modo claro e modo escuro"
+                                aria-label="Alternar entre modo claro e modo escuro"
+                                aria-pressed="false"
+                            >
+                                <svg class="gtb-theme-icon-sun w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
+                                <svg class="gtb-theme-icon-moon w-4 h-4" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true"><path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z" /></svg>
+                            </button>
 
                             {/* Quick Sound Alert Toggle (Web Audio API Chime) */}
                             <button

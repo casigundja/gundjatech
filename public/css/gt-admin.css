@@ -663,6 +663,33 @@ html[data-admin-theme="light"] .gtb-theme-orb[data-theme-orb="light"] {
     transition: border-color 0.18s ease, color 0.18s ease, background-color 0.18s ease;
 }
 
+.gtb-theme-toggle {
+    position: relative;
+    flex-shrink: 0;
+}
+
+.gtb-theme-toggle .gtb-theme-icon-sun,
+.gtb-theme-toggle .gtb-theme-icon-moon {
+    display: none;
+}
+
+html[data-admin-theme="dark"] .gtb-theme-toggle {
+    color: #F2C230;
+}
+
+html[data-admin-theme="dark"] .gtb-theme-toggle:hover {
+    border-color: rgba(242, 194, 48, 0.55);
+    background: rgba(242, 194, 48, 0.12);
+}
+
+html[data-admin-theme="dark"] .gtb-theme-toggle .gtb-theme-icon-sun {
+    display: block;
+}
+
+html[data-admin-theme="light"] .gtb-theme-toggle .gtb-theme-icon-moon {
+    display: block;
+}
+
 .gtb-icon-btn:hover {
     border-color: var(--gtb-gold);
     color: var(--gtb-gold);
@@ -2423,6 +2450,7 @@ html[data-admin-theme="light"] .gtb-notif-empty-icon {
 
 @media (max-width: 480px) {
     .gtb-topbar-right:has(.gtb-search-box:focus-within) .gtb-theme-switch,
+    .gtb-topbar-right:has(.gtb-search-box:focus-within) .gtb-theme-toggle,
     .gtb-topbar-right:has(.gtb-search-box:focus-within) #gt-topbar-sound-btn {
         display: none !important;
     }

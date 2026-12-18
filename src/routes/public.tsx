@@ -6,6 +6,11 @@ import { validateUploadMagicBytes } from '../lib/storage';
 import { sendQuoteConfirmationEmail, sendNewLeadStaffNotification } from '../lib/email';
 import { rateLimit } from '../middleware/security';
 import { getSocialFeed, renderSocialFeedCardsHtml, renderSocialCarouselControlsHtml } from '../services/social-feed';
+import {
+    getActivePublicServices,
+    renderHomeServicesSectionHtml,
+    renderServicesCatalogSectionHtml
+} from '../lib/public-services';
 import { renderFacebookServiceRequestHtml, type ServiceOption } from '../views/facebook-service-request';
 
 export const publicRoutes = new Hono<{ Bindings: Env; Variables: AppVariables }>();
@@ -1057,6 +1062,15 @@ publicRoutes.post('/api/whatsapp', rateLimit({ keyPrefix: 'public_whatsapp', max
 publicRoutes.get('/', async (c) => {
     let html = renderPublicBladePage('home', c.get('user'));
     try {
+        const activeServices = await getActivePublicServices(c.env?.DB);
+        if (activeServices.length > 0) {
+            html = html.replace(
+                /<section class="sv" id="servicos"[\s\S]*?<\/section>/,
+                renderHomeServicesSectionHtml(activeServices)
+            );
+        }
+    } catch { }
+    try {
         const feed = await getSocialFeed(c.env);
         const liveCards = renderSocialFeedCardsHtml(feed.items);
         if (liveCards) {
@@ -1071,7 +1085,19 @@ publicRoutes.get('/', async (c) => {
 });
 publicRoutes.get('/sobre', (c) => c.html(renderPublicBladePage('about', c.get('user'))));
 publicRoutes.get('/sobre-nos', (c) => c.html(renderPublicBladePage('about', c.get('user'))));
-publicRoutes.get('/servicos', (c) => c.html(renderPublicBladePage('services', c.get('user'))));
+publicRoutes.get('/servicos', async (c) => {
+    let html = renderPublicBladePage('services', c.get('user'));
+    try {
+        const activeServices = await getActivePublicServices(c.env?.DB);
+        if (activeServices.length > 0) {
+            html = html.replace(
+                /<section class="s3-indice js-sem-dock" id="servicos-lista"[\s\S]*?<\/section>/,
+                renderServicesCatalogSectionHtml(activeServices)
+            );
+        }
+    } catch { }
+    return c.html(html);
+});
 
 const sinnapseServiceMap: Record<string, string> = {
     'criacao-de-sites': 'criacao-de-sites',

@@ -12,9 +12,19 @@ interface AdminClientsProps {
     errorMessage?: string | null;
 }
 
-function getClientCategory(c: any): 'active' | 'whatsapp' | 'lead' {
+function hasCommercialLink(c: any): boolean {
+    return (
+        Number(c.projects_count || 0) > 0 ||
+        Number(c.quotations_count || 0) > 0 ||
+        Number(c.invoices_count || 0) > 0 ||
+        Number(c.requests_count || 0) > 0
+    );
+}
+
+function getClientCategory(c: any): 'active' | 'orphan' | 'lead' {
     if (c.status === 'active') return 'active';
-    if (String(c.email || '').endsWith('.local')) return 'whatsapp';
+    const isSyntheticWa = String(c.email || '').endsWith('.local');
+    if (isSyntheticWa || !hasCommercialLink(c)) return 'orphan';
     return 'lead';
 }
 
@@ -114,10 +124,13 @@ export const AdminClientsView: FC<AdminClientsProps> = ({
 
     const activeClients = clients.filter((c) => getClientCategory(c) === 'active');
     const siteLeads = clients.filter((c) => getClientCategory(c) === 'lead');
-    const whatsappLeads = clients.filter((c) => getClientCategory(c) === 'whatsapp');
+    const orphanContacts = clients.filter((c) => getClientCategory(c) === 'orphan');
 
-    // Ordena: Ativos -> Leads do Site -> Leads WhatsApp
-    const sortedClients = [...activeClients, ...siteLeads, ...whatsappLeads];
+    const normalizedFilter = statusFilter === 'whatsapp' ? 'orphan' : statusFilter;
+    const initialTab = normalizedFilter || (activeClients.length > 0 ? 'active' : 'all');
+
+    // Ordena: Ativos -> Leads em Negociação -> Contatos Avulsos
+    const sortedClients = [...activeClients, ...siteLeads, ...orphanContacts];
 
     return (
         <AdminLayout
@@ -129,22 +142,75 @@ export const AdminClientsView: FC<AdminClientsProps> = ({
         >
             <div class="gt-page-header !mb-0">
                 <div>
-                    <h1 class="gt-font-display text-xl sm:text-2xl font-extrabold text-white">Diretório de Clientes &amp; Leads</h1>
+                    <h1 class="gt-font-display text-xl sm:text-2xl font-extrabold text-white">Clientes &amp; Contratos</h1>
                     <p class="text-xs text-[#8C95AA] mt-0.5">
-                        Gestão centralizada de Clientes Ativos, Leads do Site e Contatos via WhatsApp.
+                        Abertura focada em Clientes Ativos. Contatos avulsos sem contrato ficam isolados para não poluir sua carteira.
                     </p>
                 </div>
-                <a href="/admin/clientes/novo" class="gt-btn-primary gt-btn-sm">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M5 12h14" />
-                        <path d="M12 5v14" />
-                    </svg>
-                    <span>Novo Cliente</span>
-                </a>
+                <div class="flex items-center gap-2 flex-wrap">
+                    {orphanContacts.length > 0 && (
+                        <form
+                            action="/admin/clientes/limpar-avulsos"
+                            method="post"
+                            class="m-0"
+                            onsubmit={`return confirm('Remover ${orphanContacts.length} contato(s) avulso(s) sem contrato, orçamento, projeto ou fatura da aba Clientes? O histórico de conversas no Atendimento/WhatsApp será mantido intacto.')`}
+                        >
+                            <button type="submit" class="gt-btn-outline gt-btn-sm">
+                                <span>Limpar Avulsos ({orphanContacts.length})</span>
+                            </button>
+                        </form>
+                    )}
+                    <a href="/admin/clientes/novo" class="gt-btn-primary gt-btn-sm">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M5 12h14" />
+                            <path d="M12 5v14" />
+                        </svg>
+                        <span>Novo Cliente</span>
+                    </a>
+                </div>
             </div>
 
             {/* 4 KPIs Compactos Clicáveis */}
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                <button
+                    type="button"
+                    data-cat-trigger="active"
+                    onclick="window.gtFilterClientTab('active')"
+                    class="gtb-card gtb-kpi-petrol !p-4 text-left cursor-pointer border-0 flex items-center justify-between gap-2 hover:-translate-y-0.5 transition"
+                >
+                    <div>
+                        <span class="block text-[10px] font-extrabold uppercase tracking-wider text-[#8C95AA]">Clientes Ativos</span>
+                        <span class="gt-font-display text-xl font-extrabold text-[#34D399] mt-0.5 block">{activeClients.length}</span>
+                    </div>
+                    <span class="gt-badge gt-badge-success">Carteira</span>
+                </button>
+
+                <button
+                    type="button"
+                    data-cat-trigger="lead"
+                    onclick="window.gtFilterClientTab('lead')"
+                    class="gtb-card gtb-kpi-blue !p-4 text-left cursor-pointer border-0 flex items-center justify-between gap-2 hover:-translate-y-0.5 transition"
+                >
+                    <div>
+                        <span class="block text-[10px] font-extrabold uppercase tracking-wider text-[#8C95AA]">Leads em Negociação</span>
+                        <span class="gt-font-display text-xl font-extrabold text-[#F2C230] mt-0.5 block">{siteLeads.length}</span>
+                    </div>
+                    <span class="gt-badge gt-badge-warning">Lead</span>
+                </button>
+
+                <button
+                    type="button"
+                    data-cat-trigger="orphan"
+                    onclick="window.gtFilterClientTab('orphan')"
+                    class="gtb-card !p-4 text-left cursor-pointer border-0 flex items-center justify-between gap-2 hover:-translate-y-0.5 transition"
+                >
+                    <div>
+                        <span class="block text-[10px] font-extrabold uppercase tracking-wider text-[#8C95AA]">Contatos Avulsos</span>
+                        <span class="gt-font-display text-xl font-extrabold text-white mt-0.5 block">{orphanContacts.length}</span>
+                    </div>
+                    <span class="gt-badge gt-badge-info">Sem Contrato</span>
+                </button>
+
                 <button
                     type="button"
                     data-cat-trigger="all"
@@ -157,45 +223,6 @@ export const AdminClientsView: FC<AdminClientsProps> = ({
                     </div>
                     <span class="px-2 py-0.5 rounded-md bg-white/10 text-[10px] font-bold text-[#D5DCEB]">Todos</span>
                 </button>
-
-                <button
-                    type="button"
-                    data-cat-trigger="active"
-                    onclick="window.gtFilterClientTab('active')"
-                    class="gtb-card gtb-kpi-petrol !p-4 text-left cursor-pointer border-0 flex items-center justify-between gap-2 hover:-translate-y-0.5 transition"
-                >
-                    <div>
-                        <span class="block text-[10px] font-extrabold uppercase tracking-wider text-[#8C95AA]">Clientes Ativos</span>
-                        <span class="gt-font-display text-xl font-extrabold text-[#34D399] mt-0.5 block">{activeClients.length}</span>
-                    </div>
-                    <span class="gt-badge gt-badge-success">Ativo</span>
-                </button>
-
-                <button
-                    type="button"
-                    data-cat-trigger="lead"
-                    onclick="window.gtFilterClientTab('lead')"
-                    class="gtb-card gtb-kpi-blue !p-4 text-left cursor-pointer border-0 flex items-center justify-between gap-2 hover:-translate-y-0.5 transition"
-                >
-                    <div>
-                        <span class="block text-[10px] font-extrabold uppercase tracking-wider text-[#8C95AA]">Leads do Site</span>
-                        <span class="gt-font-display text-xl font-extrabold text-[#F2C230] mt-0.5 block">{siteLeads.length}</span>
-                    </div>
-                    <span class="gt-badge gt-badge-warning">Lead</span>
-                </button>
-
-                <button
-                    type="button"
-                    data-cat-trigger="whatsapp"
-                    onclick="window.gtFilterClientTab('whatsapp')"
-                    class="gtb-card !p-4 text-left cursor-pointer border-0 flex items-center justify-between gap-2 hover:-translate-y-0.5 transition"
-                >
-                    <div>
-                        <span class="block text-[10px] font-extrabold uppercase tracking-wider text-[#8C95AA]">Leads WhatsApp</span>
-                        <span class="gt-font-display text-xl font-extrabold text-white mt-0.5 block">{whatsappLeads.length}</span>
-                    </div>
-                    <span class="gt-badge gt-badge-info">WhatsApp</span>
-                </button>
             </div>
 
             {/* Card Único Otimizado: Abas de Categoria + Busca Instantânea + Tabela Compacta */}
@@ -205,35 +232,35 @@ export const AdminClientsView: FC<AdminClientsProps> = ({
                     <div class="flex items-center gap-1.5 flex-wrap" id="gt-client-tabs">
                         <button
                             type="button"
-                            data-tab="all"
-                            onclick="window.gtFilterClientTab('all')"
-                            class={`gt-btn-xs ${!statusFilter ? 'gt-btn-primary' : 'gt-btn-outline'}`}
-                        >
-                            <span>Todos ({clients.length})</span>
-                        </button>
-                        <button
-                            type="button"
                             data-tab="active"
                             onclick="window.gtFilterClientTab('active')"
-                            class={`gt-btn-xs ${statusFilter === 'active' ? 'gt-btn-primary' : 'gt-btn-outline'}`}
+                            class={`gt-btn-xs ${initialTab === 'active' ? 'gt-btn-primary' : 'gt-btn-outline'}`}
                         >
-                            <span>Ativos ({activeClients.length})</span>
+                            <span>Clientes Ativos ({activeClients.length})</span>
                         </button>
                         <button
                             type="button"
                             data-tab="lead"
                             onclick="window.gtFilterClientTab('lead')"
-                            class={`gt-btn-xs ${statusFilter === 'lead' ? 'gt-btn-primary' : 'gt-btn-outline'}`}
+                            class={`gt-btn-xs ${initialTab === 'lead' ? 'gt-btn-primary' : 'gt-btn-outline'}`}
                         >
-                            <span>Leads Site ({siteLeads.length})</span>
+                            <span>Leads ({siteLeads.length})</span>
                         </button>
                         <button
                             type="button"
-                            data-tab="whatsapp"
-                            onclick="window.gtFilterClientTab('whatsapp')"
-                            class={`gt-btn-xs ${statusFilter === 'whatsapp' ? 'gt-btn-primary' : 'gt-btn-outline'}`}
+                            data-tab="orphan"
+                            onclick="window.gtFilterClientTab('orphan')"
+                            class={`gt-btn-xs ${initialTab === 'orphan' ? 'gt-btn-primary' : 'gt-btn-outline'}`}
                         >
-                            <span>WhatsApp ({whatsappLeads.length})</span>
+                            <span>Contatos Avulsos ({orphanContacts.length})</span>
+                        </button>
+                        <button
+                            type="button"
+                            data-tab="all"
+                            onclick="window.gtFilterClientTab('all')"
+                            class={`gt-btn-xs ${initialTab === 'all' ? 'gt-btn-primary' : 'gt-btn-outline'}`}
+                        >
+                            <span>Todos ({clients.length})</span>
                         </button>
                     </div>
 
@@ -275,7 +302,7 @@ export const AdminClientsView: FC<AdminClientsProps> = ({
                                     const cat = getClientCategory(c);
                                     const displayName = c.company || c.name || 'Cliente';
                                     const initials = displayName.slice(0, 2).toUpperCase();
-                                    const isSyntheticWa = cat === 'whatsapp';
+                                    const isSyntheticWa = String(c.email || '').endsWith('.local');
                                     const isActive = cat === 'active';
                                     const hasPortal = Boolean(c.portal_user_id || c.user_id);
                                     const searchBlob = `${c.company || ''} ${c.name || ''} ${c.email || ''} ${c.phone || ''}`.toLowerCase();
@@ -283,16 +310,16 @@ export const AdminClientsView: FC<AdminClientsProps> = ({
                                     const badgeMeta =
                                         cat === 'active'
                                             ? { label: 'Ativo', cls: 'gt-badge-success' }
-                                            : cat === 'whatsapp'
-                                            ? { label: 'WhatsApp', cls: 'gt-badge-info' }
-                                            : { label: 'Lead Site', cls: 'gt-badge-warning' };
+                                            : cat === 'orphan'
+                                            ? { label: isSyntheticWa ? 'WhatsApp' : 'Avulso', cls: 'gt-badge-info' }
+                                            : { label: 'Lead', cls: 'gt-badge-warning' };
 
                                     return (
                                         <tr
                                             data-client-row="1"
                                             data-client-cat={cat}
                                             data-client-search={searchBlob}
-                                            style={statusFilter && statusFilter !== cat ? 'display: none;' : ''}
+                                            style={initialTab !== 'all' && initialTab !== cat ? 'display: none;' : ''}
                                             class="hover:bg-white/[0.02] transition"
                                         >
                                             <td class="py-2.5 px-4">
@@ -602,7 +629,7 @@ export const AdminClientsView: FC<AdminClientsProps> = ({
                 dangerouslySetInnerHTML={{
                     __html: `
                         (function() {
-                            var currentCat = ${JSON.stringify(statusFilter || 'all')};
+                            var currentCat = ${JSON.stringify(initialTab)};
                             var currentQuery = '';
                             var lastPortalPayload = null;
 

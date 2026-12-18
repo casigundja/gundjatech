@@ -450,22 +450,13 @@ whatsappRoutes.post('/', async (c) => {
                     }
                 } catch {}
 
-                // 1. Localiza ou cria cliente pelo telefone
+                // 1. Localiza cliente já existente pelo telefone (não polui a tabela clients com contatos avulsos de WhatsApp)
                 const client = await c.env.DB.prepare(
-                    `SELECT id, name FROM clients WHERE replace(replace(replace(replace(coalesce(phone, ''), ' ', ''), '-', ''), '(', ''), ')', '') = ? LIMIT 1`
-                ).bind(fromPhone).first<{ id: number; name: string }>();
+                    `SELECT id, name, email FROM clients WHERE replace(replace(replace(replace(coalesce(phone, ''), ' ', ''), '-', ''), '(', ''), ')', '') = ? LIMIT 1`
+                ).bind(fromPhone).first<{ id: number; name: string; email?: string | null }>();
 
-                let clientId: number;
-                if (!client) {
-                    const syntheticEmail = `wa.${fromPhone}@whatsapp.gundjatech.local`;
-                    const clientRes = await c.env.DB.prepare(
-                        `INSERT INTO clients (name, email, phone, status, is_active, created_at, updated_at)
-                         VALUES (?, ?, ?, 'lead', 1, datetime('now'), datetime('now'))`
-                    ).bind(contactName, syntheticEmail, fromPhone).run();
-                    clientId = Number(clientRes.meta.last_row_id);
-                } else {
-                    clientId = client.id;
-                }
+                const clientId: number | null = client ? client.id : null;
+                const visitorEmail: string | null = client?.email && !String(client.email).endsWith('.local') ? client.email : null;
 
                 // 2. Localiza conversa aberta/em atendimento de WhatsApp pelo telefone ou cria uma nova com session_id único
                 const existingConv = await c.env.DB.prepare(
@@ -487,7 +478,7 @@ whatsappRoutes.post('/', async (c) => {
                         clientId,
                         `WhatsApp • ${contactName}`,
                         contactName,
-                        `wa.${fromPhone}@whatsapp.gundjatech.local`,
+                        visitorEmail,
                         fromPhone,
                         globalAiEnabled ? 1 : 0
                     ).run();

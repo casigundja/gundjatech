@@ -125,4 +125,42 @@ describe('Fase 4 - Módulo 1: Website Público & Landing Pages (Estrutura Origin
         expect(rachi.status).toBe(200);
         expect(await rachi.text()).toContain('RACHI');
     });
+
+    it('deve sincronizar serviços ativos do banco D1 na Home (/) e em /servicos', async () => {
+        const mockDb = {
+            prepare: (sql: string) => ({
+                all: async () => ({
+                    results: sql.includes('FROM services')
+                        ? [
+                            {
+                                id: 10,
+                                name: 'Loja Virtual & E-commerce Pro',
+                                slug: 'loja-virtual-pro',
+                                category: 'E-Commerce',
+                                description: 'Checkout transparente e gestão de estoque sincronizados.',
+                                base_price: 6500,
+                                is_active: 1
+                            }
+                        ]
+                        : []
+                }),
+                first: async () => null,
+                bind: () => ({ all: async () => ({ results: [] }), first: async () => null })
+            })
+        } as any;
+
+        const homeRes = await app.request('/', { method: 'GET' }, { DB: mockDb } as any);
+        expect(homeRes.status).toBe(200);
+        const homeHtml = await homeRes.text();
+        expect(homeHtml).toContain('Loja Virtual &amp; E-commerce Pro');
+        expect(homeHtml).toContain('Checkout transparente e gestão de estoque sincronizados.');
+        expect(homeHtml).toContain('/solicitar-servico?servico=loja-virtual-pro');
+
+        const servRes = await app.request('/servicos', { method: 'GET' }, { DB: mockDb } as any);
+        expect(servRes.status).toBe(200);
+        const servHtml = await servRes.text();
+        expect(servHtml).toContain('Loja Virtual &amp; E-commerce Pro');
+        expect(servHtml).toContain('id="s3-dados"');
+        expect(servHtml).toContain('/solicitar-servico?servico=loja-virtual-pro');
+    });
 });
