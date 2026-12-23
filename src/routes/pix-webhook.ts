@@ -19,9 +19,14 @@ pixWebhookRoutes.post('/', rateLimit({ keyPrefix: 'pix_webhook', maxRequests: 60
     const db = c.env?.DB;
     if (!db) return c.json({ ok: false, error: 'Database unavailable' }, 503);
 
+    const rawBody = await c.req.text();
+    if (rawBody.length > 64 * 1024) {
+        return c.json({ ok: false, error: 'Payload too large' }, 413);
+    }
+
     let body: any = {};
     try {
-        body = await c.req.json();
+        body = JSON.parse(rawBody);
     } catch {
         return c.json({ ok: true, ignored: true });
     }
@@ -74,7 +79,14 @@ pixWebhookRoutes.post('/', rateLimit({ keyPrefix: 'pix_webhook', maxRequests: 60
                 const [k, v] = seg.split('=');
                 if (k && v) parts[k.trim()] = v.trim();
             }
-            const manifest = `id:${mpId};request-id:${xReqId};ts:${parts.ts || ''};`;
+            // Proteção anti-replay (janela de ±5 minutos no timestamp `ts` enviado pelo Mercado Pago)
+            const rawTs = Number(parts.ts || 0);
+            const tsSeconds = rawTs > 1e12 ? Math.floor(rawTs / 1000) : rawTs;
+            const nowSeconds = Math.floor(Date.now() / 1000);
+            if (!Number.isFinite(tsSeconds) || tsSeconds <= 0 || Math.abs(nowSeconds - tsSeconds) > 300) {
+                return c.json({ ok: false, error: 'Expired or invalid Mercado Pago webhook timestamp' }, 401);
+            }
+            const manifest = `id:${mpId.toLowerCase()};request-id:${xReqId};ts:${parts.ts || ''};`;
             if (!parts.v1 || !(await hmacVerifyHex(manifest, parts.v1, cfg.webhookSecret))) {
                 return c.json({ ok: false, error: 'Invalid Mercado Pago signature' }, 401);
             }

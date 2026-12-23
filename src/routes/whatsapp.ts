@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import type { AppVariables, Env } from '../types/env';
 import { AutonomousCrmAgent } from '../services/ai-crm-agent';
 import { hmacVerifyHex, timingSafeEqual } from '../lib/crypto';
+import { rateLimit } from '../middleware/security';
 import {
     markWhatsAppMessageRead,
     normalizeWhatsAppPhone,
@@ -239,9 +240,7 @@ whatsappRoutes.get('/', (c) => {
     const token = c.req.query('hub.verify_token');
     const challenge = c.req.query('hub.challenge');
 
-    const isProd = (c.env?.APP_ENV || c.env?.ENVIRONMENT || '').toLowerCase() === 'production';
-    const configuredToken = (c.env?.WHATSAPP_VERIFY_TOKEN || '').trim();
-    const expectedToken = configuredToken || (isProd ? '' : 'gundjatech_wa_verify_2026');
+    const expectedToken = (c.env?.WHATSAPP_VERIFY_TOKEN || '').trim();
 
     if (mode === 'subscribe' && token && expectedToken && timingSafeEqual(token, expectedToken) && challenge) {
         return c.text(challenge, 200);
@@ -255,7 +254,7 @@ whatsappRoutes.get('/', (c) => {
  * Recebe mensagens do WhatsApp (Z-API, Evolution API ou Meta Cloud API),
  * registra no CRM/Inbox e aciona o Agente IA autônomo.
  */
-whatsappRoutes.post('/', async (c) => {
+whatsappRoutes.post('/', rateLimit({ keyPrefix: 'wa_webhook', maxRequests: 120, windowSeconds: 60 }), async (c) => {
     const rawBody = await c.req.text();
     if (rawBody.length > 256 * 1024) {
         return c.json({ ok: false, error: 'Payload too large' }, 413);
@@ -274,7 +273,6 @@ whatsappRoutes.post('/', async (c) => {
     const authHeader = (c.req.header('authorization') || '').trim();
     const bearerToken = authHeader.toLowerCase().startsWith('bearer ') ? authHeader.slice(7).trim() : '';
     const providedToken = (
-        c.req.query('token') ||
         c.req.header('x-webhook-secret') ||
         c.req.header('client-token') ||
         bearerToken ||
@@ -339,7 +337,7 @@ whatsappRoutes.post('/', async (c) => {
 
     const { messages, metaStatuses } = parseIncomingWebhook(payload);
 
-    if (metaStatuses.length > 0 && c.env?.KV_CACHE) {
+    if (!isProd && metaStatuses.length > 0 && c.env?.KV_CACHE) {
         try {
             const lastStatus = metaStatuses[metaStatuses.length - 1];
             await c.env.KV_CACHE.put(
@@ -383,22 +381,38 @@ whatsappRoutes.post('/', async (c) => {
                 } catch {}
             }
 
+            // Proteção Cross-Tenant: se não veio #id explícito nem reply citado, verifica ambiguidade antes de rotear
+            if (!targetConvId) {
+                try {
+                    const waitingConvs = await c.env.DB.prepare(
+                        `SELECT id, visitor_name FROM conversations
+                         WHERE channel = 'website_chat' AND status != 'closed'
+                           AND (ai_enabled = 0 OR crm_stage = 'handoff_human' OR status = 'waiting_staff')
+                         ORDER BY last_message_at DESC, id DESC LIMIT 5`
+                    ).all<{ id: number; visitor_name?: string | null }>();
+                    const openWaiting = waitingConvs.results || [];
+                    if (openWaiting.length > 1) {
+                        const listStr = openWaiting.map((cv) => `#${cv.id} (${cv.visitor_name || 'Visitante'})`).join(', ');
+                        await sendWhatsAppTextMessage(
+                            c.env,
+                            fromPhone,
+                            `⚠️ Há ${openWaiting.length} atendimentos humanos abertos no site (${listStr}). Para evitar envio ao cliente errado, responda citando a mensagem do alerta ou inicie sua mensagem com #<id> (ex.: #${openWaiting[0].id} Olá!).`,
+                            undefined,
+                            { bypassSyncPause: true }
+                        );
+                        processed.push({ provider, messageId, replied: false });
+                        continue;
+                    }
+                    if (openWaiting.length === 1) {
+                        targetConvId = openWaiting[0].id;
+                    }
+                } catch {}
+            }
+
             if (!targetConvId && c.env?.KV_CACHE) {
                 try {
                     const active = await c.env.KV_CACHE.get('wa:director:active_conv');
                     if (active) targetConvId = Number(active);
-                } catch {}
-            }
-
-            if (!targetConvId) {
-                try {
-                    const latestSiteConv = await c.env.DB.prepare(
-                        `SELECT id FROM conversations
-                         WHERE channel = 'website_chat' AND status != 'closed'
-                           AND (ai_enabled = 0 OR crm_stage = 'handoff_human' OR status = 'waiting_staff')
-                         ORDER BY last_message_at DESC, id DESC LIMIT 1`
-                    ).first<{ id: number }>();
-                    if (latestSiteConv?.id) targetConvId = latestSiteConv.id;
                 } catch {}
             }
 

@@ -282,7 +282,29 @@
 
         input.addEventListener('change', function () {
             updateTriggerText(input, trigger);
+            trigger.classList.remove('is-invalid');
         });
+
+        input.addEventListener('invalid', function () {
+            trigger.classList.add('is-invalid');
+            trigger.style.borderColor = '#ef4444';
+            trigger.focus();
+        });
+
+        // Sincroniza quando input.value é alterado programaticamente via JS (ex.: modais de edição)
+        var nativeValDesc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+        if (nativeValDesc && nativeValDesc.set && nativeValDesc.get) {
+            Object.defineProperty(input, 'value', {
+                configurable: true,
+                get: function () {
+                    return nativeValDesc.get.call(this);
+                },
+                set: function (val) {
+                    nativeValDesc.set.call(this, val);
+                    updateTriggerText(input, trigger);
+                }
+            });
+        }
     }
 
     function scanDateInputs() {

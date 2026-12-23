@@ -80,9 +80,14 @@ Seu objetivo é acolher o visitante, diagnosticar o desafio técnico dele e orie
             (this.env?.OPENAI_API_KEY || '').trim();
 
         // Evita duplicar visitorMessage quando ela já foi inserida como última mensagem do histórico no D1
+        // e aplica teto de caracteres por mensagem para controlar custo/contexto do LLM
+        const safeVisitorMessage = String(visitorMessage || '').slice(0, 1500);
         const lastHist = history.length > 0 ? history[history.length - 1] : null;
-        const alreadyInHistory = Boolean(lastHist && lastHist.sender_type === 'client' && String(lastHist.message || '').trim() === visitorMessage.trim());
-        const effectiveHistory = alreadyInHistory ? history.slice(0, -1) : history;
+        const alreadyInHistory = Boolean(lastHist && lastHist.sender_type === 'client' && String(lastHist.message || '').trim() === safeVisitorMessage.trim());
+        const effectiveHistory = (alreadyInHistory ? history.slice(0, -1) : history).map((h) => ({
+            ...h,
+            message: String(h.message || '').slice(0, 600)
+        }));
 
         const runWorkersAi = async (): Promise<string> => {
             if (!this.env?.AI) return '';
@@ -247,7 +252,8 @@ Seu objetivo é acolher o visitante, diagnosticar o desafio técnico dele e orie
         }
 
         // 5B. Sanitização contra vazamento de flags internas do prompt (ex: handoff_to_human=true)
-        const shouldHandoff = /handoff_to_human\s*[:=]\s*true/i.test(reply);
+        // Segurança anti-prompt-injection: nunca permite que texto livre do LLM force handoff humano sem pedido do visitante
+        const shouldHandoff = false;
         reply = reply
             .replace(/\b(?:handoff_to_human|ai_autopilot|create_quotation|lead_score|crm_stage)\s*[:=]\s*[^\s,;.)]+/gi, '')
             .replace(/\[(?:HANDOFF|TRANSFERIR_HUMANO)[^\]]*\]/gi, '')

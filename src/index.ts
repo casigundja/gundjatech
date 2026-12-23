@@ -37,6 +37,8 @@ const legacyBlogRedirects: Record<string, string> = {
         '/blog/o-que-e-site-um-site-one-page',
     '/area-do-cliente-como-criar-uma-conta-de-usuario-perfeita':
         '/blog/area-do-cliente-como-criar-uma-conta-de-usuario-perfeita',
+    '/a-importancia-de-um-site-profissional-para-empresas-de-medio-e-grande-porte':
+        '/blog/a-importancia-de-um-site-profissional-para-empresas-de-medio-e-grande-porte',
     '/favicon.png': '/img/favicon.svg',
     '/about': '/sobre',
 };
@@ -102,7 +104,11 @@ app.notFound((c) => {
     return c.html(`
         <!DOCTYPE html>
         <html lang="pt-BR">
-        <head><title>404 • GundjaTech</title><meta charset="utf-8"></head>
+        <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>404 • GundjaTech</title>
+        </head>
         <body style="background: #063B5C; color: #fff; font-family: sans-serif; text-align: center; padding: 80px 20px;">
             <h1 style="color: #F2C230; font-size: 48px;">404</h1>
             <p style="font-size: 18px;">Página não encontrada.</p>
@@ -115,7 +121,7 @@ app.notFound((c) => {
 // Error Handler (fail-closed: apenas development/local/test expõem detalhes internos)
 app.onError((err, c) => {
     console.error('Unhandled Worker Error:', err);
-    const envName = String(c.env?.ENVIRONMENT || (c.env as any)?.APP_ENV || '').toLowerCase();
+    const envName = String(c.env?.APP_ENV || c.env?.ENVIRONMENT || '').toLowerCase();
     const isDev = envName === 'development' || envName === 'local' || envName === 'test';
     return c.json({
         error: 'Internal Server Error',

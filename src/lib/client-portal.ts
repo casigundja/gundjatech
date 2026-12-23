@@ -35,18 +35,10 @@ export async function ensureClientProfile(db: D1Database, user: { id: number; na
         return existing;
     }
 
+    // Segurança Multi-Tenant: nunca vincula automaticamente um registro pré-existente em `clients`
+    // apenas por correspondência de e-mail não verificado (previne Account Takeover cross-tenant).
+    // Vinculações de clientes pré-cadastrados ocorrem exclusivamente via ativação/convite assinado.
     const normalizedEmail = user.email.toLowerCase().trim();
-    const existingByEmail = await db.prepare(
-        'SELECT * FROM clients WHERE lower(email) = ? LIMIT 1'
-    ).bind(normalizedEmail).first<ClientRecord>();
-
-    if (existingByEmail && existingByEmail.user_id === null) {
-        await db.prepare(
-            'UPDATE clients SET user_id = ?, updated_at = datetime("now") WHERE id = ? AND user_id IS NULL'
-        ).bind(user.id, existingByEmail.id).run();
-        return { ...existingByEmail, user_id: user.id };
-    }
-
     const result = await db.prepare(
         `INSERT INTO clients (user_id, name, email, phone, company, status, is_active, created_at, updated_at)
          VALUES (?, ?, ?, ?, ?, 'lead', 1, datetime('now'), datetime('now'))`

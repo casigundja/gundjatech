@@ -16,9 +16,11 @@ interface PortalProjectsProps {
 const statusMap: Record<string, { label: string; badge: string }> = {
     planning: { label: 'Planejamento', badge: 'gt-badge-info' },
     in_progress: { label: 'Em Execução', badge: 'gt-badge-warning' },
+    reviewing: { label: 'Homologação', badge: 'gt-badge-info' },
     testing: { label: 'Homologação', badge: 'gt-badge-info' },
     completed: { label: 'Concluído', badge: 'gt-badge-success' },
-    on_hold: { label: 'Pausado', badge: 'gt-badge-danger' }
+    on_hold: { label: 'Pausado', badge: 'gt-badge-danger' },
+    canceled: { label: 'Cancelado', badge: 'gt-badge-danger' }
 };
 
 export const PortalProjectsView: FC<PortalProjectsProps> = ({

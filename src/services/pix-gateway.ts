@@ -1,6 +1,8 @@
 import { Env } from '../types/env';
 import { sendEmail, renderEmailTemplate, escapeEmailHtml } from '../lib/email';
 import { renderQrCodeDataUri } from '../lib/qr';
+import { logActivity } from '../lib/audit';
+import { recordRequestTimeline } from '../lib/timeline';
 
 export type PixGatewayProvider = 'static' | 'mercadopago' | 'asaas';
 
@@ -124,7 +126,8 @@ export async function getOrCreateDynamicPixCharge(
                         first_name: firstName,
                         last_name: lastName
                     }
-                })
+                }),
+                signal: AbortSignal.timeout(8000)
             });
 
             if (!res.ok) return null;
@@ -162,8 +165,8 @@ export async function getOrCreateDynamicPixCharge(
                 'Content-Type': 'application/json'
             };
 
-            // 1. Localiza ou cria cliente no Asaas
-            const docDigits = String(client?.document || '').replace(/\D+/g, '');
+            // 1. Localiza ou cria cliente no Asaas (suporta tax_id do schema D1 e fallback document)
+            const docDigits = String(client?.tax_id || client?.document || '').replace(/\D+/g, '');
             const email =
                 client?.email && !String(client.email).endsWith('.local')
                     ? String(client.email).trim()
@@ -172,7 +175,7 @@ export async function getOrCreateDynamicPixCharge(
 
             if (docDigits || email) {
                 const q = docDigits ? `cpfCnpj=${encodeURIComponent(docDigits)}` : `email=${encodeURIComponent(email)}`;
-                const findRes = await fetch(`${baseUrl}/customers?${q}`, { headers });
+                const findRes = await fetch(`${baseUrl}/customers?${q}`, { headers, signal: AbortSignal.timeout(8000) });
                 if (findRes.ok) {
                     const findData = (await findRes.json()) as any;
                     customerId = String(findData?.data?.[0]?.id || '');
@@ -188,7 +191,8 @@ export async function getOrCreateDynamicPixCharge(
                         email: email || undefined,
                         cpfCnpj: docDigits || undefined,
                         externalReference: `GTCLI${client?.id || 0}`
-                    })
+                    }),
+                    signal: AbortSignal.timeout(8000)
                 });
                 if (!createCustRes.ok) return null;
                 const custData = (await createCustRes.json()) as any;
@@ -211,7 +215,8 @@ export async function getOrCreateDynamicPixCharge(
                     dueDate,
                     description: String(tx.description || `Fatura #${tx.id} GundjaTech`).slice(0, 120),
                     externalReference: externalRef
-                })
+                }),
+                signal: AbortSignal.timeout(8000)
             });
             if (!payRes.ok) return null;
             const payData = (await payRes.json()) as any;
@@ -219,7 +224,7 @@ export async function getOrCreateDynamicPixCharge(
             if (!paymentId) return null;
 
             // 3. Obtém payload PIX Copia e Cola oficial
-            const qrRes = await fetch(`${baseUrl}/payments/${encodeURIComponent(paymentId)}/pixQrCode`, { headers });
+            const qrRes = await fetch(`${baseUrl}/payments/${encodeURIComponent(paymentId)}/pixQrCode`, { headers, signal: AbortSignal.timeout(8000) });
             if (!qrRes.ok) return null;
             const qrData = (await qrRes.json()) as any;
             const qrCode = String(qrData?.payload || '').trim();
@@ -264,7 +269,8 @@ export async function verifyGatewayPaymentPaid(
     if (provider === 'mercadopago') {
         try {
             const res = await fetch(`https://api.mercadopago.com/v1/payments/${encodeURIComponent(gatewayPaymentId)}`, {
-                headers: { Authorization: `Bearer ${cfg.apiKey}` }
+                headers: { Authorization: `Bearer ${cfg.apiKey}` },
+                signal: AbortSignal.timeout(8000)
             });
             if (!res.ok) return { paid: false };
             const data = (await res.json()) as any;
@@ -282,7 +288,8 @@ export async function verifyGatewayPaymentPaid(
         try {
             const baseUrl = cfg.sandbox ? 'https://sandbox.asaas.com/api/v3' : 'https://api.asaas.com/v3';
             const res = await fetch(`${baseUrl}/payments/${encodeURIComponent(gatewayPaymentId)}`, {
-                headers: { access_token: cfg.apiKey }
+                headers: { access_token: cfg.apiKey },
+                signal: AbortSignal.timeout(8000)
             });
             if (!res.ok) return { paid: false };
             const data = (await res.json()) as any;
@@ -356,6 +363,39 @@ export async function settleInvoiceAsPaid(
     } catch (payErr) {
         console.error(`[PIX] Falha ao registrar pagamento na tabela payments para fatura #${txId}:`, payErr);
     }
+
+    // Registra trilha de auditoria e timeline comercial vinculada (quando houver projeto/orçamento)
+    try {
+        await logActivity(db, {
+            userId: null,
+            action: 'pix.invoice_settled',
+            modelType: 'FinancialTransaction',
+            modelId: txId,
+            metadata: { provider: meta.provider, gateway_ref: ref, amount: tx.amount }
+        });
+    } catch {}
+
+    try {
+        let linkedRequestId: number | null = null;
+        if (tx.project_id) {
+            const pr = await db.prepare(`SELECT service_request_id FROM projects WHERE id = ?`).bind(tx.project_id).first<{ service_request_id?: number | null }>();
+            if (pr?.service_request_id) linkedRequestId = Number(pr.service_request_id);
+        }
+        if (!linkedRequestId && tx.quotation_id) {
+            const qr = await db.prepare(`SELECT service_request_id FROM quotations WHERE id = ?`).bind(tx.quotation_id).first<{ service_request_id?: number | null }>();
+            if (qr?.service_request_id) linkedRequestId = Number(qr.service_request_id);
+        }
+        if (linkedRequestId) {
+            await recordRequestTimeline(db, {
+                serviceRequestId: linkedRequestId,
+                userId: null,
+                action: 'invoice_paid',
+                fromStatus: null,
+                toStatus: 'in_progress',
+                notes: `Pagamento PIX confirmado automaticamente (${meta.provider} • Ref. ${ref})`
+            });
+        }
+    } catch {}
 
     const appUrl = (env.APP_URL || 'https://gundjatech.com').replace(/\/$/, '');
     const valFmt = Number(tx.amount || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 });

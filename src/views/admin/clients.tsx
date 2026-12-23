@@ -126,8 +126,11 @@ export const AdminClientsView: FC<AdminClientsProps> = ({
     const siteLeads = clients.filter((c) => getClientCategory(c) === 'lead');
     const orphanContacts = clients.filter((c) => getClientCategory(c) === 'orphan');
 
+    const allowedTabs = new Set(['all', 'active', 'lead', 'orphan']);
     const normalizedFilter = statusFilter === 'whatsapp' ? 'orphan' : statusFilter;
-    const initialTab = normalizedFilter || (activeClients.length > 0 ? 'active' : 'all');
+    const initialTab = normalizedFilter && allowedTabs.has(normalizedFilter)
+        ? normalizedFilter
+        : (activeClients.length > 0 ? 'active' : 'all');
 
     // Ordena: Ativos -> Leads em Negociação -> Contatos Avulsos
     const sortedClients = [...activeClients, ...siteLeads, ...orphanContacts];
@@ -629,7 +632,7 @@ export const AdminClientsView: FC<AdminClientsProps> = ({
                 dangerouslySetInnerHTML={{
                     __html: `
                         (function() {
-                            var currentCat = ${JSON.stringify(initialTab)};
+                            var currentCat = ${JSON.stringify(initialTab).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026')};
                             var currentQuery = '';
                             var lastPortalPayload = null;
 

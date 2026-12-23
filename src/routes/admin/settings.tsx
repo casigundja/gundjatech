@@ -52,11 +52,18 @@ adminSettingsRoutes.get('/configuracoes', async (c) => {
     settingsMap.has_zapi_client_token = settingsMap.whatsapp_zapi_client_token ? '1' : '';
     settingsMap.has_evolution_key = settingsMap.whatsapp_evolution_api_key ? '1' : '';
     settingsMap.has_greenapi_token = settingsMap.whatsapp_greenapi_api_token ? '1' : '';
+    settingsMap.has_meta_social_token = settingsMap.meta_social_access_token ? '1' : '';
+    settingsMap.has_payment_api_key = settingsMap.payment_gateway_api_key ? '1' : '';
+    settingsMap.has_payment_webhook_secret = settingsMap.payment_gateway_webhook_secret ? '1' : '';
     delete settingsMap.whatsapp_access_token;
     delete settingsMap.whatsapp_zapi_token;
     delete settingsMap.whatsapp_zapi_client_token;
     delete settingsMap.whatsapp_evolution_api_key;
     delete settingsMap.whatsapp_greenapi_api_token;
+    delete settingsMap.meta_social_access_token;
+    delete settingsMap.payment_gateway_api_key;
+    delete settingsMap.payment_gateway_webhook_secret;
+    delete settingsMap.crm_ai_api_key;
 
     const origin = new URL(c.req.url).origin;
     return c.html(
@@ -69,7 +76,7 @@ adminSettingsRoutes.get('/configuracoes', async (c) => {
             whatsappDirectorEnabled={whatsappDirectorEnabled}
             whatsappLastError={whatsappLastError}
             webhookUrl={`${origin}/api/webhooks/whatsapp`}
-            verifyToken={c.env.WHATSAPP_VERIFY_TOKEN || 'gundjatech_wa_verify_2026'}
+            verifyToken={c.env.WHATSAPP_VERIFY_TOKEN || ''}
             successMessage={successMessage}
             errorMessage={errorMessage}
         />
@@ -150,14 +157,24 @@ adminSettingsRoutes.post('/configuracoes', async (c) => {
     pairs.push(['social_manual_reels_json', JSON.stringify(manualReels), 'social']);
 
     try {
-        for (const [key, value, groupName] of pairs) {
-            await db.prepare(
+        const statements = pairs.map(([key, value, groupName]) =>
+            db.prepare(
                 `INSERT INTO system_settings (key, value, type, group_name, created_at, updated_at)
                  VALUES (?, ?, 'string', ?, datetime('now'), datetime('now'))
                  ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')`
-            ).bind(key, value, groupName).run();
+            ).bind(key, value, groupName)
+        );
+        if (typeof db.batch === 'function') {
+            await db.batch(statements);
+        } else {
+            for (const stmt of statements) {
+                await stmt.run();
+            }
         }
-    } catch { }
+    } catch (saveErr) {
+        console.error('[Admin Settings] Erro ao salvar configurações no D1:', saveErr);
+        return c.redirect('/admin/configuracoes?error=' + encodeURIComponent('Erro ao salvar configurações no banco de dados. Tente novamente.'));
+    }
 
     await clearSocialFeedCache(c.env);
 

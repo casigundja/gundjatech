@@ -150,7 +150,7 @@ export const AdminProjectsView: FC<AdminProjectsProps> = ({
 
                     {/* Formulário Inline (Status + Progresso + Datas + Salvar proporcional) */}
                     <form action={`/admin/projetos/${projectDetail.id}`} method="post" data-dirty-guard="1" class="pt-3" style="border-top: 1px solid rgba(22, 116, 154, 0.14);">
-                        <div style="display: grid; grid-template-columns: minmax(160px, 1.3fr) minmax(110px, 0.75fr) minmax(140px, 1fr) minmax(140px, 1fr) auto; gap: 12px; align-items: end;">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
                             <div>
                                 <label class="block text-[10px] font-extrabold uppercase tracking-wider text-[#8C95AA] mb-1">Status</label>
                                 <select

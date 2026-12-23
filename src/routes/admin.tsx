@@ -14,7 +14,28 @@ import { destroyAllUserSessions } from '../lib/session';
 import { getRequestBody } from '../lib/request';
 import { hashPassword, validatePasswordPolicy } from '../lib/password';
 import { logActivity, getRequestAuditMeta } from '../lib/audit';
-import { getAdminDashboardStats } from '../lib/admin';
+import { getAdminDashboardStats, sanitizeDashboardPeriod } from '../lib/admin';
+import { validateUploadMagicBytes } from '../lib/storage';
+
+const ROLE_HIERARCHY_RANK: Record<string, number> = {
+    superadmin: 100,
+    admin: 80,
+    manager: 60,
+    financial: 40,
+    developer: 40,
+    attendant: 30,
+    client: 10
+};
+
+function getRoleRank(role: string | undefined | null): number {
+    return ROLE_HIERARCHY_RANK[String(role || '').toLowerCase()] ?? 0;
+}
+
+function canActorManageRole(actorRole: string, targetRole: string): boolean {
+    if (actorRole === 'superadmin') return true;
+    if (targetRole === 'superadmin' || targetRole === 'admin') return false;
+    return getRoleRank(actorRole) > getRoleRank(targetRole);
+}
 
 import { AdminDashboardView } from '../views/admin/dashboard';
 import { AdminLayout } from '../views/admin/layout';
@@ -66,8 +87,10 @@ function requireModulePermission(viewPermission: string, managePermission: strin
     };
 }
 
-adminRoutes.use('/usuarios*', requirePermission('users.manage'));
-adminRoutes.use('/permissoes*', requirePermission('users.manage'));
+adminRoutes.use('/', requirePermission('admin.dashboard.view'));
+adminRoutes.use('/dashboard', requirePermission('admin.dashboard.view'));
+adminRoutes.use('/usuarios*', requireModulePermission('users.view', 'users.manage'));
+adminRoutes.use('/permissoes*', requireModulePermission('users.view', 'users.manage'));
 adminRoutes.use('/configuracoes*', requirePermission('settings.manage'));
 adminRoutes.use('/financeiro*', requireModulePermission('finance.view', 'finance.manage'));
 adminRoutes.use('/clientes*', requireModulePermission('clients.view', 'clients.manage'));
@@ -77,8 +100,14 @@ adminRoutes.use('/projetos*', requireModulePermission('projects.view', 'projects
 adminRoutes.use('/dominios*', requireModulePermission('domains.view', 'domains.manage'));
 adminRoutes.use('/campanhas*', requireModulePermission('campaigns.view', 'campaigns.manage'));
 adminRoutes.use('/orcamentos*', requireModulePermission('quotations.view', 'quotations.manage'));
-adminRoutes.use('/atendimento*', requireModulePermission('chat.view', 'chat.manage'));
-adminRoutes.use('/crm-autonomo*', requirePermission('chat.manage'));
+adminRoutes.use('/atendimento*', async (c, next) => {
+    // O sino global (/admin/atendimento/resumo) é filtrado por permissão modular para todo staff autenticado
+    if (c.req.method.toUpperCase() === 'GET' && c.req.path === '/admin/atendimento/resumo') {
+        return next();
+    }
+    return requireModulePermission('chat.view', 'chat.manage')(c, next);
+});
+adminRoutes.use('/crm-autonomo*', requireModulePermission('chat.view', 'chat.manage'));
 adminRoutes.use('/canais*', requirePermission('settings.manage'));
 adminRoutes.use('/relatorio*', requirePermission('finance.view'));
 
@@ -97,8 +126,9 @@ const handleDashboard = async (c: any) => {
     const user = c.get('user');
     const db = c.env.DB;
     const { successMessage, errorMessage } = getFlashMessages(c);
+    const periodDays = sanitizeDashboardPeriod(c.req.query('period'));
 
-    const stats = await getAdminDashboardStats(db);
+    const stats = await getAdminDashboardStats(db, periodDays);
 
     return c.html(
         <AdminDashboardView
@@ -117,17 +147,21 @@ adminRoutes.get('/dashboard', handleDashboard);
 adminRoutes.get('/relatorio/exportar', async (c) => {
     const user = c.get('user');
     const db = c.env.DB;
-    const period = Number(c.req.query('period') || 30);
+    const period = sanitizeDashboardPeriod(c.req.query('period'));
     const stats = await getAdminDashboardStats(db, period);
 
     const fmtBRL = (val: number) =>
         new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(val || 0));
-    const esc = (s: any) =>
-        String(s ?? '')
+    const esc = (s: any) => {
+        const raw = String(s ?? '');
+        // Proteção contra Excel Formula Injection (=, +, -, @, tab, CR)
+        const safeExcel = /^[\t\r ]*[=+\-@]/.test(raw) ? `'${raw}` : raw;
+        return safeExcel
             .replace(/&/g, '&amp;')
             .replace(/</g, '&lt;')
             .replace(/>/g, '&gt;')
             .replace(/"/g, '&quot;');
+    };
 
     const emittedAt = new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
     const emitterName = user?.name || 'Diretoria GundjaTech';
@@ -342,7 +376,9 @@ adminRoutes.get('/clientes', async (c) => {
     const { successMessage, errorMessage } = getFlashMessages(c);
 
     const search = (c.req.query('search') || '').trim();
-    const statusFilter = (c.req.query('status') || '').trim();
+    const rawStatusFilter = (c.req.query('status') || '').trim().toLowerCase();
+    const ALLOWED_CLIENT_STATUS_FILTERS = new Set(['', 'all', 'active', 'lead', 'whatsapp', 'orphan', 'inactive']);
+    const statusFilter = ALLOWED_CLIENT_STATUS_FILTERS.has(rawStatusFilter) ? rawStatusFilter : 'all';
 
     let query = `
         SELECT clients.*,
@@ -1217,10 +1253,12 @@ async function ensurePendingReceivableOnApproval(
         if (existingTx?.id) return;
 
         const dueDate = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+        const linkedProjectId = options.projectId ? Number(options.projectId) : null;
+        const linkedQuotationId = options.quotation?.id ? Number(options.quotation.id) : null;
         await db.prepare(
-            `INSERT INTO financial_transactions (client_id, type, category, description, amount, status, due_date, payment_method, invoice_number, created_at, updated_at)
-             VALUES (?, 'income', 'contract', ?, ?, 'pending', ?, ?, ?, datetime('now'), datetime('now'))`
-        ).bind(clientId, description, amount, dueDate, 'PIX', invoiceRef).run();
+            `INSERT INTO financial_transactions (client_id, project_id, quotation_id, type, category, description, amount, status, due_date, payment_method, invoice_number, created_at, updated_at)
+             VALUES (?, ?, ?, 'income', 'contract', ?, ?, 'pending', ?, ?, ?, datetime('now'), datetime('now'))`
+        ).bind(clientId, linkedProjectId, linkedQuotationId, description, amount, dueDate, 'PIX', invoiceRef).run();
     } catch { }
 }
 
@@ -1308,20 +1346,27 @@ async function autoStartProjectFromApprovedRequest(
         const rawDesc = String(quotation?.notes || req?.briefing || req?.description || 'Projeto iniciado após aprovação de orçamento').trim();
         const projectDesc = quoteRef ? `${quoteRef} • ${rawDesc}` : rawDesc;
 
+        if (!clientId || clientId <= 0) {
+            console.error('[autoStartProjectFromApprovedRequest] Abortado: clientId ausente para criação de projeto.');
+            return { projectId: undefined, alreadyExisted: false };
+        }
+
         try {
             const insProj = await db.prepare(
                 `INSERT INTO projects (client_id, quotation_id, service_request_id, name, title, slug, description, status, priority, progress_percentage, start_date, created_at, updated_at)
                  VALUES (?, ?, ?, ?, ?, ?, ?, 'in_progress', 'high', 50, date('now'), datetime('now'), datetime('now'))`
-            ).bind(clientId || 1, quotation?.id || null, req?.id || null, projectName, projectName, projectSlug, projectDesc).run();
+            ).bind(clientId, quotation?.id || null, req?.id || null, projectName, projectName, projectSlug, projectDesc).run();
             newProjectId = Number(insProj.meta?.last_row_id || 0) || undefined;
         } catch {
             try {
                 const insProj = await db.prepare(
                     `INSERT INTO projects (client_id, name, title, slug, description, status, priority, progress_percentage, start_date, created_at, updated_at)
                      VALUES (?, ?, ?, ?, ?, 'in_progress', 'high', 50, date('now'), datetime('now'), datetime('now'))`
-                ).bind(clientId || 1, projectName, projectName, projectSlug, projectDesc).run();
+                ).bind(clientId, projectName, projectName, projectSlug, projectDesc).run();
                 newProjectId = Number(insProj.meta?.last_row_id || 0) || undefined;
-            } catch { }
+            } catch (projErr) {
+                console.error('[autoStartProjectFromApprovedRequest] Falha ao criar projeto:', projErr);
+            }
         }
     }
 
@@ -1452,7 +1497,14 @@ async function rollbackUnfinishedFlow(
                 }
             }
         }
-    } catch { }
+    } catch (phaseErr) {
+        console.error('[rollbackUnfinishedFlow] Falha fail-closed na Trava de Fase:', phaseErr);
+        return {
+            blockedReason: 'Não foi possível validar a Trava de Fase no momento. Alteração abortada por segurança.',
+            canceledProjects: 0,
+            canceledInvoices: 0
+        };
+    }
 
     const matchesTx = (tx: any): boolean => {
         if (tx.project_id && matchedProjectIds.has(Number(tx.project_id))) return true;
@@ -1465,7 +1517,7 @@ async function rollbackUnfinishedFlow(
         return false;
     };
 
-    // 2. Trava Contábil: bloqueia retorno se houver fatura já paga vinculada a este fluxo
+    // 2. Trava Contábil: bloqueia retorno se houver fatura já paga vinculada a este fluxo (fail-closed)
     try {
         if (clientId > 0) {
             const paidRes = await db.prepare(
@@ -1482,7 +1534,14 @@ async function rollbackUnfinishedFlow(
                 }
             }
         }
-    } catch { }
+    } catch (acctErr) {
+        console.error('[rollbackUnfinishedFlow] Falha fail-closed na Trava Contábil:', acctErr);
+        return {
+            blockedReason: 'Não foi possível validar a Trava Contábil no momento. Alteração abortada por segurança.',
+            canceledProjects: 0,
+            canceledInvoices: 0
+        };
+    }
 
     // 3. Cancela projetos ainda não concluídos e faturas em aberto (pending/reviewing/overdue)
     let canceledProjects = 0;
@@ -1642,7 +1701,16 @@ async function deleteLinkedCommercialFlow(
                 }
             }
         }
-    } catch { }
+    } catch (linkErr) {
+        console.error('[deleteLinkedCommercialFlow] Falha fail-closed na descoberta de vínculos:', linkErr);
+        return {
+            blockedReason: 'Não foi possível validar todos os vínculos comerciais e financeiros no momento. Exclusão abortada por segurança.',
+            deletedRequests: 0,
+            deletedQuotations: 0,
+            deletedProjects: 0,
+            deletedInvoices: 0
+        };
+    }
 
     // Trava de Fase 1: Orçamento ou Solicitação que já gerou Projeto vinculado não pode ser excluído diretamente
     if ((anchor.quotationId || anchor.requestId) && projectIds.size > 0) {
@@ -2035,27 +2103,30 @@ async function autoRegisterRevenueOnProjectCompletion(
         ).bind(clientId, invoiceRef, description).first()) as { id: number; status: string; amount: number } | null;
 
         if (existingTx?.id) {
-            if (amount > 0 && Number(existingTx.amount || 0) !== amount) {
+            // Trava Contábil: nunca alterar valor ou metadados de uma fatura já quitada (status = 'paid')
+            if (existingTx.status !== 'paid' && amount > 0 && Number(existingTx.amount || 0) !== amount) {
                 await db.prepare(
                     `UPDATE financial_transactions
                      SET amount = ?,
                          updated_at = datetime('now')
-                     WHERE id = ?`
+                     WHERE id = ? AND status != 'paid'`
                 ).bind(amount, existingTx.id).run();
             }
-            return { transactionId: existingTx.id, amount: amount || Number(existingTx.amount || 0), created: false };
+            return { transactionId: existingTx.id, amount: existingTx.status === 'paid' ? Number(existingTx.amount || 0) : (amount || Number(existingTx.amount || 0)), created: false };
         }
     } catch { }
 
     // 4. Insere automaticamente como Receita A RECEBER (type = 'income', status = 'pending') em Receita & Caixa
     // Permanece como A Receber até a confirmação manual do recebimento (botão "✓ Receber")
     const dueDate = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+    const linkedProjectId = options.projectId ? Number(options.projectId) : null;
+    const linkedQuotationId = quotation?.id ? Number(quotation.id) : null;
     let newTxId: number | undefined;
     try {
         const insTx = await db.prepare(
-            `INSERT INTO financial_transactions (client_id, type, category, description, amount, status, due_date, payment_method, invoice_number, created_at, updated_at)
-             VALUES (?, 'income', 'contract', ?, ?, 'pending', ?, ?, ?, datetime('now'), datetime('now'))`
-        ).bind(clientId, description, amount, dueDate, 'PIX', invoiceRef).run();
+            `INSERT INTO financial_transactions (client_id, project_id, quotation_id, type, category, description, amount, status, due_date, payment_method, invoice_number, created_at, updated_at)
+             VALUES (?, ?, ?, 'income', 'contract', ?, ?, 'pending', ?, ?, ?, datetime('now'), datetime('now'))`
+        ).bind(clientId, linkedProjectId, linkedQuotationId, description, amount, dueDate, 'PIX', invoiceRef).run();
         newTxId = Number(insTx?.meta?.last_row_id || 0) || undefined;
     } catch { }
 
@@ -2478,6 +2549,15 @@ adminRoutes.post('/solicitacoes/:id/cancelar', async (c) => {
         `UPDATE service_requests SET status = 'cancelled', updated_at = datetime('now') WHERE id = ?`
     ).bind(id).run();
 
+    // Sincroniza orçamento vinculado para que não permaneça 'approved'/'sent' após cancelamento da solicitação
+    if (linkedQuote?.id) {
+        try {
+            await db.prepare(
+                `UPDATE quotations SET status = 'rejected', updated_at = datetime('now') WHERE id = ?`
+            ).bind(linkedQuote.id).run();
+        } catch { }
+    }
+
     await recordRequestTimeline(db, {
         serviceRequestId: Number(id),
         userId: user.id,
@@ -2620,8 +2700,8 @@ adminRoutes.post('/usuarios', async (c) => {
     if (!allowedRoles.has(role)) {
         return c.redirect('/admin/usuarios?error=Cargo informado é inválido.');
     }
-    if (role === 'superadmin' && currentUser.role !== 'superadmin') {
-        return c.redirect('/admin/usuarios?error=Apenas um Super Admin pode cadastrar outro Super Admin.');
+    if (!canActorManageRole(currentUser.role, role)) {
+        return c.redirect('/admin/usuarios?error=' + encodeURIComponent('Você não possui nível hierárquico para cadastrar usuários com este cargo.'));
     }
 
     if (!name || !email || !password) {
@@ -2737,9 +2817,19 @@ adminRoutes.post('/usuarios/:id/editar', async (c) => {
         }
     }
 
-    // Somente Super Admin pode atribuir ou alterar papel de Super Admin
-    if ((nextRole === 'superadmin' || target.role === 'superadmin') && currentUser.role !== 'superadmin' && nextRole !== target.role) {
-        return c.redirect('/admin/usuarios?error=Apenas Super Administradores podem alterar este papel.');
+    // Somente Super Admin pode gerenciar contas Super Admin (inclui senha, e-mail, status e cargo)
+    if ((target.role === 'superadmin' || nextRole === 'superadmin') && currentUser.role !== 'superadmin') {
+        return c.redirect('/admin/usuarios?error=' + encodeURIComponent('Apenas Super Administradores podem gerenciar contas Super Admin.'));
+    }
+
+    // Impede escalada horizontal/vertical: não-Super Admin não pode editar contas de cargo igual/superior nem promover acima do permitido
+    if (currentUser.role !== 'superadmin') {
+        if (id !== Number(currentUser.id) && !canActorManageRole(currentUser.role, target.role)) {
+            return c.redirect('/admin/usuarios?error=' + encodeURIComponent('Você não possui permissão hierárquica para editar este usuário.'));
+        }
+        if (nextRole !== target.role && !canActorManageRole(currentUser.role, nextRole)) {
+            return c.redirect('/admin/usuarios?error=' + encodeURIComponent('Você não possui permissão hierárquica para atribuir este cargo.'));
+        }
     }
 
     // Impede desativar ou rebaixar a própria conta
@@ -2803,10 +2893,19 @@ adminRoutes.post('/usuarios/:id/editar', async (c) => {
 
 adminRoutes.post('/usuarios/:id/revogar-sessoes', async (c) => {
     const currentUser = c.get('user')!;
+    const db = c.env.DB;
     const id = Number(c.req.param('id'));
 
     if (!id || id === Number(currentUser.id)) {
         return c.redirect('/admin/usuarios?error=Use Sair do Painel para encerrar sua própria sessão.');
+    }
+
+    const target = await db.prepare(`SELECT id, role FROM users WHERE id = ?`).bind(id).first<{ id: number; role: string }>();
+    if (!target) {
+        return c.redirect('/admin/usuarios?error=Usuário não encontrado.');
+    }
+    if (!canActorManageRole(currentUser.role, target.role)) {
+        return c.redirect('/admin/usuarios?error=' + encodeURIComponent('Você não possui nível hierárquico para encerrar sessões deste usuário.'));
     }
 
     await destroyAllUserSessions(c.env, id);
@@ -2831,8 +2930,8 @@ adminRoutes.post('/usuarios/:id/reset-link', async (c) => {
     if (!target || !target.email) {
         return c.json({ ok: false, error: 'Usuário não encontrado.' }, 404);
     }
-    if (target.role === 'superadmin' && currentUser.role !== 'superadmin') {
-        return c.json({ ok: false, error: 'Apenas um Super Admin pode gerar link de redefinição para outro Super Admin.' }, 403);
+    if (!canActorManageRole(currentUser.role, String(target.role || ''))) {
+        return c.json({ ok: false, error: 'Você não possui nível hierárquico para gerar link de redefinição para este usuário.' }, 403);
     }
 
     const targetEmail = String(target.email).trim().toLowerCase();
@@ -2897,8 +2996,8 @@ adminRoutes.post('/usuarios/:id/excluir', async (c) => {
     if (!target) {
         return c.redirect('/admin/usuarios?error=Usuário não encontrado.');
     }
-    if (target.role === 'superadmin' && currentUser.role !== 'superadmin') {
-        return c.redirect('/admin/usuarios?error=Apenas um Super Admin pode excluir outro Super Admin.');
+    if (!canActorManageRole(currentUser.role, target.role)) {
+        return c.redirect('/admin/usuarios?error=' + encodeURIComponent('Você não possui nível hierárquico para excluir este usuário.'));
     }
     if (target.role === 'superadmin') {
         const activeSupers = await db.prepare(`SELECT COUNT(*) as total FROM users WHERE role = 'superadmin' AND is_active = 1`).first<{ total: number }>();
@@ -2910,6 +3009,14 @@ adminRoutes.post('/usuarios/:id/excluir', async (c) => {
     try {
         await destroyAllUserSessions(c.env, id);
         await db.prepare(`DELETE FROM users WHERE id = ?`).bind(id).run();
+        await logActivity(db, {
+            userId: currentUser.id,
+            action: 'admin.user_deleted',
+            modelType: 'User',
+            modelId: id,
+            ...getRequestAuditMeta(c),
+            metadata: { target_role: target.role }
+        });
     } catch {
         return c.redirect('/admin/usuarios?error=Não foi possível excluir este usuário.');
     }
@@ -3465,14 +3572,18 @@ adminRoutes.post('/projetos/:id', async (c) => {
         return c.redirect(`/admin/projetos/${id}?error=${encodeURIComponent('Status de projeto inválido.')}`);
     }
 
+    // Trava de Fase: impede rebaixar ou cancelar projeto já concluído (previne contorno para exclusão posterior)
+    if (prevStatus === 'completed' && status !== 'completed') {
+        return c.redirect(
+            `/admin/projetos/${id}?error=${encodeURIComponent('Trava de Fase: Projetos já concluídos não podem ser reabertos ou cancelados para preservar o histórico de entregas e a auditoria.')}`
+        );
+    }
+
     // Se estiver cancelando o projeto, valida Trava Contábil/Fase ANTES de alterar o projeto
     let linkedReqForCompletion: any = null;
     let linkedQuoteForRollback: any = null;
     const projTitle = String(previousProject?.title || previousProject?.name || 'Projeto GundjaTech').trim();
     if (previousProject && previousProject.client_id && prevStatus !== status && status === 'canceled') {
-        if (prevStatus === 'completed') {
-            return c.redirect(`/admin/projetos/${id}?error=${encodeURIComponent('Trava de Fase: Projetos já concluídos não podem ser cancelados.')}`);
-        }
         try {
             if (previousProject.service_request_id) {
                 linkedReqForCompletion = await db.prepare(
@@ -3648,17 +3759,27 @@ adminRoutes.post('/projetos/:id/etapas', async (c) => {
 
 adminRoutes.post('/projetos/:id/etapas/:stageId/toggle', async (c) => {
     const db = c.env.DB;
-    const id = c.req.param('id');
-    const stageId = c.req.param('stageId');
+    const id = Number(c.req.param('id'));
+    const stageId = Number(c.req.param('stageId'));
 
-    const current = await db.prepare(`SELECT status FROM project_stages WHERE id = ?`).bind(stageId).first<{ status: string }>();
-    const nextStatus = current?.status === 'completed' ? 'pending' : 'completed';
+    const parentProject = await db.prepare(`SELECT status FROM projects WHERE id = ?`).bind(id).first<{ status?: string }>();
+    if (parentProject?.status === 'completed' || parentProject?.status === 'canceled') {
+        return c.redirect(
+            `/admin/projetos/${id}?error=${encodeURIComponent('Trava de Fase: Não é permitido alterar etapas de um projeto já concluído ou cancelado.')}`
+        );
+    }
+
+    const current = await db.prepare(`SELECT status FROM project_stages WHERE id = ? AND project_id = ?`).bind(stageId, id).first<{ status: string }>();
+    if (!current) {
+        return c.redirect(`/admin/projetos/${id}?error=${encodeURIComponent('Etapa não encontrada neste projeto.')}`);
+    }
+    const nextStatus = current.status === 'completed' ? 'pending' : 'completed';
 
     await db.prepare(
         `UPDATE project_stages 
          SET status = ?, completed_at = CASE WHEN ? = 'completed' THEN datetime('now') ELSE NULL END, updated_at = datetime('now')
-         WHERE id = ?`
-    ).bind(nextStatus, nextStatus, stageId).run();
+         WHERE id = ? AND project_id = ?`
+    ).bind(nextStatus, nextStatus, stageId, id).run();
 
     // Recalcula automaticamente o progresso e a fase do projeto com base nas etapas concluídas
     try {
@@ -3723,22 +3844,32 @@ adminRoutes.post('/projetos/:id/anexos', async (c) => {
         }
 
         const originalName = String(file.name || 'documento').trim();
-        const ext = originalName.includes('.') ? originalName.split('.').pop()!.toLowerCase() : '';
-        const allowedExts = ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'svg', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'zip', 'txt', 'csv'];
-        if (ext && !allowedExts.includes(ext)) {
-            return c.redirect(`/admin/projetos/${projectId}?error=Formato de arquivo não permitido (.${ext}).`);
+        const ext = originalName.includes('.') ? originalName.split('.').pop()!.toLowerCase().trim() : '';
+        const allowedExts = ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'zip', 'txt', 'csv'];
+        if (!ext || !allowedExts.includes(ext)) {
+            return c.redirect(`/admin/projetos/${projectId}?error=${encodeURIComponent('Formato de arquivo não permitido ou sem extensão válida.')}`);
+        }
+
+        const buf = await file.arrayBuffer();
+        const magicCheck = validateUploadMagicBytes(buf, ext);
+        if (!magicCheck.valid) {
+            return c.redirect(`/admin/projetos/${projectId}?error=${encodeURIComponent(magicCheck.reason || 'Assinatura de arquivo inválida.')}`);
         }
 
         const safeBase = originalName.replace(/[^a-zA-Z0-9._-]+/g, '_').slice(0, 100);
-        const storageKey = `private/projects/${projectId}/${Date.now()}_${safeBase}`;
-        const mimeType = file.type || 'application/octet-stream';
+        const randBytes = new Uint8Array(8);
+        crypto.getRandomValues(randBytes);
+        const randHex = Array.from(randBytes).map((b) => b.toString(16).padStart(2, '0')).join('');
+        const storageKey = `private/projects/${projectId}/${Date.now()}_${randHex}_${safeBase}`;
+        const mimeType = magicCheck.detectedContentType || 'application/octet-stream';
 
-        if (c.env?.UPLOADS_BUCKET) {
-            const buf = await file.arrayBuffer();
-            await c.env.UPLOADS_BUCKET.put(storageKey, buf, {
-                httpMetadata: { contentType: mimeType }
-            });
+        if (!c.env?.UPLOADS_BUCKET) {
+            return c.redirect(`/admin/projetos/${projectId}?error=${encodeURIComponent('Armazenamento indisponível no momento.')}`);
         }
+
+        await c.env.UPLOADS_BUCKET.put(storageKey, buf, {
+            httpMetadata: { contentType: mimeType, cacheControl: 'private, no-store' }
+        });
 
         await db.prepare(
             `INSERT INTO project_attachments (project_id, user_id, file_name, file_path, file_size, mime_type, is_client_visible, created_at, updated_at)
@@ -3747,7 +3878,8 @@ adminRoutes.post('/projetos/:id/anexos', async (c) => {
 
         return c.redirect(`/admin/projetos/${projectId}?success=Anexo enviado com sucesso!`);
     } catch (err: any) {
-        return c.redirect(`/admin/projetos/${projectId}?error=${encodeURIComponent(err?.message || 'Erro ao enviar anexo')}`);
+        console.error('[admin/projetos/anexos] Erro ao enviar anexo:', err);
+        return c.redirect(`/admin/projetos/${projectId}?error=${encodeURIComponent('Erro ao enviar anexo. Tente novamente.')}`);
     }
 });
 
@@ -3766,7 +3898,7 @@ adminRoutes.get('/projetos/:id/anexos/:attId', async (c) => {
 
     const rawPath = String(att.file_path || '').trim();
     const storageKey = rawPath.replace(/^\/?uploads\//, '').replace(/^\/+/, '');
-    if (!c.env?.UPLOADS_BUCKET || !storageKey) {
+    if (!c.env?.UPLOADS_BUCKET || !storageKey || storageKey.includes('..') || storageKey.includes('\\')) {
         return c.text('Armazenamento indisponível.', 404);
     }
 
@@ -3779,8 +3911,11 @@ adminRoutes.get('/projetos/:id/anexos/:attId', async (c) => {
     return new Response(obj.body, {
         status: 200,
         headers: {
-            'Content-Type': att.mime_type || obj.httpMetadata?.contentType || 'application/octet-stream',
-            'Content-Disposition': `attachment; filename="${safeFileName}"`
+            'Content-Type': obj.httpMetadata?.contentType || 'application/octet-stream',
+            'Content-Disposition': `attachment; filename="${safeFileName}"`,
+            'X-Content-Type-Options': 'nosniff',
+            'Content-Security-Policy': 'sandbox',
+            'Cache-Control': 'private, no-store'
         }
     });
 });
@@ -3884,6 +4019,24 @@ adminRoutes.post('/orcamentos', async (c) => {
 
     if (!clientId || !title) {
         return c.redirect('/admin/orcamentos?error=Selecione um cliente e informe o título da proposta.');
+    }
+
+    if ((status === 'sent' || status === 'approved') && finalAmount <= 0) {
+        return c.redirect(
+            `/admin/orcamentos?error=${encodeURIComponent('Trava Comercial: Informe um valor líquido maior que R$ 0,00 antes de criar um orçamento já enviado ou aprovado.')}`
+        );
+    }
+
+    if (status === 'sent' || status === 'approved') {
+        try {
+            const clRow = (await db.prepare(`SELECT email FROM clients WHERE id = ?`).bind(clientId).first()) as { email?: string } | null;
+            const effectiveEmail = String(clRow?.email || '').trim().toLowerCase();
+            if (clRow && (!effectiveEmail || !effectiveEmail.includes('@') || effectiveEmail.endsWith('.local'))) {
+                return c.redirect(
+                    `/admin/orcamentos?error=${encodeURIComponent('Trava de Portal: Este cliente não possui e-mail real cadastrado. Atualize o e-mail do cliente antes de enviar ou aprovar o orçamento.')}`
+                );
+            }
+        } catch { }
     }
 
     const now = new Date();
@@ -4055,6 +4208,52 @@ adminRoutes.post('/orcamentos/:id', async (c) => {
     }
 
     const prevQuote = await db.prepare(`SELECT * FROM quotations WHERE id = ?`).bind(id).first<any>();
+    const prevStatus = String(prevQuote?.status || '').trim();
+
+    // Trava Contábil & de Fase ANTES de qualquer UPDATE em quotations ou revogação de portal
+    if (prevQuote && prevStatus === 'approved') {
+        const isLeavingApproved = status !== 'approved';
+        const isChangingMoney =
+            Math.abs(Number(prevQuote.final_amount ?? 0) - finalAmount) > 0.005 ||
+            Math.abs(Number(prevQuote.total_amount ?? 0) - totalAmount) > 0.005 ||
+            Math.abs(Number(prevQuote.discount_amount ?? 0) - discountAmount) > 0.005;
+
+        if (isLeavingApproved) {
+            const rb = await rollbackUnfinishedFlow(db, {
+                clientId: prevQuote.client_id,
+                requestId: prevQuote.service_request_id,
+                quotationId: Number(id),
+                title: String(prevQuote.title || title).trim(),
+                refs: [prevQuote.reference_code]
+            });
+            if (rb.blockedReason) {
+                return c.redirect(buildErrorRedirectUrl(rb.blockedRedirectTo || `/admin/orcamentos/${id}`, rb.blockedReason));
+            }
+        } else if (isChangingMoney && prevQuote.client_id) {
+            try {
+                const paidRows = await db.prepare(
+                    `SELECT id, quotation_id, project_id, invoice_number, description FROM financial_transactions WHERE client_id = ? AND status = 'paid'`
+                ).bind(prevQuote.client_id).all();
+                const refLow = String(prevQuote.reference_code || '').trim().toLowerCase();
+                const titleLow = String(prevQuote.title || '').trim().toLowerCase();
+                const hasPaid = ((paidRows?.results || []) as any[]).some((tx) => {
+                    if (Number(tx.quotation_id) === Number(id)) return true;
+                    if (tx.quotation_id || tx.project_id) return false;
+                    const inv = String(tx.invoice_number || '').trim().toLowerCase();
+                    const desc = String(tx.description || '').toLowerCase();
+                    return Boolean((refLow && (inv === refLow || desc.includes(refLow))) || (titleLow && desc.includes(titleLow)));
+                });
+                if (hasPaid) {
+                    return c.redirect(
+                        `/admin/orcamentos/${id}?error=${encodeURIComponent('Trava Contábil: Este orçamento já possui fatura paga. Não é possível alterar os valores financeiros da proposta.')}`
+                    );
+                }
+            } catch (acctErr) {
+                console.error('[POST /orcamentos/:id] Falha fail-closed na Trava Contábil:', acctErr);
+                return c.redirect(`/admin/orcamentos/${id}?error=${encodeURIComponent('Não foi possível validar a Trava Contábil no momento. Alteração abortada por segurança.')}`);
+            }
+        }
+    }
 
     // Se o administrador informou/atualizou o e-mail real do cliente no orçamento, sincroniza no cadastro do cliente e solicitação
     if (clientEmailInput && clientEmailInput.includes('@') && !clientEmailInput.endsWith('.local')) {
@@ -4266,6 +4465,20 @@ adminRoutes.post('/orcamentos/:id/status', async (c) => {
         }
     }
 
+    // Trava Contábil & de Fase ANTES de qualquer UPDATE em quotations ou revogação de portal
+    if (quotation && quotation.status === 'approved' && status !== 'approved') {
+        const rb = await rollbackUnfinishedFlow(db, {
+            clientId: quotation.client_id,
+            requestId: quotation.service_request_id,
+            quotationId: Number(id),
+            title: String(quotation.title || '').trim(),
+            refs: [quotation.reference_code]
+        });
+        if (rb.blockedReason) {
+            return c.redirect(buildErrorRedirectUrl(rb.blockedRedirectTo || backUrl, rb.blockedReason));
+        }
+    }
+
     await db.prepare(
         `UPDATE quotations SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`
     ).bind(status, id).run();
@@ -4451,8 +4664,8 @@ adminRoutes.post('/permissoes/cargo', async (c) => {
     if (!validRoleKeys.includes(role)) {
         return c.redirect('/admin/permissoes?error=' + encodeURIComponent('Cargo inválido.'));
     }
-    if (role === 'admin' && user.role !== 'superadmin') {
-        return c.redirect(`/admin/permissoes?tab=roles&role=${role}&error=` + encodeURIComponent('Apenas Super Admin pode alterar permissões do cargo Administrador.'));
+    if (!canActorManageRole(user.role, role)) {
+        return c.redirect(`/admin/permissoes?tab=roles&role=${role}&error=` + encodeURIComponent('Você não possui nível hierárquico para alterar permissões deste cargo.'));
     }
 
     const rawPerms = body.permissions;
@@ -4461,6 +4674,13 @@ adminRoutes.post('/permissoes/cargo', async (c) => {
         : rawPerms
         ? [String(rawPerms)]
         : [];
+
+    if (user.role !== 'superadmin') {
+        const forbidden = permsList.find((p) => !hasPermission(user.role, p, user.effectivePermissions));
+        if (forbidden) {
+            return c.redirect(`/admin/permissoes?tab=roles&role=${role}&error=` + encodeURIComponent('Você não pode conceder permissões que sua própria conta não possui.'));
+        }
+    }
 
     await saveRolePermissions(db, role, permsList);
     await logActivity(db, {
@@ -4483,8 +4703,8 @@ adminRoutes.post('/permissoes/cargo/reset', async (c) => {
     if (!validRoleKeys.includes(role)) {
         return c.redirect('/admin/permissoes?error=' + encodeURIComponent('Cargo inválido.'));
     }
-    if (role === 'admin' && user.role !== 'superadmin') {
-        return c.redirect(`/admin/permissoes?tab=roles&role=${role}&error=` + encodeURIComponent('Apenas Super Admin pode restaurar o cargo Administrador.'));
+    if (!canActorManageRole(user.role, role)) {
+        return c.redirect(`/admin/permissoes?tab=roles&role=${role}&error=` + encodeURIComponent('Você não possui nível hierárquico para restaurar permissões deste cargo.'));
     }
 
     await saveRolePermissions(db, role, null);
@@ -4507,13 +4727,16 @@ adminRoutes.post('/permissoes/usuario', async (c) => {
     if (!targetId) {
         return c.redirect('/admin/permissoes?tab=users&error=' + encodeURIComponent('Usuário inválido.'));
     }
+    if (targetId === Number(user.id)) {
+        return c.redirect('/admin/permissoes?tab=users&error=' + encodeURIComponent('Não é permitido editar as próprias permissões.'));
+    }
 
     const target = await db.prepare('SELECT id, name, role FROM users WHERE id = ?').bind(targetId).first<{ id: number; name: string; role: UserRole }>();
     if (!target || target.role === 'client' || target.role === 'superadmin') {
         return c.redirect('/admin/permissoes?tab=users&error=' + encodeURIComponent('Este usuário não pode ter permissões personalizadas.'));
     }
-    if (target.role === 'admin' && user.role !== 'superadmin') {
-        return c.redirect(`/admin/permissoes?tab=users&user_id=${targetId}&error=` + encodeURIComponent('Apenas Super Admin pode personalizar acessos de outro Administrador.'));
+    if (!canActorManageRole(user.role, target.role)) {
+        return c.redirect(`/admin/permissoes?tab=users&user_id=${targetId}&error=` + encodeURIComponent('Você não possui nível hierárquico para personalizar acessos deste usuário.'));
     }
 
     const rawPerms = body.permissions;
@@ -4522,6 +4745,13 @@ adminRoutes.post('/permissoes/usuario', async (c) => {
         : rawPerms
         ? [String(rawPerms)]
         : [];
+
+    if (user.role !== 'superadmin') {
+        const forbidden = permsList.find((p) => !hasPermission(user.role, p, user.effectivePermissions));
+        if (forbidden) {
+            return c.redirect(`/admin/permissoes?tab=users&user_id=${targetId}&error=` + encodeURIComponent('Você não pode conceder permissões que sua própria conta não possui.'));
+        }
+    }
 
     await saveUserPermissionOverride(db, targetId, permsList);
     await logActivity(db, {
@@ -4544,10 +4774,13 @@ adminRoutes.post('/permissoes/usuario/reset', async (c) => {
     if (!targetId) {
         return c.redirect('/admin/permissoes?tab=users&error=' + encodeURIComponent('Usuário inválido.'));
     }
+    if (targetId === Number(user.id)) {
+        return c.redirect('/admin/permissoes?tab=users&error=' + encodeURIComponent('Não é permitido alterar as próprias permissões.'));
+    }
 
     const target = await db.prepare('SELECT id, name, role FROM users WHERE id = ?').bind(targetId).first<{ id: number; name: string; role: UserRole }>();
-    if (target && target.role === 'admin' && user.role !== 'superadmin') {
-        return c.redirect(`/admin/permissoes?tab=users&user_id=${targetId}&error=` + encodeURIComponent('Apenas Super Admin pode alterar acessos de outro Administrador.'));
+    if (target && !canActorManageRole(user.role, target.role)) {
+        return c.redirect(`/admin/permissoes?tab=users&user_id=${targetId}&error=` + encodeURIComponent('Você não possui nível hierárquico para alterar acessos deste usuário.'));
     }
 
     await saveUserPermissionOverride(db, targetId, null);
@@ -4774,10 +5007,11 @@ adminRoutes.get('/atendimento/resumo', async (c) => {
     const db = c.env.DB;
     const currentUser = c.get('user');
     const role = (currentUser?.role || 'client') as UserRole;
-    const canReq = hasPermission(role, 'requests.view');
-    const canChat = hasPermission(role, 'chat.view');
-    const canQuotes = hasPermission(role, 'quotations.view');
-    const canFinance = hasPermission(role, 'finance.view');
+    const effPerms = currentUser?.effectivePermissions;
+    const canReq = hasPermission(role, 'requests.view', effPerms);
+    const canChat = hasPermission(role, 'chat.view', effPerms);
+    const canQuotes = hasPermission(role, 'quotations.view', effPerms);
+    const canFinance = hasPermission(role, 'finance.view', effPerms);
 
     const formatTimeBrt = (raw?: string | null): string => {
         if (!raw) return '';
@@ -4841,7 +5075,7 @@ adminRoutes.get('/atendimento/resumo', async (c) => {
                 ? db.prepare(`SELECT id, reference_code, title, status, updated_at FROM quotations WHERE status IN ('approved', 'rejected') ORDER BY updated_at DESC LIMIT 2`).all()
                 : Promise.resolve({ results: [] }),
             canFinance
-                ? db.prepare(`SELECT id, description, amount, due_date, updated_at FROM financial_transactions WHERE status = 'pending' AND due_date IS NOT NULL AND date(due_date) < date('now') ORDER BY due_date ASC LIMIT 2`).all()
+                ? db.prepare(`SELECT id, description, amount, due_date, updated_at FROM financial_transactions WHERE status = 'pending' AND due_date IS NOT NULL AND due_date < date('now') ORDER BY due_date ASC LIMIT 2`).all()
                 : Promise.resolve({ results: [] }),
         ]);
 

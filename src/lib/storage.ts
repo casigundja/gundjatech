@@ -35,7 +35,7 @@ export function validateUploadMagicBytes(buf: ArrayBuffer, rawExt: string): Magi
         return { valid: false, reason: 'Arquivo vazio.' };
     }
 
-    const headLen = Math.min(bytes.length, 512);
+    const headLen = Math.min(bytes.length, 4096);
     let headAscii = '';
     for (let i = 0; i < headLen; i++) {
         headAscii += String.fromCharCode(bytes[i]);
@@ -61,6 +61,9 @@ export function validateUploadMagicBytes(buf: ArrayBuffer, rawExt: string): Magi
     }
 
     const ext = rawExt.toLowerCase().replace(/^\./, '').trim();
+    if (!ext) {
+        return { valid: false, reason: 'Extensão de arquivo obrigatória.' };
+    }
 
     if (ext === 'pdf') {
         const ok = bytes.length >= 5 && bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46 && bytes[4] === 0x2d;
@@ -114,8 +117,14 @@ export function validateUploadMagicBytes(buf: ArrayBuffer, rawExt: string): Magi
         const ok = bytes.length >= 4 &&
             bytes[0] === 0x50 && bytes[1] === 0x4b &&
             ((bytes[2] === 0x03 && bytes[3] === 0x04) || (bytes[2] === 0x05 && bytes[3] === 0x06) || (bytes[2] === 0x07 && bytes[3] === 0x08));
+        const officeTypes: Record<string, string> = {
+            zip: 'application/zip',
+            docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+        };
         return ok
-            ? { valid: true }
+            ? { valid: true, detectedContentType: officeTypes[ext] || 'application/octet-stream' }
             : { valid: false, reason: `O conteúdo do arquivo não corresponde ao formato ${ext.toUpperCase()} válido.` };
     }
 
@@ -123,8 +132,13 @@ export function validateUploadMagicBytes(buf: ArrayBuffer, rawExt: string): Magi
         const ok = bytes.length >= 8 &&
             bytes[0] === 0xd0 && bytes[1] === 0xcf && bytes[2] === 0x11 && bytes[3] === 0xe0 &&
             bytes[4] === 0xa1 && bytes[5] === 0xb1 && bytes[6] === 0x1a && bytes[7] === 0xe1;
+        const legacyOfficeTypes: Record<string, string> = {
+            doc: 'application/msword',
+            xls: 'application/vnd.ms-excel',
+            ppt: 'application/vnd.ms-powerpoint'
+        };
         return ok
-            ? { valid: true }
+            ? { valid: true, detectedContentType: legacyOfficeTypes[ext] || 'application/octet-stream' }
             : { valid: false, reason: `O conteúdo do arquivo não corresponde ao formato ${ext.toUpperCase()} válido.` };
     }
 
@@ -137,11 +151,11 @@ export function validateUploadMagicBytes(buf: ArrayBuffer, rawExt: string): Magi
         return { valid: true, detectedContentType: ext === 'json' ? 'application/json' : 'text/plain; charset=utf-8' };
     }
 
-    return { valid: true };
+    return { valid: false, reason: `Extensão de arquivo não permitida (.${ext}).` };
 }
 
 /**
- * Sanitiza e gera uma chave única de arquivo no R2
+ * Sanitiza e gera uma chave única de arquivo no R2 usando entropia criptográfica
  */
 export function generateStorageKey(folder: string, originalName: string): string {
     const cleanFolder = folder.replace(/(^\/+|\/+$)/g, '');
@@ -150,7 +164,9 @@ export function generateStorageKey(folder: string, originalName: string): string
         .replace(/[^a-z0-9.-]/g, '_')
         .replace(/_+/g, '_');
     const timestamp = Date.now();
-    const randomHex = Math.random().toString(16).substring(2, 8);
+    const randomBytes = new Uint8Array(16);
+    crypto.getRandomValues(randomBytes);
+    const randomHex = Array.from(randomBytes).map((b) => b.toString(16).padStart(2, '0')).join('');
 
     return `${cleanFolder}/${timestamp}_${randomHex}_${cleanName}`;
 }

@@ -218,8 +218,11 @@ adminServicesRoutes.post('/servicos/:id/excluir', async (c) => {
                 `SELECT COUNT(*) AS cnt FROM service_requests WHERE service_id = ?`
             ).bind(id).first<{ cnt: number }>();
             linkedRequests = Number(refRow?.cnt || 0);
-        } catch {
-            linkedRequests = 0;
+        } catch (refErr) {
+            console.error('[Admin Services] Falha fail-closed ao verificar solicitações vinculadas:', refErr);
+            return c.redirect(
+                `/admin/servicos?error=${encodeURIComponent('Não foi possível validar o histórico deste serviço no momento. Exclusão abortada por segurança.')}`
+            );
         }
 
         if (linkedRequests > 0) {

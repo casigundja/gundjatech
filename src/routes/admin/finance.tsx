@@ -336,8 +336,20 @@ export function createAdminFinanceRoutes(deps: {
                     `/admin/financeiro?error=${encodeURIComponent('Trava Contábil: Faturas já pagas não podem ser excluídas para preservar o Recibo Oficial de Quitação e a auditoria financeira.')}`
                 );
             }
-            try { await db.prepare(`DELETE FROM payments WHERE financial_transaction_id = ?`).bind(id).run(); } catch { }
-            await db.prepare(`DELETE FROM financial_transactions WHERE id = ? AND status != 'paid'`).bind(id).run();
+            const delPaymentsStmt = db.prepare(
+                `DELETE FROM payments
+                 WHERE financial_transaction_id = ?
+                   AND EXISTS (SELECT 1 FROM financial_transactions WHERE id = ? AND status != 'paid')`
+            ).bind(id, id);
+            const delTxStmt = db.prepare(
+                `DELETE FROM financial_transactions WHERE id = ? AND status != 'paid'`
+            ).bind(id);
+            if (typeof db.batch === 'function') {
+                await db.batch([delPaymentsStmt, delTxStmt]);
+            } else {
+                try { await delPaymentsStmt.run(); } catch { }
+                await delTxStmt.run();
+            }
             await logActivity(db, {
                 userId: c.get('user')?.id ?? null,
                 action: 'admin.invoice_deleted',

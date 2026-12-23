@@ -1,14 +1,20 @@
 import { Hono } from 'hono';
 import { Env, AppVariables, UserRole } from '../types/env';
 import { requireAuth } from '../middleware/auth';
+import { rateLimit } from '../middleware/security';
 import { hasPermission } from '../lib/rbac';
 import { getFile, putFile, generateStorageKey, streamR2Response, validateUploadMagicBytes } from '../lib/storage';
 
 export const uploadRoutes = new Hono<{ Bindings: Env; Variables: AppVariables }>();
 
-const BLOCKED_UPLOAD_EXTS = new Set(['html', 'htm', 'svg', 'xhtml', 'js', 'mjs', 'cjs', 'php', 'phtml', 'exe', 'bat', 'sh']);
+const ALLOWED_UPLOAD_EXTS = new Set([
+    'pdf', 'png', 'jpg', 'jpeg', 'webp', 'gif', 'avif',
+    'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx',
+    'zip', 'txt', 'csv', 'md', 'json'
+]);
 const BLOCKED_UPLOAD_MIME_PATTERNS = ['text/html', 'image/svg+xml', 'application/xhtml+xml', 'javascript', 'ecmascript'];
 const ALLOWED_UPLOAD_FOLDERS = new Set(['general', 'chat', 'projects', 'requests', 'avatars', 'contratos', 'documentos']);
+const PUBLIC_UPLOAD_FOLDERS = new Set(['avatars']);
 
 /**
  * Rota pública/protegida de streaming de arquivos do bucket R2
@@ -16,7 +22,7 @@ const ALLOWED_UPLOAD_FOLDERS = new Set(['general', 'chat', 'projects', 'requests
  */
 uploadRoutes.get('/uploads/:key{.*}', async (c) => {
     const key = c.req.param('key');
-    if (!key || key.includes('..')) {
+    if (!key || key.includes('..') || key.includes('\\') || key.startsWith('/')) {
         return c.text('Key do arquivo inválida', 400);
     }
 
@@ -30,14 +36,29 @@ uploadRoutes.get('/uploads/:key{.*}', async (c) => {
             return c.json({ error: 'Forbidden', message: 'Use a rota autenticada do Portal do Cliente para baixar arquivos privados.' }, 403);
         }
         const role = user.role as UserRole;
-        if (key.startsWith('private/receipts/') && !hasPermission(role, 'finance.view')) {
-            return c.json({ error: 'Forbidden', message: 'Permissão finance.view obrigatória.' }, 403);
-        }
-        if (key.startsWith('private/projects/') && !hasPermission(role, 'projects.view')) {
-            return c.json({ error: 'Forbidden', message: 'Permissão projects.view obrigatória.' }, 403);
-        }
-        if (key.startsWith('private/attachments/') && !hasPermission(role, 'requests.view')) {
-            return c.json({ error: 'Forbidden', message: 'Permissão requests.view obrigatória.' }, 403);
+        const effectivePerms = user.effectivePermissions;
+        if (key.startsWith('private/receipts/')) {
+            if (!hasPermission(role, 'finance.view', effectivePerms)) {
+                return c.json({ error: 'Forbidden', message: 'Permissão finance.view obrigatória.' }, 403);
+            }
+        } else if (key.startsWith('private/projects/')) {
+            if (!hasPermission(role, 'projects.view', effectivePerms)) {
+                return c.json({ error: 'Forbidden', message: 'Permissão projects.view obrigatória.' }, 403);
+            }
+        } else if (key.startsWith('private/attachments/') || key.startsWith('private/requests/')) {
+            if (!hasPermission(role, 'requests.view', effectivePerms)) {
+                return c.json({ error: 'Forbidden', message: 'Permissão requests.view obrigatória.' }, 403);
+            }
+        } else if (key.startsWith('private/chat/')) {
+            if (!hasPermission(role, 'chat.view', effectivePerms)) {
+                return c.json({ error: 'Forbidden', message: 'Permissão chat.view obrigatória.' }, 403);
+            }
+        } else if (key.startsWith('private/contratos/') || key.startsWith('private/documentos/')) {
+            if (!hasPermission(role, 'clients.view', effectivePerms) && !hasPermission(role, 'finance.view', effectivePerms)) {
+                return c.json({ error: 'Forbidden', message: 'Permissão clients.view ou finance.view obrigatória.' }, 403);
+            }
+        } else if (role !== 'superadmin' && role !== 'admin') {
+            return c.json({ error: 'Forbidden', message: 'Acesso restrito a administradores para este diretório privado.' }, 403);
         }
     }
 
@@ -54,9 +75,9 @@ uploadRoutes.get('/uploads/:key{.*}', async (c) => {
 });
 
 /**
- * Endpoint de upload de arquivos autenticado
+ * Endpoint de upload de arquivos autenticado (pastas sensíveis sempre sob prefixo private/)
  */
-uploadRoutes.post('/api/uploads', requireAuth, async (c) => {
+uploadRoutes.post('/api/uploads', requireAuth, rateLimit({ keyPrefix: 'api_uploads', maxRequests: 30, windowSeconds: 600 }), async (c) => {
     if (!c.env.UPLOADS_BUCKET) {
         return c.json({ error: 'Bucket R2 não configurado' }, 500);
     }
@@ -76,17 +97,19 @@ uploadRoutes.post('/api/uploads', requireAuth, async (c) => {
             return c.json({ error: 'Arquivo excede o limite máximo permitido de 25MB' }, 413);
         }
 
-        // Bloqueia extensões e MIME types ativos (proteção contra Stored XSS)
+        // Allowlist estrita de extensões + bloqueio de MIME types ativos (proteção contra Stored XSS)
         const ext = file.name.includes('.') ? file.name.split('.').pop()!.toLowerCase().trim() : '';
         const mimeLower = String(file.type || '').toLowerCase();
         if (
-            (ext && BLOCKED_UPLOAD_EXTS.has(ext)) ||
+            !ext ||
+            !ALLOWED_UPLOAD_EXTS.has(ext) ||
             BLOCKED_UPLOAD_MIME_PATTERNS.some((p) => mimeLower.includes(p))
         ) {
             return c.json({ error: 'Tipo de arquivo não permitido por política de segurança.' }, 422);
         }
 
-        const key = generateStorageKey(folder, file.name);
+        const storageFolder = PUBLIC_UPLOAD_FOLDERS.has(folder) ? folder : `private/${folder}`;
+        const key = generateStorageKey(storageFolder, file.name);
         const arrayBuffer = await file.arrayBuffer();
 
         const magicCheck = validateUploadMagicBytes(arrayBuffer, ext);
@@ -95,7 +118,7 @@ uploadRoutes.post('/api/uploads', requireAuth, async (c) => {
         }
 
         const result = await putFile(c.env.UPLOADS_BUCKET, key, arrayBuffer, {
-            contentType: magicCheck.detectedContentType || file.type || 'application/octet-stream',
+            contentType: magicCheck.detectedContentType || 'application/octet-stream',
             metadata: {
                 originalName: file.name,
                 uploadedBy: String(c.get('user')?.id || 'anonymous')

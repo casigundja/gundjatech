@@ -439,7 +439,10 @@ export const AdminDomainsView: FC<AdminDomainsProps> = ({
                     if (nameEl) nameEl.value = btn.getAttribute('data-domain-name') || '';
                     if (regEl) regEl.value = btn.getAttribute('data-registrar') || '';
                     if (dnsEl) dnsEl.value = btn.getAttribute('data-dns-provider') || 'Cloudflare Edge';
-                    if (expEl) expEl.value = btn.getAttribute('data-expires-at') || '';
+                    if (expEl) {
+                        expEl.value = btn.getAttribute('data-expires-at') || '';
+                        expEl.dispatchEvent(new Event('change', { bubbles: true }));
+                    }
                     if (statusEl) statusEl.value = btn.getAttribute('data-status') || 'active';
                     if (autoEl) autoEl.checked = btn.getAttribute('data-auto-renew') === '1';
                     modal.style.display = 'flex';

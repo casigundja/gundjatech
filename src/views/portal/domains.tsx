@@ -42,15 +42,28 @@ export const PortalDomainsView: FC<PortalDomainsProps> = ({
                 </div>
             ) : (
                 <div class="gt-cards-grid">
-                    {domains.map((d: any) => (
+                    {domains.map((d: any) => {
+                        const st = String(d.status || 'active').toLowerCase();
+                        const stMeta: Record<string, { label: string; badge: string; sslText: string; sslClass: string }> = {
+                            active: { label: 'Ativo', badge: 'gt-badge-success', sslText: 'SSL Ativo', sslClass: 'text-emerald-400' },
+                            expiring: { label: 'Vencendo', badge: 'gt-badge-warning', sslText: 'Renovação Próxima', sslClass: 'text-amber-400' },
+                            pending: { label: 'Pendente', badge: 'gt-badge-warning', sslText: 'Configurando DNS', sslClass: 'text-amber-400' },
+                            pending_dns: { label: 'DNS Pendente', badge: 'gt-badge-warning', sslText: 'Aguardando DNS', sslClass: 'text-amber-400' },
+                            expired: { label: 'Expirado', badge: 'gt-badge-danger', sslText: 'SSL Inativo', sslClass: 'text-red-400' },
+                            suspended: { label: 'Suspenso', badge: 'gt-badge-danger', sslText: 'Inativo', sslClass: 'text-red-400' }
+                        };
+                        const meta = stMeta[st] || { label: d.status || 'Em análise', badge: 'gt-badge-info', sslText: 'Em verificação', sslClass: 'text-[#8C95AA]' };
+                        const expMatch = String(d.expires_at || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+                        const formattedExp = expMatch ? `${expMatch[3]}/${expMatch[2]}/${expMatch[1]}` : (d.expires_at || 'Em monitoramento');
+                        return (
                         <div class="gtb-card !p-5 flex flex-col justify-between">
                             <div class="gtb-card-accent-top gtb-card-accent-emerald"></div>
                             <div>
                                 <div class="flex items-center justify-between gap-2 mb-3">
-                                    <span class="gt-badge gt-badge-success">{d.status === 'active' ? 'Ativo' : d.status}</span>
-                                    <span class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-400">
+                                    <span class={`gt-badge ${meta.badge}`}>{meta.label}</span>
+                                    <span class={`inline-flex items-center gap-1 text-[11px] font-bold ${meta.sslClass}`}>
                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
-                                        <span>SSL Ativo</span>
+                                        <span>{meta.sslText}</span>
                                     </span>
                                 </div>
 
@@ -60,7 +73,7 @@ export const PortalDomainsView: FC<PortalDomainsProps> = ({
                                 <div class="p-3.5 rounded-xl bg-[#032033]/40 border border-white/10 text-xs space-y-1.5 mb-4">
                                     <div class="flex items-center justify-between">
                                         <span class="text-[#8C95AA]">Expiração:</span>
-                                        <strong class="text-white">{d.expires_at || 'Em monitoramento'}</strong>
+                                        <strong class="text-white">{formattedExp}</strong>
                                     </div>
                                     <div class="flex items-center justify-between">
                                         <span class="text-[#8C95AA]">Renovação automática:</span>
@@ -76,7 +89,8 @@ export const PortalDomainsView: FC<PortalDomainsProps> = ({
                                 </button>
                             </form>
                         </div>
-                    ))}
+                        );
+                    })}
                 </div>
             )}
         </PortalLayout>

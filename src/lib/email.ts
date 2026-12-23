@@ -32,10 +32,22 @@ export function escapeEmailHtml(value?: string | number | null): string {
  * Cria o invólucro HTML padrão de e-mail institucional GundjaTech
  * Respeita rigorosamente a Paleta 3 (Amarelo Ouro #F2C230, Azul Petróleo #063B5C, Branco Puro #FFFFFF)
  */
+function sanitizeActionUrl(url?: string | null): string {
+    const raw = String(url || '').trim();
+    if (!raw) return 'https://gundjatech.com';
+    try {
+        const parsed = new URL(raw);
+        if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+            return parsed.toString();
+        }
+    } catch {}
+    return 'https://gundjatech.com';
+}
+
 export function renderEmailTemplate(title: string, bodyContent: string, actionButton?: { text: string; url: string }): string {
     const safeTitle = escapeEmailHtml(title);
     const safeBtnText = actionButton ? escapeEmailHtml(actionButton.text) : '';
-    const safeBtnUrl = actionButton ? escapeEmailHtml(actionButton.url) : '';
+    const safeBtnUrl = actionButton ? escapeEmailHtml(sanitizeActionUrl(actionButton.url)) : '';
     return `<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -106,8 +118,17 @@ export async function sendEmail(env: Env, options: EmailOptions): Promise<EmailR
     const fromAddress = options.from || env.EMAIL_FROM || 'GundjaTech <contato@gundjatech.com>';
     const toList = Array.isArray(options.to) ? options.to : [options.to];
 
-    // Se não houver chave do Resend configurada, realiza fallback mock sem quebrar
+    // Se não houver chave do Resend configurada: em produção falha explícita; em dev/test realiza fallback mock
     if (!env.RESEND_API_KEY) {
+        const envName = String(env.APP_ENV || env.ENVIRONMENT || '').toLowerCase();
+        if (envName === 'production') {
+            console.error('[Email] RESEND_API_KEY não configurada em produção — envio abortado para:', toList);
+            return {
+                id: '',
+                success: false,
+                error: 'RESEND_API_KEY não configurada em produção.'
+            };
+        }
         return {
             id: `mock_email_${Date.now()}`,
             success: true,
@@ -137,7 +158,8 @@ export async function sendEmail(env: Env, options: EmailOptions): Promise<EmailR
                 html: options.html,
                 text: plainFallback,
                 reply_to: options.replyTo
-            })
+            }),
+            signal: AbortSignal.timeout(8000)
         });
 
         if (!response.ok) {

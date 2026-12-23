@@ -18,6 +18,22 @@ function formatBRL(value: number): string {
     return Number(value || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
+function formatCompactAxis(value: number): string {
+    if (value >= 1000) {
+        const k = value / 1000;
+        return `R$ ${Number.isInteger(k) ? k : k.toFixed(1).replace('.', ',')}k`;
+    }
+    return `R$ ${Math.round(value)}`;
+}
+
+function formatDateRangeLabel(periodDays: number): string {
+    const end = new Date();
+    const start = new Date(end.getTime() - periodDays * 86400000);
+    const fmt = (d: Date) =>
+        d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'America/Sao_Paulo' }).replace(/\./g, '');
+    return `${fmt(start)} - ${fmt(end)}`;
+}
+
 export const AdminDashboardView: FC<AdminDashboardProps> = ({
     currentUser,
     stats,
@@ -25,7 +41,24 @@ export const AdminDashboardView: FC<AdminDashboardProps> = ({
     errorMessage
 }) => {
     const periodDays = stats.periodDays || 30;
-    const months = ['Dez', 'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov'];
+    const series = Array.isArray(stats.monthlySeries) && stats.monthlySeries.length > 0
+        ? stats.monthlySeries
+        : ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'].map((label, i) => ({
+            ym: `fallback-${i}`,
+            label,
+            revenue: 0,
+            pending: 0
+        }));
+    const rawMax = series.reduce((acc, p) => Math.max(acc, Number(p.revenue || 0), Number(p.pending || 0)), 0);
+    const axisMax = rawMax > 0 ? Math.ceil(rawMax / 1000) * 1000 : 10000;
+    const barHeight = (val: number) => (val > 0 ? Math.max(8, Math.min(100, Math.round((val / axisMax) * 100))) : 4);
+
+    // Proporções reais dos anéis SVG
+    const ringBase = Math.max(1, stats.totalRequests, stats.totalProjects, stats.totalQuotations);
+    const reqArc = Math.round((Math.min(stats.totalRequests, ringBase) / ringBase) * 502);
+    const projArc = Math.round((Math.min(stats.activeProjects, Math.max(1, stats.totalProjects)) / Math.max(1, stats.totalProjects)) * 402);
+    const quoteArc = Math.round((Math.min(stats.approvedQuotations, Math.max(1, stats.totalQuotations)) / Math.max(1, stats.totalQuotations)) * 301);
+    const dateRangeLabel = formatDateRangeLabel(periodDays);
 
     return (
         <AdminLayout
@@ -53,7 +86,7 @@ export const AdminDashboardView: FC<AdminDashboardProps> = ({
                     <form action="/admin/dashboard" method="get" class="inline-flex items-center rounded-lg bg-[#171B27] border border-white/10 text-xs text-[#D5DCEB] overflow-hidden">
                         <span class="px-3 py-1.5 flex items-center gap-2 border-r border-white/10">
                             <svg class="w-3.5 h-3.5 text-[#F2C230]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-                            <span>22 out 2026 - 21 nov 2026</span>
+                            <span>{dateRangeLabel}</span>
                         </span>
                         <select name="period" onchange="this.form.submit()" aria-label="Período do relatório" class="gtb-ctrl-select !bg-transparent !border-0 !rounded-none px-3 py-1.5 text-xs font-semibold text-[#D5DCEB] focus:outline-none cursor-pointer">
                             <option value="7" selected={periodDays === 7} class="bg-[#121623] text-white">Últimos 7 dias</option>
@@ -113,7 +146,7 @@ export const AdminDashboardView: FC<AdminDashboardProps> = ({
                             {stats.totalClients} <small class="text-xs font-semibold text-[#8C95AA]">({stats.activeClients} ativos · {stats.leadClients} leads)</small>
                         </span>
                         <span class="px-2.5 py-0.5 rounded-full bg-white/5 border border-white/10 text-[10.5px] font-bold text-[#8C95AA]">
-                            +{stats.totalClients} em {periodDays}d
+                            +{stats.newClientsInPeriod ?? 0} em {periodDays}d
                         </span>
                     </div>
                 </a>
@@ -136,7 +169,7 @@ export const AdminDashboardView: FC<AdminDashboardProps> = ({
                             {stats.totalRequests} <small class="text-xs font-semibold text-[#F2C230]">({stats.activeProjects} proj. · {stats.pendingRequests} pend.)</small>
                         </span>
                         <span class="px-2.5 py-0.5 rounded-full bg-white/5 border border-white/10 text-[10.5px] font-bold text-[#8C95AA]">
-                            +{stats.totalRequests} em {periodDays}d
+                            +{stats.newRequestsInPeriod ?? 0} em {periodDays}d
                         </span>
                     </div>
                 </a>
@@ -177,18 +210,21 @@ export const AdminDashboardView: FC<AdminDashboardProps> = ({
                             </div>
 
                             <div class="gtb-paired-chart">
-                                <div class="gtb-grid-line"><span>R$ 10k</span></div>
-                                <div class="gtb-grid-line"><span>R$ 7,5k</span></div>
-                                <div class="gtb-grid-line"><span>R$ 5k</span></div>
-                                <div class="gtb-grid-line"><span>R$ 2,5k</span></div>
+                                <div class="gtb-grid-line"><span>{formatCompactAxis(axisMax)}</span></div>
+                                <div class="gtb-grid-line"><span>{formatCompactAxis(axisMax * 0.75)}</span></div>
+                                <div class="gtb-grid-line"><span>{formatCompactAxis(axisMax * 0.5)}</span></div>
+                                <div class="gtb-grid-line"><span>{formatCompactAxis(axisMax * 0.25)}</span></div>
                                 <div class="gtb-grid-line"><span>R$ 0</span></div>
 
                                 <div class="gtb-bars-overlay">
-                                    {months.map((m, idx) => (
-                                        <div class={`gtb-pair-group ${idx === 11 ? 'is-highlight' : ''}`}>
-                                            <div class="gtb-bar-a" style={`height: ${idx === 11 && stats.monthlyRevenue ? 65 : 4}%`}></div>
-                                            <div class="gtb-bar-b" style={`height: ${idx === 11 && stats.pendingReceivables ? 40 : 4}%`}></div>
-                                            <span class="gtb-month-lbl">{m}</span>
+                                    {series.map((pt, idx) => (
+                                        <div
+                                            class={`gtb-pair-group ${idx === series.length - 1 ? 'is-highlight' : ''}`}
+                                            title={`${pt.label}: Recebido R$ ${formatBRL(pt.revenue)} · A Receber R$ ${formatBRL(pt.pending)}`}
+                                        >
+                                            <div class="gtb-bar-a" style={`height: ${barHeight(pt.revenue)}%`}></div>
+                                            <div class="gtb-bar-b" style={`height: ${barHeight(pt.pending)}%`}></div>
+                                            <span class="gtb-month-lbl">{pt.label}</span>
                                         </div>
                                     ))}
                                 </div>
@@ -226,11 +262,11 @@ export const AdminDashboardView: FC<AdminDashboardProps> = ({
 
                                 <svg viewBox="0 0 200 200" style="width: 138px; height: 138px;" class="-rotate-90">
                                     <circle cx="100" cy="100" r="80" fill="none" stroke="rgba(140,149,170,0.18)" stroke-width="8"/>
-                                    <circle cx="100" cy="100" r="80" fill="none" stroke="#063B5C" stroke-width="8" stroke-linecap="round" stroke-dasharray="360 502"/>
+                                    <circle cx="100" cy="100" r="80" fill="none" stroke="#063B5C" stroke-width="8" stroke-linecap="round" stroke-dasharray={`${reqArc} 502`}/>
                                     <circle cx="100" cy="100" r="64" fill="none" stroke="rgba(140,149,170,0.18)" stroke-width="8"/>
-                                    <circle cx="100" cy="100" r="64" fill="none" stroke="#16749A" stroke-width="8" stroke-linecap="round" stroke-dasharray="220 402"/>
+                                    <circle cx="100" cy="100" r="64" fill="none" stroke="#16749A" stroke-width="8" stroke-linecap="round" stroke-dasharray={`${projArc} 402`}/>
                                     <circle cx="100" cy="100" r="48" fill="none" stroke="rgba(140,149,170,0.18)" stroke-width="8"/>
-                                    <circle cx="100" cy="100" r="48" fill="none" stroke="#F2C230" stroke-width="8" stroke-linecap="round" stroke-dasharray="150 301"/>
+                                    <circle cx="100" cy="100" r="48" fill="none" stroke="#F2C230" stroke-width="8" stroke-linecap="round" stroke-dasharray={`${quoteArc} 301`}/>
                                 </svg>
 
                                 <span class="absolute text-base font-extrabold text-white">{stats.totalRequests}</span>
@@ -239,21 +275,21 @@ export const AdminDashboardView: FC<AdminDashboardProps> = ({
                             <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;" class="pt-1.5 text-center border-t border-white/10">
                                 <div>
                                     <div class="text-[11px] font-extrabold text-white flex items-center justify-center gap-1">
-                                        <i class="w-2 h-2 rounded-full inline-block bg-[#063B5C]"></i> Sites
+                                        <i class="w-2 h-2 rounded-full inline-block bg-[#063B5C]"></i> Solicitações
                                     </div>
-                                    <div class="text-[10px] text-[#8C95AA] mt-0.5">{stats.totalRequests} dem.</div>
+                                    <div class="text-[10px] text-[#8C95AA] mt-0.5">{stats.totalRequests} total</div>
                                 </div>
                                 <div>
                                     <div class="text-[11px] font-extrabold text-white flex items-center justify-center gap-1">
-                                        <i class="w-2 h-2 rounded-full inline-block bg-[#16749A]"></i> Ciber
+                                        <i class="w-2 h-2 rounded-full inline-block bg-[#16749A]"></i> Projetos
                                     </div>
-                                    <div class="text-[10px] text-[#8C95AA] mt-0.5">{stats.activeProjects} proj.</div>
+                                    <div class="text-[10px] text-[#8C95AA] mt-0.5">{stats.activeProjects} ativos</div>
                                 </div>
                                 <div>
                                     <div class="text-[11px] font-extrabold text-white flex items-center justify-center gap-1">
-                                        <i class="w-2 h-2 rounded-full inline-block bg-[#F2C230]"></i> Operação
+                                        <i class="w-2 h-2 rounded-full inline-block bg-[#F2C230]"></i> Aprovados
                                     </div>
-                                    <div class="text-[10px] text-[#8C95AA] mt-0.5">{stats.approvedQuotations} aprov.</div>
+                                    <div class="text-[10px] text-[#8C95AA] mt-0.5">{stats.approvedQuotations} prop.</div>
                                 </div>
                             </div>
                         </div>

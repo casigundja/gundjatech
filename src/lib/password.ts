@@ -1,6 +1,7 @@
-import { bufferToBase64Url, base64UrlToBuffer, timingSafeEqual, generateRandomToken } from './crypto';
+import { bufferToBase64Url, base64UrlToBuffer, timingSafeEqual } from './crypto';
 
 const PBKDF2_ITERATIONS = 600_000;
+const MIN_ACCEPTABLE_ITERATIONS = 100_000; // Teto nativo do Cloudflare Workers Web Crypto
 const PBKDF2_KEYLEN = 32;
 
 export const MIN_PASSWORD_LENGTH = 8;
@@ -102,34 +103,43 @@ export async function verifyPassword(password: string, storedHash: string): Prom
         }
 
         const iterations = parseInt(parts[1], 10);
-        const saltBytes = base64UrlToBuffer(parts[2]);
-        const expectedHash = parts[3];
+        if (!Number.isInteger(iterations) || iterations < 10_000 || iterations > 1_000_000) {
+            return { valid: false, needsRehash: false };
+        }
 
-        const encoder = new TextEncoder();
-        const baseKey = await crypto.subtle.importKey(
-            'raw',
-            encoder.encode(password),
-            { name: 'PBKDF2' },
-            false,
-            ['deriveBits']
-        );
+        try {
+            const saltBytes = base64UrlToBuffer(parts[2]);
+            const expectedHash = parts[3];
 
-        const derivedBits = await crypto.subtle.deriveBits(
-            {
-                name: 'PBKDF2',
-                salt: saltBytes as unknown as ArrayBuffer,
-                iterations: iterations,
-                hash: 'SHA-256'
-            },
-            baseKey,
-            PBKDF2_KEYLEN * 8
-        );
+            const encoder = new TextEncoder();
+            const baseKey = await crypto.subtle.importKey(
+                'raw',
+                encoder.encode(password),
+                { name: 'PBKDF2' },
+                false,
+                ['deriveBits']
+            );
 
-        const computedHash = bufferToBase64Url(derivedBits);
-        const valid = timingSafeEqual(computedHash, expectedHash);
-        const needsRehash = iterations < PBKDF2_ITERATIONS;
+            const derivedBits = await crypto.subtle.deriveBits(
+                {
+                    name: 'PBKDF2',
+                    salt: saltBytes as unknown as ArrayBuffer,
+                    iterations: iterations,
+                    hash: 'SHA-256'
+                },
+                baseKey,
+                PBKDF2_KEYLEN * 8
+            );
 
-        return { valid, needsRehash };
+            const computedHash = bufferToBase64Url(derivedBits);
+            const valid = timingSafeEqual(computedHash, expectedHash);
+            // Evita rehash infinito no Cloudflare Workers (que limita PBKDF2 a 100.000 iterações)
+            const needsRehash = iterations < MIN_ACCEPTABLE_ITERATIONS;
+
+            return { valid, needsRehash };
+        } catch {
+            return { valid: false, needsRehash: false };
+        }
     }
 
     // Se for hash antigo Bcrypt do Laravel ($2y$ ou $2a$)

@@ -1,7 +1,7 @@
 import type { FC, PropsWithChildren } from 'hono/jsx';
 import { hasPermission } from '../../lib/rbac';
 import { resolveToastMeta } from '../../lib/toast';
-import { GT_ADMIN_CSS_VERSION, GT_TAILWIND_CSS_VERSION } from '../../lib/assets';
+import { GT_ADMIN_CSS_VERSION, GT_TAILWIND_CSS_VERSION, GT_FAVICON_VERSION, GT_DATEPICKER_JS_VERSION } from '../../lib/assets';
 import type { UserRole } from '../../types/env';
 
 interface AdminLayoutProps {
@@ -37,18 +37,17 @@ export const AdminLayout: FC<PropsWithChildren<AdminLayoutProps>> = ({
                 <meta charset="UTF-8" />
                 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
                 <title>{title}</title>
-                <link rel="icon" type="image/svg+xml" href="/img/favicon.svg?v=gt-icon4" />
-                <link rel="icon" href="/favicon.ico?v=gt-icon4" sizes="any" />
-                <link rel="icon" href="/img/favicon-32x32.png?v=gt-icon4" type="image/png" sizes="32x32" />
-                <link rel="apple-touch-icon" sizes="180x180" href="/img/apple-touch-icon.png?v=gt-icon4" />
+                <link rel="icon" type="image/svg+xml" href={`/img/favicon.svg?v=${GT_FAVICON_VERSION}`} />
+                <link rel="icon" href={`/favicon.ico?v=${GT_FAVICON_VERSION}`} sizes="any" />
+                <link rel="icon" href={`/img/favicon-32x32.png?v=${GT_FAVICON_VERSION}`} type="image/png" sizes="32x32" />
+                <link rel="apple-touch-icon" sizes="180x180" href={`/img/apple-touch-icon.png?v=${GT_FAVICON_VERSION}`} />
                 <meta name="theme-color" content="#063B5C" />
                 <link rel="preload" href="/fonts/ZalandoSansExpanded-Regular.woff2" as="font" type="font/woff2" crossOrigin="" />
                 <link rel="preload" href="/fonts/ZalandoSansExpanded-Bold.woff2" as="font" type="font/woff2" crossOrigin="" />
                 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
                 <link rel="stylesheet" href={`/css/gt-tailwind.css?v=${GT_TAILWIND_CSS_VERSION}`} />
                 <link rel="stylesheet" href={`/css/gt-admin.css?v=${GT_ADMIN_CSS_VERSION}`} />
-                <script src="/jsm/gt-alpine.js?v=1" defer></script>
-                <script src="/js/gt-datepicker.js?v=1" defer></script>
+                <script src={`/js/gt-datepicker.js?v=${GT_DATEPICKER_JS_VERSION}`} defer></script>
                 <script dangerouslySetInnerHTML={{
                     __html: `
                     (function () {
@@ -250,6 +249,7 @@ export const AdminLayout: FC<PropsWithChildren<AdminLayoutProps>> = ({
                             </a>
                             <button
                                 type="button"
+                                aria-label="Fechar menu"
                                 onclick="document.getElementById('gt-admin-sidebar').classList.add('-translate-x-full');document.getElementById('gt-admin-backdrop').classList.add('hidden')"
                                 class="text-gray-400 hover:text-white lg:hidden p-1"
                             >
@@ -1422,6 +1422,48 @@ export const AdminLayout: FC<PropsWithChildren<AdminLayoutProps>> = ({
                         });
                         sidebar.addEventListener('click', hideTip);
                         window.addEventListener('scroll', hideTip, true);
+                    })();
+
+                    // Popula data-label automático nas células de tabelas responsivas (mobile <= 768px)
+                    (function initMobileTableLabels() {
+                        document.querySelectorAll('.gt-table-wrap table').forEach(function (tbl) {
+                            var headers = Array.from(tbl.querySelectorAll('thead th')).map(function (th) {
+                                return (th.textContent || '').trim();
+                            });
+                            if (!headers.length) return;
+                            tbl.querySelectorAll('tbody tr').forEach(function (tr) {
+                                Array.from(tr.children).forEach(function (td, idx) {
+                                    if (td.tagName === 'TD' && !td.hasAttribute('data-label') && headers[idx]) {
+                                        td.setAttribute('data-label', headers[idx]);
+                                    }
+                                });
+                            });
+                        });
+                    })();
+
+                    // Fecha dropdowns de notificações e perfil ao clicar fora ou pressionar Escape
+                    (function initDropdownDismiss() {
+                        function closeHeaderMenus() {
+                            ['gt-notif-dropdown', 'gt-profile-menu'].forEach(function (id) {
+                                var el = document.getElementById(id);
+                                if (el && !el.classList.contains('hidden')) el.classList.add('hidden');
+                            });
+                        }
+                        document.addEventListener('click', function (ev) {
+                            var t = ev.target;
+                            if (!t || !t.closest) return;
+                            if (!t.closest('#gt-notif-dropdown') && !t.closest('#gt-notif-bell-btn')) {
+                                var n = document.getElementById('gt-notif-dropdown');
+                                if (n) n.classList.add('hidden');
+                            }
+                            if (!t.closest('#gt-profile-menu') && !t.closest('#gt-profile-btn')) {
+                                var p = document.getElementById('gt-profile-menu');
+                                if (p) p.classList.add('hidden');
+                            }
+                        });
+                        document.addEventListener('keydown', function (ev) {
+                            if (ev.key === 'Escape') closeHeaderMenus();
+                        });
                     })();
 
                     checkGlobalUpdates();

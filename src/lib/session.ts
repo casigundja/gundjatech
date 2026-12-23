@@ -17,6 +17,16 @@ export interface RevokedSessionInfo {
 
 export const CLEAR_SESSION_COOKIE = `${SESSION_COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`;
 
+interface StoredSessionPayload extends UserSessionPayload {
+    __iat?: number;
+    __exp?: number;
+}
+
+function stripSessionMeta(payload: StoredSessionPayload): UserSessionPayload {
+    const { __iat: _iat, __exp: _exp, ...clean } = payload;
+    return clean;
+}
+
 export async function createSession(
     env: Env,
     user: UserSessionPayload,
@@ -28,7 +38,12 @@ export async function createSession(
     const ttl = remember ? REMEMBER_ME_TTL : DEFAULT_SESSION_TTL;
     const now = Math.floor(Date.now() / 1000);
 
-    const payloadStr = JSON.stringify(user);
+    const storedPayload: StoredSessionPayload = {
+        ...user,
+        __iat: now,
+        __exp: now + ttl
+    };
+    const payloadStr = JSON.stringify(storedPayload);
 
     // Persiste no D1
     await env.DB.prepare(
@@ -105,11 +120,40 @@ export async function resolveSessionState(
         return { user: null, sessionId: null, revokedReason: null };
     }
 
+    const now = Math.floor(Date.now() / 1000);
+
+    const validateStoredPayload = async (rawPayload: string): Promise<UserSessionPayload | null> => {
+        try {
+            const parsed = JSON.parse(rawPayload) as StoredSessionPayload;
+            if (typeof parsed.__exp === 'number' && parsed.__exp > 0 && now > parsed.__exp) {
+                await destroySession(env, sessionId);
+                return null;
+            }
+            if (typeof parsed.__iat === 'number' && parsed.id && env.KV_SESSIONS?.get) {
+                try {
+                    const revokedBeforeRaw = await env.KV_SESSIONS.get(`revoked_user:${parsed.id}`);
+                    const revokedBefore = revokedBeforeRaw ? parseInt(revokedBeforeRaw, 10) || 0 : 0;
+                    if (revokedBefore > 0 && parsed.__iat <= revokedBefore) {
+                        await destroySession(env, sessionId);
+                        return null;
+                    }
+                } catch {}
+            }
+            return stripSessionMeta(parsed);
+        } catch {
+            return null;
+        }
+    };
+
     // 1. Tenta KV primeiro
     try {
         const cached = await env.KV_SESSIONS.get(`session:${sessionId}`);
         if (cached) {
-            return { user: JSON.parse(cached) as UserSessionPayload, sessionId, revokedReason: null };
+            const validUser = await validateStoredPayload(cached);
+            if (validUser) {
+                return { user: validUser, sessionId, revokedReason: null };
+            }
+            return { user: null, sessionId: null, revokedReason: null };
         }
     } catch {}
 
@@ -141,13 +185,15 @@ export async function resolveSessionState(
         return { user: null, sessionId: null, revokedReason };
     }
 
-    const now = Math.floor(Date.now() / 1000);
     if (now - row.last_activity > REMEMBER_ME_TTL) {
         await destroySession(env, sessionId);
         return { user: null, sessionId: null, revokedReason: null };
     }
 
-    const user = JSON.parse(row.payload) as UserSessionPayload;
+    const user = await validateStoredPayload(row.payload);
+    if (!user) {
+        return { user: null, sessionId: null, revokedReason: null };
+    }
     return { user, sessionId, revokedReason: null };
 }
 
@@ -216,6 +262,11 @@ export async function getActiveSessionInfo(
 }
 
 export async function destroyAllUserSessions(env: Env, userId: number): Promise<void> {
+    const now = Math.floor(Date.now() / 1000);
+    try {
+        await env.KV_SESSIONS?.put(`revoked_user:${userId}`, String(now), { expirationTtl: REMEMBER_ME_TTL });
+    } catch {}
+
     try {
         const rows = await env.DB.prepare(
             `SELECT id FROM sessions WHERE user_id = ?`

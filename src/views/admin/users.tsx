@@ -572,7 +572,7 @@ export const AdminUsersView: FC<AdminUsersProps> = ({
                     __html: `
                         (function() {
                             var currentTab = 'all';
-                            var currentQuery = ${JSON.stringify(String(search || '').toLowerCase())};
+                            var currentQuery = ${JSON.stringify(String(search || '').toLowerCase()).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026')};
                             var lastUserReset = null;
 
                             function applyUserFilters() {

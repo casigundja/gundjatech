@@ -1,4 +1,14 @@
 User-agent: *
-Disallow:
+Disallow: /admin
+Disallow: /portal
+Disallow: /api/
+Disallow: /login
+Disallow: /cadastro
+Disallow: /auth/
+Disallow: /minha-conta
+Disallow: /uploads/
+Disallow: /acompanhar-solicitacao
+Disallow: /esqueci-minha-senha
+Disallow: /redefinir-senha
 
 Sitemap: https://gundjatech.com/sitemap.xml

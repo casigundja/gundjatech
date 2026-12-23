@@ -4,6 +4,7 @@ import { renderPublicBladePage, renderPublicLayoutShell } from '../views/public-
 import { getRequestBody } from '../lib/request';
 import { validateUploadMagicBytes } from '../lib/storage';
 import { sendQuoteConfirmationEmail, sendNewLeadStaffNotification } from '../lib/email';
+import { recordRequestTimeline } from '../lib/timeline';
 import { rateLimit } from '../middleware/security';
 import { getSocialFeed, renderSocialFeedCardsHtml, renderSocialCarouselControlsHtml } from '../services/social-feed';
 import {
@@ -354,17 +355,7 @@ publicRoutes.post(
                     clientId = Number(clientRes.meta.last_row_id);
                 } else {
                     clientId = client.id;
-                    if ((!client.phone && phone) || (!client.company && companyName)) {
-                        await c.env.DB.prepare(
-                            `UPDATE clients
-                             SET phone = COALESCE(NULLIF(phone, ''), ?),
-                                 company = COALESCE(NULLIF(company, ''), ?),
-                                 updated_at = datetime('now')
-                             WHERE id = ?`
-                        )
-                            .bind(phone, companyName || null, clientId)
-                            .run();
-                    }
+                    // Segurança Multi-Tenant: não sobrescreve campos de um cliente já existente via formulário público anônimo
                 }
 
                 const requestTitle = companyName
@@ -428,12 +419,14 @@ publicRoutes.post(
                     ? `Solicitação recebida via ${channelLabel} (Campanha: ${utmCampaign}).`
                     : `Solicitação recebida via ${channelLabel}.`;
 
-                await c.env.DB.prepare(
-                    `INSERT INTO request_status_histories (service_request_id, action, status_from, status_to, new_status, notes, comment, created_at, updated_at)
-                     VALUES (?, 'created', NULL, 'new', 'new', ?, ?, datetime('now'), datetime('now'))`
-                )
-                    .bind(requestId, historyNote, historyNote)
-                    .run();
+                await recordRequestTimeline(c.env.DB, {
+                    serviceRequestId: requestId,
+                    userId: null,
+                    action: 'created',
+                    fromStatus: null,
+                    toStatus: 'new',
+                    notes: historyNote
+                });
 
                 const file = body.attachment;
                 if (file instanceof File && file.size > 0 && file.size <= 10 * 1024 * 1024 && c.env?.UPLOADS_BUCKET) {
@@ -630,6 +623,17 @@ publicRoutes.get('/solicitar-orcamento', async (c) => {
     );
 });
 
+function generateCryptoCode(length: number): string {
+    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    const bytes = new Uint8Array(length);
+    crypto.getRandomValues(bytes);
+    let out = '';
+    for (let i = 0; i < length; i++) {
+        out += alphabet[bytes[i] % alphabet.length];
+    }
+    return out;
+}
+
 publicRoutes.post('/solicitar-orcamento', rateLimit({ keyPrefix: 'public_quote', maxRequests: 10, windowSeconds: 600 }), async (c) => {
     const body = await getRequestBody(c);
     const contactName = String(body.contact_name || '').trim();
@@ -649,7 +653,7 @@ publicRoutes.post('/solicitar-orcamento', rateLimit({ keyPrefix: 'public_quote',
         return c.redirect('/solicitar-orcamento?error=Preencha+todos+os+campos+obrigatórios');
     }
 
-    const randomChars = Math.random().toString(36).substring(2, 6).toUpperCase();
+    const randomChars = generateCryptoCode(4);
     const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
     const protocol = `GNDJ-${dateStr}-${randomChars}`;
 
@@ -693,10 +697,14 @@ publicRoutes.post('/solicitar-orcamento', rateLimit({ keyPrefix: 'public_quote',
 
             const requestId = Number(reqRes.meta.last_row_id);
 
-            await c.env.DB.prepare(
-                `INSERT INTO request_status_histories (service_request_id, status_from, status_to, new_status, notes, comment, created_at, updated_at)
-                 VALUES (?, NULL, 'new', 'new', 'Solicitação registrada através do portal online.', 'Solicitação registrada através do portal online.', datetime('now'), datetime('now'))`
-            ).bind(requestId).run();
+            await recordRequestTimeline(c.env.DB, {
+                serviceRequestId: requestId,
+                userId: null,
+                action: 'created',
+                fromStatus: null,
+                toStatus: 'new',
+                notes: 'Solicitação registrada através do portal online.'
+            });
 
             const file = body.attachment;
             if (file instanceof File && file.size > 0 && file.size <= 10 * 1024 * 1024 && c.env?.UPLOADS_BUCKET) {
@@ -749,7 +757,7 @@ publicRoutes.post('/solicitar-orcamento', rateLimit({ keyPrefix: 'public_quote',
 // ----------------------------------------------------
 // ACOMPANHAR SOLICITAÇÃO (Estrutura idêntica a resources/views/public/track-request.blade.php)
 // ----------------------------------------------------
-publicRoutes.get('/acompanhar-solicitacao', async (c) => {
+publicRoutes.get('/acompanhar-solicitacao', rateLimit({ keyPrefix: 'public_track', maxRequests: 15, windowSeconds: 600 }), async (c) => {
     const user = c.get('user');
     const protocol = (c.req.query('protocol') || c.req.query('protocolo'))?.trim().toUpperCase() || null;
 
@@ -757,30 +765,28 @@ publicRoutes.get('/acompanhar-solicitacao', async (c) => {
         id: number;
         title: string;
         service_title?: string | null;
-        description: string;
         tracking_code: string;
         protocol?: string | null;
         status: string;
         created_at: string;
-        estimated_budget?: number | null;
     } | null = null;
 
-    let histories: Array<{ status_to: string; notes: string | null; created_at: string }> = [];
+    let histories: Array<{ status_to: string; created_at: string }> = [];
 
     if (protocol) {
         try {
             if (c.env?.DB) {
                 serviceRequest = await c.env.DB.prepare(
-                    `SELECT id, COALESCE(service_title, title) AS title, description, COALESCE(protocol, tracking_code) AS tracking_code, status, estimated_budget, created_at
+                    `SELECT id, COALESCE(service_title, title) AS title, COALESCE(protocol, tracking_code) AS tracking_code, status, created_at
                      FROM service_requests WHERE tracking_code = ? OR protocol = ?`
                 ).bind(protocol, protocol).first();
 
                 if (serviceRequest) {
                     const histRes = await c.env.DB.prepare(
-                        `SELECT COALESCE(status_to, new_status) AS status_to, COALESCE(notes, comment) AS notes, created_at
+                        `SELECT COALESCE(status_to, new_status) AS status_to, created_at
                          FROM request_status_histories
                          WHERE service_request_id = ? ORDER BY id ASC`
-                    ).bind(serviceRequest.id).all<{ status_to: string; notes: string | null; created_at: string }>();
+                    ).bind(serviceRequest.id).all<{ status_to: string; created_at: string }>();
 
                     histories = histRes.results || [];
                 }
@@ -813,7 +819,6 @@ publicRoutes.get('/acompanhar-solicitacao', async (c) => {
                   <div style="color:#fff;font-weight:700;font-size:14px;margin-top:2px">
                     Status: ${escapeHtml(statusLabels[h.status_to] || h.status_to)}
                   </div>
-                  ${h.notes ? `<p style="color:#A9B1CC;font-size:13px;margin-top:4px">${escapeHtml(h.notes)}</p>` : ''}
                 </div>`
             )
             .join('');
@@ -828,12 +833,14 @@ publicRoutes.get('/acompanhar-solicitacao', async (c) => {
                 Aberto em ${escapeHtml(serviceRequest.created_at)}
               </p>
             </div>
-            <span style="background:rgba(228,163,24,.22);border:1px solid rgba(228,163,24,.45);color:#fff;padding:6px 14px;border-radius:999px;font-size:12px;font-weight:700">
+            <span style="background:rgba(242,194,48,.22);border:1px solid rgba(242,194,48,.45);color:#fff;padding:6px 14px;border-radius:999px;font-size:12px;font-weight:700">
               ${escapeHtml(statusLabels[serviceRequest.status] || serviceRequest.status)}
             </span>
           </div>
-          <div style="margin-top:18px">
-            <p style="color:#A9B1CC;font-size:13px;line-height:1.6">${escapeHtml(serviceRequest.description)}</p>
+          <div style="margin-top:16px;padding:12px 14px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)">
+            <p style="color:#A9B1CC;font-size:12.5px;line-height:1.5;margin:0">
+              Por privacidade (LGPD), detalhes do briefing, anexos e valores ficam disponíveis exclusivamente no <a href="/login" style="color:#F2C230;text-decoration:underline">Portal do Cliente</a>.
+            </p>
           </div>
           <div style="margin-top:24px">
             <h3 style="color:#fff;font-size:15px;margin-bottom:14px">Histórico de Movimentações</h3>
@@ -919,7 +926,7 @@ publicRoutes.post('/api/lead', rateLimit({ keyPrefix: 'public_lead', maxRequests
         return c.json({ error: 'Email obrigatório' }, 422);
     }
 
-    const randomChars = Math.random().toString(36).substring(2, 6).toUpperCase();
+    const randomChars = generateCryptoCode(4);
     const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
     const protocol = `GNDJ-${dateStr}-${randomChars}`;
 
@@ -966,14 +973,14 @@ publicRoutes.post('/api/lead', rateLimit({ keyPrefix: 'public_lead', maxRequests
 
             const requestId = Number(reqRes.meta.last_row_id);
 
-            await c.env.DB.prepare(
-                `INSERT INTO request_status_histories (service_request_id, status_from, status_to, new_status, notes, comment, created_at, updated_at)
-                 VALUES (?, NULL, 'new', 'new', ?, ?, datetime('now'), datetime('now'))`
-            ).bind(
-                requestId,
-                `Lead recebido automaticamente via formulário (${origem}).`,
-                `Lead recebido automaticamente via formulário (${origem}).`
-            ).run();
+            await recordRequestTimeline(c.env.DB, {
+                serviceRequestId: requestId,
+                userId: null,
+                action: 'created',
+                fromStatus: null,
+                toStatus: 'new',
+                notes: `Lead recebido automaticamente via formulário (${origem}).`
+            });
 
             const file = body.arquivo;
             if (file instanceof File && file.size > 0 && file.size <= 10 * 1024 * 1024 && c.env?.UPLOADS_BUCKET) {
@@ -1015,7 +1022,7 @@ publicRoutes.post('/api/whatsapp', rateLimit({ keyPrefix: 'public_whatsapp', max
     const empresa = String(body.empresa || '').trim();
     const site = String(body.site || '').trim();
 
-    const randomChars = Math.random().toString(36).substring(2, 6).toUpperCase();
+    const randomChars = generateCryptoCode(4);
     const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
     const protocol = email ? `WPP-${dateStr}-${randomChars}` : null;
 
@@ -1163,9 +1170,10 @@ publicRoutes.post('/contato', rateLimit({ keyPrefix: 'public_contact', maxReques
     }
 
     try {
-        const trackingCode = 'GT-' + Math.floor(100000 + Math.random() * 900000);
+        const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+        const trackingCode = `GT-${dateStr}-${generateCryptoCode(8)}`;
         if (c.env?.DB) {
-            await c.env.DB.prepare(
+            const contactRes = await c.env.DB.prepare(
                 `INSERT INTO service_requests (protocol, tracking_code, name, email, phone, title, service_title, description, status, internal_notes, created_at, updated_at)
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'new', 'Origem: Formulário de Contato Web', datetime('now'), datetime('now'))`
             ).bind(
@@ -1176,8 +1184,19 @@ publicRoutes.post('/contato', rateLimit({ keyPrefix: 'public_contact', maxReques
                 phone || null,
                 `Contato via Site: ${name}`,
                 `Contato via Site: ${name}`,
-                `Mensagem: ${message}\nEmail: ${email}\nTelefone: ${phone}`
+                message
             ).run();
+            const contactReqId = Number(contactRes?.meta?.last_row_id || 0);
+            if (contactReqId > 0) {
+                await recordRequestTimeline(c.env.DB, {
+                    serviceRequestId: contactReqId,
+                    userId: null,
+                    action: 'created',
+                    fromStatus: null,
+                    toStatus: 'new',
+                    notes: 'Contato recebido via formulário do site.'
+                });
+            }
         }
     } catch {}
 

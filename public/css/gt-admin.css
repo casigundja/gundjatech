@@ -6832,6 +6832,25 @@ body.is-light-mode .gt-csel-opt-check {
         white-space: normal !important;
     }
 
+    .gt-table-wrap:not(.gt-perm-form .gt-table-wrap) > table > tbody > tr > td[data-label]::before {
+        content: attr(data-label);
+        font-size: 10.5px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: #8C95AA;
+        flex-shrink: 0;
+        margin-right: 8px;
+    }
+
+    html[data-admin-theme="light"] .gt-table-wrap:not(.gt-perm-form .gt-table-wrap) > table > tbody > tr > td[data-label]::before {
+        color: #526A7D;
+    }
+
+    .gt-table-wrap:not(.gt-perm-form .gt-table-wrap) > table > tbody > tr > td:last-child::before {
+        display: none;
+    }
+
     .gt-table-wrap:not(.gt-perm-form .gt-table-wrap) > table > tbody > tr > td:last-child {
         padding-top: 10px !important;
         margin-top: 4px;

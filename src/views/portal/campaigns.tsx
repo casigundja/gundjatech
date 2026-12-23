@@ -42,13 +42,30 @@ export const PortalCampaignsView: FC<PortalCampaignsProps> = ({
                 </div>
             ) : (
                 <div class="gt-cards-grid">
-                    {campaigns.map((c: any) => (
+                    {campaigns.map((c: any) => {
+                        const platformLabels: Record<string, string> = {
+                            google_ads: 'Google Ads',
+                            meta_ads: 'Meta Ads',
+                            facebook_ads: 'Facebook Ads',
+                            instagram_ads: 'Instagram Ads',
+                            linkedin_ads: 'LinkedIn Ads',
+                            tiktok_ads: 'TikTok Ads'
+                        };
+                        const statusLabels: Record<string, { label: string; badge: string }> = {
+                            active: { label: 'Ativa', badge: 'gt-badge-success' },
+                            paused: { label: 'Pausada', badge: 'gt-badge-warning' },
+                            completed: { label: 'Finalizada', badge: 'gt-badge-info' },
+                            draft: { label: 'Rascunho', badge: 'gt-badge-info' }
+                        };
+                        const platLabel = platformLabels[String(c.platform || '').toLowerCase()] || c.platform || 'Mídia Paga';
+                        const stInfo = statusLabels[String(c.status || '').toLowerCase()] || { label: c.status || 'Ativa', badge: 'gt-badge-warning' };
+                        return (
                         <div class="gtb-card !p-5">
                             <div class="gtb-card-accent-top gtb-card-accent-gold"></div>
                             <div class="flex items-center justify-between gap-2 mb-3">
-                                <span class="gt-badge gt-badge-info">{c.platform}</span>
-                                <span class={`gt-badge ${c.status === 'active' ? 'gt-badge-success' : 'gt-badge-warning'}`}>
-                                    {c.status === 'active' ? 'Ativa' : c.status}
+                                <span class="gt-badge gt-badge-info" data-platform={c.platform}>{platLabel}</span>
+                                <span class={`gt-badge ${stInfo.badge}`}>
+                                    {stInfo.label}
                                 </span>
                             </div>
 
@@ -65,12 +82,13 @@ export const PortalCampaignsView: FC<PortalCampaignsProps> = ({
                                 <div>
                                     <div class="text-[10px] font-bold uppercase tracking-wider text-[#8C95AA]">Investido</div>
                                     <div class="text-sm font-extrabold text-[#F2C230] mt-0.5">
-                                        R$ {Number(c.spent || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                                        R$ {Number(c.spent_amount ?? c.spent ?? 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                                     </div>
                                 </div>
                             </div>
                         </div>
-                    ))}
+                        );
+                    })}
                 </div>
             )}
         </PortalLayout>

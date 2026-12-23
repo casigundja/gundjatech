@@ -9,7 +9,8 @@ describe('Integração Meta WhatsApp Cloud API & CRM Autônomo', () => {
     it('deve validar o desafio GET /api/webhooks/whatsapp com token correto', async () => {
         const res = await app.request(
             '/api/webhooks/whatsapp?hub.mode=subscribe&hub.verify_token=gundjatech_wa_verify_2026&hub.challenge=123456789',
-            { method: 'GET' }
+            { method: 'GET' },
+            { WHATSAPP_VERIFY_TOKEN: 'gundjatech_wa_verify_2026' } as any
         );
 
         expect(res.status).toBe(200);
@@ -19,7 +20,8 @@ describe('Integração Meta WhatsApp Cloud API & CRM Autônomo', () => {
     it('deve rejeitar GET /api/webhooks/whatsapp com token inválido', async () => {
         const res = await app.request(
             '/api/webhooks/whatsapp?hub.mode=subscribe&hub.verify_token=token_errado&hub.challenge=123456789',
-            { method: 'GET' }
+            { method: 'GET' },
+            { WHATSAPP_VERIFY_TOKEN: 'gundjatech_wa_verify_2026' } as any
         );
 
         expect(res.status).toBe(403);

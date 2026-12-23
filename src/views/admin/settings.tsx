@@ -33,7 +33,7 @@ export const AdminSettingsView: FC<AdminSettingsProps> = ({
     const isEvolution = activeProvider === 'evolution';
     const isGreenApi = activeProvider === 'greenapi';
     const isMeta = activeProvider === 'meta';
-    const socialMetaConfigured = Boolean(settings.meta_social_access_token && (settings.meta_ig_account_id || settings.meta_fb_page_id));
+    const socialMetaConfigured = Boolean((settings.has_meta_social_token || settings.meta_social_access_token) && (settings.meta_ig_account_id || settings.meta_fb_page_id));
     let manualReelsParsed: Array<{ permalink?: string; imageUrl?: string; caption?: string }> = [];
     try {
         const parsed = JSON.parse(settings.social_manual_reels_json || '[]');
@@ -262,14 +262,14 @@ export const AdminSettingsView: FC<AdminSettingsProps> = ({
                                         <div>
                                             <div class="flex items-center justify-between mb-1.5">
                                                 <label class="block text-[10px] font-extrabold uppercase tracking-wider text-[#8C95AA]">Access Token / API Key</label>
-                                                {settings.payment_gateway_api_key && (
+                                                {(settings.has_payment_api_key || settings.payment_gateway_api_key) && (
                                                     <span class="text-[10px] font-extrabold text-emerald-400">✓ SALVO</span>
                                                 )}
                                             </div>
                                             <input
                                                 type="password"
                                                 name="payment_gateway_api_key"
-                                                placeholder={settings.payment_gateway_api_key ? '•••••••• (deixe vazio para manter)' : 'APP_USR-... ou $aact_...'}
+                                                placeholder={(settings.has_payment_api_key || settings.payment_gateway_api_key) ? '•••••••• (deixe vazio para manter)' : 'APP_USR-... ou $aact_...'}
                                                 autocomplete="off"
                                                 class="w-full rounded-xl px-3.5 py-2 text-xs font-mono"
                                             />
@@ -280,14 +280,14 @@ export const AdminSettingsView: FC<AdminSettingsProps> = ({
                                         <div>
                                             <div class="flex items-center justify-between mb-1.5">
                                                 <label class="block text-[10px] font-extrabold uppercase tracking-wider text-[#8C95AA]">Webhook Token / Secret (Opcional)</label>
-                                                {settings.payment_gateway_webhook_secret && (
+                                                {(settings.has_payment_webhook_secret || settings.payment_gateway_webhook_secret) && (
                                                     <span class="text-[10px] font-extrabold text-emerald-400">✓ SALVO</span>
                                                 )}
                                             </div>
                                             <input
                                                 type="password"
                                                 name="payment_gateway_webhook_secret"
-                                                placeholder={settings.payment_gateway_webhook_secret ? '•••••••• (deixe vazio para manter)' : 'Token de validação (ex: Asaas)'}
+                                                placeholder={(settings.has_payment_webhook_secret || settings.payment_gateway_webhook_secret) ? '•••••••• (deixe vazio para manter)' : 'Token de validação (ex: Asaas)'}
                                                 autocomplete="off"
                                                 class="w-full rounded-xl px-3.5 py-2 text-xs font-mono"
                                             />
@@ -444,7 +444,7 @@ export const AdminSettingsView: FC<AdminSettingsProps> = ({
                                     </div>
                                     <div data-wa-meta-token style={`display: ${isMeta ? 'block' : 'none'}; border-top: 1px solid rgba(22, 116, 154, 0.14); padding-top: 8px;`}>
                                         <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#8C95AA]">Token de Verificação (Meta)</div>
-                                        <div class="font-mono text-[11px] text-[#F2C230] font-bold mt-0.5">{verifyToken}</div>
+                                        <div class="font-mono text-[11px] text-[#F2C230] font-bold mt-0.5">{verifyToken || 'Não configurado (defina WHATSAPP_VERIFY_TOKEN via wrangler secret)'}</div>
                                     </div>
                                 </div>
 
@@ -665,7 +665,7 @@ export const AdminSettingsView: FC<AdminSettingsProps> = ({
                             <div class="min-w-0">
                                 <div class="text-xs font-extrabold text-white">Credenciais da Meta Graph API (Instagram &amp; Facebook)</div>
                                 <div class="text-[11px] text-[#8C95AA] mt-0.5 truncate">
-                                    {settings.meta_ig_account_id ? `IG ${settings.meta_ig_account_id}` : 'IG não configurado'} • {settings.meta_social_access_token ? 'Token permanente salvo ✓' : 'Token pendente'}
+                                    {settings.meta_ig_account_id ? `IG ${settings.meta_ig_account_id}` : 'IG não configurado'} • {(settings.has_meta_social_token || settings.meta_social_access_token) ? 'Token permanente salvo ✓' : 'Token pendente'}
                                 </div>
                             </div>
                             <span class="text-[10.5px] font-extrabold text-[#F2C230] shrink-0"><span class="gt-acc-open">EXPANDIR ▾</span><span class="gt-acc-close">RECOLHER ▴</span></span>
@@ -701,7 +701,7 @@ export const AdminSettingsView: FC<AdminSettingsProps> = ({
                                     autocomplete="new-password"
                                     readonly
                                     onfocus="this.removeAttribute('readonly');"
-                                    placeholder={settings.meta_social_access_token ? 'Token configurado (deixe vazio para manter)' : 'EAA... (System User Token)'}
+                                    placeholder={(settings.has_meta_social_token || settings.meta_social_access_token) ? 'Token configurado (deixe vazio para manter)' : 'EAA... (System User Token)'}
                                     class="w-full rounded-xl px-3.5 py-2 text-xs font-mono"
                                 />
                                 <p class="text-[10.5px] text-[#8C95AA] mt-1">Permissões: <span class="font-mono">instagram_basic</span>, <span class="font-mono">pages_show_list</span>.</p>

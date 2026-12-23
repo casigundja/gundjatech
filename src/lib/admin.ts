@@ -1,10 +1,19 @@
+export interface MonthlyRevenuePoint {
+    ym: string;
+    label: string;
+    revenue: number;
+    pending: number;
+}
+
 export interface AdminDashboardData {
     periodDays: number;
     totalClients: number;
     activeClients: number;
     leadClients: number;
+    newClientsInPeriod: number;
     totalRequests: number;
     pendingRequests: number;
+    newRequestsInPeriod: number;
     totalProjects: number;
     activeProjects: number;
     totalQuotations: number;
@@ -15,6 +24,7 @@ export interface AdminDashboardData {
     pendingReceivables: number;
     openConversations: number;
     domainsExpiringSoon: number;
+    monthlySeries: MonthlyRevenuePoint[];
     recentRequests: any[];
     recentClients: any[];
     recentConversations: any[];
@@ -22,7 +32,39 @@ export interface AdminDashboardData {
     domainsExpiringSoonList: any[];
 }
 
+const ALLOWED_DASHBOARD_PERIODS = new Set([7, 30, 90, 365]);
+const PT_MONTH_SHORT = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+
+export function sanitizeDashboardPeriod(raw: unknown): number {
+    const num = Number(raw);
+    return ALLOWED_DASHBOARD_PERIODS.has(num) ? num : 30;
+}
+
+function buildEmpty12MonthSeries(now: Date = new Date()): MonthlyRevenuePoint[] {
+    const series: MonthlyRevenuePoint[] = [];
+    const baseYear = now.getUTCFullYear();
+    const baseMonth = now.getUTCMonth();
+    for (let offset = 11; offset >= 0; offset--) {
+        const d = new Date(Date.UTC(baseYear, baseMonth - offset, 1));
+        const y = d.getUTCFullYear();
+        const m = d.getUTCMonth();
+        const ym = `${y}-${String(m + 1).padStart(2, '0')}`;
+        series.push({
+            ym,
+            label: PT_MONTH_SHORT[m] || '',
+            revenue: 0,
+            pending: 0
+        });
+    }
+    return series;
+}
+
 export async function getAdminDashboardStats(db: D1Database, periodDays = 30): Promise<AdminDashboardData> {
+    const safePeriod = sanitizeDashboardPeriod(periodDays);
+    const cutoffIso = new Date(Date.now() - safePeriod * 86400000).toISOString().slice(0, 19).replace('T', ' ');
+    const series12m = buildEmpty12MonthSeries();
+    const seriesStartIso = `${series12m[0].ym}-01 00:00:00`;
+
     const [
         clientsStats,
         requestsStats,
@@ -34,7 +76,10 @@ export async function getAdminDashboardStats(db: D1Database, periodDays = 30): P
         projRows,
         domRows,
         recentRequests,
-        recentClients
+        recentClients,
+        periodClientsRow,
+        periodRequestsRow,
+        monthlyFinRows
     ] = await Promise.all([
         db.prepare(
             `SELECT 
@@ -66,7 +111,7 @@ export async function getAdminDashboardStats(db: D1Database, periodDays = 30): P
         db.prepare(
             `SELECT 
                 SUM(CASE WHEN type = 'income' AND status = 'paid' THEN amount ELSE 0 END) as paid_rev,
-                SUM(CASE WHEN type = 'income' AND status IN ('pending', 'overdue') THEN amount ELSE 0 END) as pend_rev
+                SUM(CASE WHEN type = 'income' AND status IN ('pending', 'reviewing', 'overdue') THEN amount ELSE 0 END) as pend_rev
              FROM financial_transactions`
         ).first<{ paid_rev: number; pend_rev: number }>().catch(() => null),
         db.prepare(
@@ -80,7 +125,9 @@ export async function getAdminDashboardStats(db: D1Database, periodDays = 30): P
             `SELECT id, COALESCE(name, title) as title, progress_percentage, status FROM projects ORDER BY id DESC LIMIT 4`
         ).all().catch(() => ({ results: [] })),
         db.prepare(
-            `SELECT id, domain_name, expires_at FROM domains ORDER BY expires_at ASC LIMIT 4`
+            `SELECT id, domain_name, expires_at FROM domains
+             WHERE expires_at IS NOT NULL AND expires_at <= date('now', '+30 days')
+             ORDER BY expires_at ASC LIMIT 4`
         ).all().catch(() => ({ results: [] })),
         db.prepare(
             `SELECT id, protocol, service_title, name, company, email, status, created_at 
@@ -91,8 +138,37 @@ export async function getAdminDashboardStats(db: D1Database, periodDays = 30): P
             `SELECT id, name, company, email, phone, status, created_at 
              FROM clients 
              ORDER BY created_at DESC LIMIT 5`
-        ).all()
+        ).all(),
+        db.prepare(
+            `SELECT COUNT(*) as total FROM clients WHERE created_at >= ?`
+        ).bind(cutoffIso).first<{ total: number }>().catch(() => null),
+        db.prepare(
+            `SELECT COUNT(*) as total FROM service_requests WHERE created_at >= ?`
+        ).bind(cutoffIso).first<{ total: number }>().catch(() => null),
+        db.prepare(
+            `SELECT
+                substr(COALESCE(paid_at, due_date, created_at), 1, 7) AS ym,
+                SUM(CASE WHEN type = 'income' AND status = 'paid' THEN amount ELSE 0 END) AS paid_sum,
+                SUM(CASE WHEN type = 'income' AND status IN ('pending', 'reviewing', 'overdue') THEN amount ELSE 0 END) AS pend_sum
+             FROM financial_transactions
+             WHERE COALESCE(paid_at, due_date, created_at) >= ?
+             GROUP BY ym`
+        ).bind(seriesStartIso).all<{ ym: string; paid_sum: number; pend_sum: number }>().catch(() => ({ results: [] }))
     ]);
+
+    const byMonth = new Map<string, { revenue: number; pending: number }>();
+    for (const row of monthlyFinRows?.results || []) {
+        if (row?.ym) {
+            byMonth.set(String(row.ym), {
+                revenue: Number(row.paid_sum || 0),
+                pending: Number(row.pend_sum || 0)
+            });
+        }
+    }
+    const monthlySeries = series12m.map((pt) => {
+        const hit = byMonth.get(pt.ym);
+        return hit ? { ...pt, revenue: hit.revenue, pending: hit.pending } : pt;
+    });
 
     const monthlyRevenue = finStats?.paid_rev ?? 0;
     const pendingReceivables = finStats?.pend_rev ?? 0;
@@ -102,12 +178,14 @@ export async function getAdminDashboardStats(db: D1Database, periodDays = 30): P
     const domainsExpiringSoonList = domRows?.results || [];
 
     return {
-        periodDays,
+        periodDays: safePeriod,
         totalClients: clientsStats?.total ?? 0,
         activeClients: clientsStats?.active ?? 0,
         leadClients: clientsStats?.leads ?? 0,
+        newClientsInPeriod: periodClientsRow?.total ?? 0,
         totalRequests: requestsStats?.total ?? 0,
         pendingRequests: requestsStats?.pending ?? 0,
+        newRequestsInPeriod: periodRequestsRow?.total ?? 0,
         totalProjects: projectsStats?.total ?? 0,
         activeProjects: projectsStats?.active ?? 0,
         totalQuotations: quotationsStats?.total ?? 0,
@@ -118,6 +196,7 @@ export async function getAdminDashboardStats(db: D1Database, periodDays = 30): P
         pendingReceivables,
         openConversations,
         domainsExpiringSoon: domainsExpiringSoonList.length,
+        monthlySeries,
         recentRequests: recentRequests.results || [],
         recentClients: recentClients.results || [],
         recentConversations,

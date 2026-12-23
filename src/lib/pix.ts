@@ -222,7 +222,7 @@ export function renderOfficialPaymentReceiptHtml(opts: {
     const dueDateFmt = formatBrDate(tx.due_date);
     const payerName = client?.company || client?.name || 'Cliente';
     const payerContact = client?.company && client?.name && client.company !== client.name ? client.name : '';
-    const payerDoc = client?.document || '';
+    const payerDoc = client?.tax_id || client?.document || '';
     const payerEmail = client?.email && !String(client.email).endsWith('.local') ? String(client.email) : '';
     const methodLabel = String(tx.payment_method || 'PIX');
 

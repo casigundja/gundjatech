@@ -29,9 +29,11 @@ interface PortalDashboardProps {
 const projectStatusLabel: Record<string, string> = {
     planning: 'Planejamento',
     in_progress: 'Em Execução',
+    reviewing: 'Homologação',
     testing: 'Homologação',
     completed: 'Concluído',
-    on_hold: 'Pausado'
+    on_hold: 'Pausado',
+    canceled: 'Cancelado'
 };
 
 const requestStatusLabel: Record<string, string> = {

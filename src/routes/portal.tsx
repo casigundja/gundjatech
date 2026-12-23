@@ -4,7 +4,7 @@ import { requireAuth } from '../middleware/auth';
 import { rateLimit } from '../middleware/security';
 import { getRequestBody } from '../lib/request';
 import { ensureClientProfile, getPortalDashboard } from '../lib/client-portal';
-import { getFile, streamR2Response } from '../lib/storage';
+import { getFile, streamR2Response, validateUploadMagicBytes } from '../lib/storage';
 import { generatePixPayload, loadBankPaymentSettings, validateReceiptMagicBytes, renderOfficialPaymentReceiptHtml } from '../lib/pix';
 import { renderQrCodeDataUri } from '../lib/qr';
 import {
@@ -28,8 +28,17 @@ import { PortalChatView } from '../views/portal/chat';
 
 export const portalRoutes = new Hono<{ Bindings: Env; Variables: AppVariables }>();
 
-// Exige autenticação em todas as rotas do portal
-portalRoutes.use('*', requireAuth);
+// Exige autenticação e restringe o Portal exclusivamente a contas de cliente (previne poluição/sequestro em `clients` por staff)
+portalRoutes.use('*', requireAuth, async (c, next) => {
+    const user = c.get('user');
+    if (user && user.role !== 'client') {
+        if (c.req.header('accept')?.includes('application/json') || c.req.path.startsWith('/api/')) {
+            return c.json({ error: 'Forbidden', message: 'O Portal do Cliente é exclusivo para contas de clientes.' }, 403);
+        }
+        return c.redirect('/admin/dashboard?error=' + encodeURIComponent('O Portal do Cliente é exclusivo para contas de clientes.'));
+    }
+    return next();
+});
 
 // Helper para obter o client associado ao usuário logado
 async function getClientContext(c: any) {
@@ -136,7 +145,7 @@ portalRoutes.get('/projetos/:id', async (c) => {
     );
 });
 
-portalRoutes.post('/projetos/:id/anexos', async (c) => {
+portalRoutes.post('/projetos/:id/anexos', rateLimit({ keyPrefix: 'portal_project_upload', maxRequests: 20, windowSeconds: 600 }), async (c) => {
     const { user, db, client } = await getClientContext(c);
     const projectId = Number(c.req.param('id'));
 
@@ -146,6 +155,10 @@ portalRoutes.post('/projetos/:id/anexos', async (c) => {
 
     if (!project) {
         return c.text('Projeto não encontrado ou acesso não autorizado.', 404);
+    }
+
+    if (!c.env?.UPLOADS_BUCKET) {
+        return c.redirect(`/portal/projetos/${projectId}?error=${encodeURIComponent('Armazenamento temporariamente indisponível.')}`);
     }
 
     try {
@@ -162,22 +175,28 @@ portalRoutes.post('/projetos/:id/anexos', async (c) => {
         }
 
         const originalName = String(file.name || 'arquivo').trim();
-        const ext = originalName.includes('.') ? originalName.split('.').pop()!.toLowerCase() : '';
+        const ext = originalName.includes('.') ? originalName.split('.').pop()!.toLowerCase().trim() : '';
         const allowedExts = ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'zip', 'txt', 'csv'];
-        if (ext && !allowedExts.includes(ext)) {
-            return c.redirect(`/portal/projetos/${projectId}?error=Formato de arquivo não permitido (.${ext}).`);
+        if (!ext || !allowedExts.includes(ext)) {
+            return c.redirect(`/portal/projetos/${projectId}?error=${encodeURIComponent('Formato de arquivo não permitido ou sem extensão válida.')}`);
+        }
+
+        const buf = await file.arrayBuffer();
+        const magicCheck = validateUploadMagicBytes(buf, ext);
+        if (!magicCheck.valid) {
+            return c.redirect(`/portal/projetos/${projectId}?error=${encodeURIComponent(magicCheck.reason || 'Assinatura do arquivo inválida.')}`);
         }
 
         const safeBase = originalName.replace(/[^a-zA-Z0-9._-]+/g, '_').slice(0, 100);
-        const storageKey = `private/projects/${projectId}/${Date.now()}_${safeBase}`;
-        const mimeType = file.type || 'application/octet-stream';
+        const randBytes = new Uint8Array(8);
+        crypto.getRandomValues(randBytes);
+        const randHex = Array.from(randBytes).map((b) => b.toString(16).padStart(2, '0')).join('');
+        const storageKey = `private/projects/${projectId}/${Date.now()}_${randHex}_${safeBase}`;
+        const mimeType = magicCheck.detectedContentType || 'application/octet-stream';
 
-        if (c.env?.UPLOADS_BUCKET) {
-            const buf = await file.arrayBuffer();
-            await c.env.UPLOADS_BUCKET.put(storageKey, buf, {
-                httpMetadata: { contentType: mimeType }
-            });
-        }
+        await c.env.UPLOADS_BUCKET.put(storageKey, buf, {
+            httpMetadata: { contentType: mimeType, cacheControl: 'private, no-store' }
+        });
 
         await db.prepare(
             `INSERT INTO project_attachments (project_id, user_id, file_name, file_path, file_size, mime_type, is_client_visible, created_at, updated_at)
@@ -186,7 +205,8 @@ portalRoutes.post('/projetos/:id/anexos', async (c) => {
 
         return c.redirect(`/portal/projetos/${projectId}?success=Arquivo enviado com sucesso! Nossa equipe já tem acesso.`);
     } catch (err: any) {
-        return c.redirect(`/portal/projetos/${projectId}?error=${encodeURIComponent(err?.message || 'Erro ao enviar arquivo')}`);
+        console.error('[portal/projetos/anexos] Erro ao enviar arquivo:', err);
+        return c.redirect(`/portal/projetos/${projectId}?error=${encodeURIComponent('Erro ao enviar arquivo. Tente novamente.')}`);
     }
 });
 
@@ -213,7 +233,7 @@ portalRoutes.get('/projetos/:id/anexos/:attId', async (c) => {
 
     const rawPath = String(attachment.file_path || attachment.file_url || attachment.file_name || '').trim();
     const storageKey = rawPath.replace(/^\/?uploads\//, '').replace(/^\/+/, '');
-    if (!storageKey || !c.env.UPLOADS_BUCKET) {
+    if (!storageKey || storageKey.includes('..') || storageKey.includes('\\') || !c.env.UPLOADS_BUCKET) {
         return c.text('Arquivo indisponível no armazenamento.', 404);
     }
 
@@ -288,20 +308,21 @@ portalRoutes.post('/orcamentos/:id/aprovar', async (c) => {
         return c.redirect('/portal/orcamentos?error=Or%C3%A7amento+n%C3%A3o+dispon%C3%ADvel+para+aprova%C3%A7%C3%A3o.');
     }
 
-    // Validação de validade da proposta (CDC Arts. 30/35)
-    if (quote.valid_until) {
-        const validEnd = new Date(`${String(quote.valid_until).slice(0, 10)}T23:59:59Z`).getTime();
+    // Validação de validade da proposta (CDC Arts. 30/35 — coluna real: expires_at)
+    const expiryRaw = quote.expires_at || quote.valid_until;
+    if (expiryRaw) {
+        const validEnd = new Date(`${String(expiryRaw).slice(0, 10)}T23:59:59Z`).getTime();
         if (!isNaN(validEnd) && validEnd < Date.now()) {
             return c.redirect(`/portal/orcamentos/${quoteId}?error=${encodeURIComponent('Este orçamento expirou. Clique em "Solicitar Revisão" ou fale com nossa equipe para atualizar a validade.')}`);
         }
     }
 
-    // Compare-and-swap atômico: evita duplicação de projetos/faturas em duplo clique ou concorrência
+    // Compare-and-swap atômico com validação de validade: evita duplicação de projetos/faturas em duplo clique ou concorrência
     const approveRes = await db.prepare(
-        'UPDATE quotations SET status = "approved", updated_at = datetime("now") WHERE id = ? AND client_id = ? AND status = "sent"'
+        'UPDATE quotations SET status = "approved", updated_at = datetime("now") WHERE id = ? AND client_id = ? AND status = "sent" AND (expires_at IS NULL OR date(expires_at) >= date("now"))'
     ).bind(quoteId, client.id).run();
     if (!approveRes.meta?.changes) {
-        return c.redirect('/portal/orcamentos?error=Este+or%C3%A7amento+j%C3%A1+foi+aprovado+ou+atualizado.');
+        return c.redirect('/portal/orcamentos?error=Este+or%C3%A7amento+j%C3%A1+foi+aprovado,+expirou+ou+foi+atualizado.');
     }
 
     // Cria automaticamente o Projeto em Execução (50%) se ainda não existir para este cliente/título
@@ -684,15 +705,28 @@ portalRoutes.post('/solicitacoes/:id/aprovar', async (c) => {
     let linkedQuote: any = null;
     try {
         linkedQuote = await db.prepare(
-            'SELECT * FROM quotations WHERE service_request_id = ? ORDER BY id DESC LIMIT 1'
-        ).bind(reqId).first();
-    } catch {}
+            'SELECT * FROM quotations WHERE service_request_id = ? AND client_id = ? AND status != "draft" ORDER BY id DESC LIMIT 1'
+        ).bind(reqId, client.id).first();
+    } catch (qErr) {
+        console.error('[portal/solicitacoes/aprovar] Erro ao localizar orçamento vinculado:', qErr);
+    }
 
-    // Valida validade da proposta vinculada (CDC Arts. 30/35) antes de aprovar
-    if (linkedQuote?.valid_until) {
-        const validEnd = new Date(`${String(linkedQuote.valid_until).slice(0, 10)}T23:59:59Z`).getTime();
+    // Valida validade da proposta vinculada (CDC Arts. 30/35 — coluna real: expires_at) antes de aprovar
+    const linkedExpiry = linkedQuote?.expires_at || linkedQuote?.valid_until;
+    if (linkedExpiry) {
+        const validEnd = new Date(`${String(linkedExpiry).slice(0, 10)}T23:59:59Z`).getTime();
         if (!isNaN(validEnd) && validEnd < Date.now()) {
             return c.redirect(`/portal/solicitacoes/${reqId}?error=${encodeURIComponent('O orçamento vinculado expirou. Clique em "Solicitar Revisão" para atualizar a proposta.')}`);
+        }
+    }
+
+    // Lock atômico unificado em `quotations` quando existe proposta vinculada, evitando corrida entre /orcamentos/:id/aprovar e /solicitacoes/:id/aprovar
+    if (linkedQuote?.id) {
+        const quoteLockRes = await db.prepare(
+            'UPDATE quotations SET status = "approved", updated_at = datetime("now") WHERE id = ? AND client_id = ? AND status = "sent" AND (expires_at IS NULL OR date(expires_at) >= date("now"))'
+        ).bind(linkedQuote.id, client.id).run();
+        if (!quoteLockRes.meta?.changes) {
+            return c.redirect(`/portal/solicitacoes/${reqId}?error=Este+or%C3%A7amento+j%C3%A1+foi+aprovado,+expirou+ou+foi+atualizado.`);
         }
     }
 
@@ -702,12 +736,6 @@ portalRoutes.post('/solicitacoes/:id/aprovar', async (c) => {
     if (!reqLockRes.meta?.changes) {
         return c.redirect(`/portal/solicitacoes/${reqId}?error=Esta+solicita%C3%A7%C3%A3o+j%C3%A1+foi+aprovada.`);
     }
-
-    try {
-        await db.prepare(
-            'UPDATE quotations SET status = "approved", updated_at = datetime("now") WHERE service_request_id = ? AND status = "sent"'
-        ).bind(reqId).run();
-    } catch {}
 
     // Cria automaticamente o Projeto em Execução (50%) e move a solicitação para Em Execução (in_progress)
     const projectName = String(linkedQuote?.title || request.service_title || request.title || `Projeto • ${request.protocol || reqId}`).trim();
@@ -771,11 +799,9 @@ portalRoutes.post('/solicitacoes/:id/aprovar', async (c) => {
             ).run();
             createdInvoiceId = Number(invRes?.meta?.last_row_id || 0) || undefined;
         }
-    } catch {}
-
-    await db.prepare(
-        'UPDATE service_requests SET status = "in_progress", updated_at = datetime("now") WHERE id = ?'
-    ).bind(reqId).run();
+    } catch (err) {
+        console.error('[portal/solicitacoes/aprovar] Erro ao provisionar projeto/etapas/fatura:', err);
+    }
 
     await recordRequestTimeline(db, {
         serviceRequestId: reqId,

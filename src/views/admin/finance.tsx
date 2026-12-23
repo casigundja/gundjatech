@@ -327,25 +327,38 @@ export const AdminFinanceView: FC<AdminFinanceProps> = ({
                                                             </button>
                                                         </form>
                                                     )}
-                                                    <form
-                                                        action={`/admin/financeiro/${t.id}/excluir`}
-                                                        method="post"
-                                                        class="inline-block m-0"
-                                                        data-confirm="Deseja realmente excluir este lançamento financeiro permanentemente?"
-                                                    >
-                                                        <button
-                                                            type="submit"
-                                                            class="gt-btn-danger-ghost gt-btn-icon-only"
-                                                            title="Excluir lançamento"
-                                                            aria-label="Excluir lançamento"
+                                                    {t.status !== 'paid' ? (
+                                                        <form
+                                                            action={`/admin/financeiro/${t.id}/excluir`}
+                                                            method="post"
+                                                            class="inline-block m-0"
+                                                            data-confirm="Deseja realmente excluir este lançamento financeiro permanentemente?"
+                                                        >
+                                                            <button
+                                                                type="submit"
+                                                                class="gt-btn-danger-ghost gt-btn-icon-only"
+                                                                title="Excluir lançamento"
+                                                                aria-label="Excluir lançamento"
+                                                            >
+                                                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                                    <path d="M3 6h18" />
+                                                                    <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                                                                    <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                                                                </svg>
+                                                            </button>
+                                                        </form>
+                                                    ) : (
+                                                        <span
+                                                            class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-[#8C95AA]/60 cursor-not-allowed"
+                                                            title="Trava Contábil: faturas pagas são protegidas e não podem ser excluídas"
+                                                            aria-label="Fatura protegida por trava contábil"
                                                         >
                                                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                                                <path d="M3 6h18" />
-                                                                <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
-                                                                <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                                                                <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+                                                                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
                                                             </svg>
-                                                        </button>
-                                                    </form>
+                                                        </span>
+                                                    )}
                                                 </div>
                                             </td>
                                         </tr>

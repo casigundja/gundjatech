@@ -12,7 +12,7 @@ const PUBLIC_CACHEABLE_PATHS = new Set([
 ]);
 
 const SENSITIVE_NO_STORE_RE =
-    /^\/(admin|portal|minha-conta|login|cadastro|auth|esqueci-senha|redefinir-senha|ativar-conta|solicitar-orcamento|solicitar-servico|acompanhar-solicitacao|api\/account|api\/uploads)(\/|$)/;
+    /^\/(admin|portal|minha-conta|login|cadastro|auth|esqueci-minha-senha|esqueci-senha|redefinir-senha|ativar-conta|solicitar-orcamento|solicitar-servico|acompanhar-solicitacao|api\/account|api\/uploads)(\/|$)/;
 
 function parseCookieValue(cookieHeader: string | undefined, name: string): string | null {
     if (!cookieHeader) return null;
@@ -241,9 +241,20 @@ export const csrfProtection: MiddlewareHandler<{ Bindings: Env; Variables: AppVa
         }
     }
 
-    // Camada 2: Validação Double-Submit CSRF quando o cliente possui cookie gt_csrf
+    // Camada 2: Validação Double-Submit CSRF (fail-closed contra adulteração do cookie gt_csrf)
     const csrfCookie = parseCookieValue(c.req.header('cookie'), CSRF_COOKIE_NAME);
-    if (isValidCsrfToken(csrfCookie)) {
+    const hasCsrfCookie = csrfCookie !== null;
+    const headerCsrf = (c.req.header('x-csrf-token') || '').trim();
+    if (hasCsrfCookie || headerCsrf) {
+        if (!isValidCsrfToken(csrfCookie)) {
+            return c.json(
+                {
+                    error: 'Forbidden',
+                    message: 'Cookie CSRF inválido ou adulterado. Recarregue a página e tente novamente.'
+                },
+                403
+            );
+        }
         const submittedToken = await extractSubmittedCsrfToken(c);
         if (!submittedToken || !timingSafeEqual(submittedToken, csrfCookie)) {
             return c.json(

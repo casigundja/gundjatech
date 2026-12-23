@@ -7,12 +7,12 @@ import {
     recordLoginFailure,
     clearLoginFailures
 } from '../middleware/security';
-import { verifyPassword, hashPassword, validatePasswordPolicy } from '../lib/password';
+import { verifyPassword, hashPassword, validatePasswordPolicy, MAX_PASSWORD_LENGTH } from '../lib/password';
 import { createSession, destroySession, destroyAllUserSessions, destroyAllUserSessionsExcept } from '../lib/session';
 import { findUserByEmail, createUser, updateUserPassword } from '../lib/users';
 import { logActivity, getRequestAuditMeta } from '../lib/audit';
 import { generateRandomToken, sha256Hex, timingSafeEqual } from '../lib/crypto';
-import { sendPasswordResetEmail, sendEmail, renderEmailTemplate, escapeEmailHtml } from '../lib/email';
+import { sendPasswordResetEmail, sendPortalInviteEmail, sendEmail, renderEmailTemplate, escapeEmailHtml } from '../lib/email';
 import { renderAuthBladePage } from '../views/auth-blade-templates';
 
 export const authRoutes = new Hono<{ Bindings: Env; Variables: AppVariables }>();
@@ -33,17 +33,27 @@ authRoutes.get('/login', requireGuest, (c) => {
     );
 });
 
+// Hash dummy PBKDF2-SHA256 (100k iterações) para mitigar timing side-channel quando o e-mail não existe
+const DUMMY_PBKDF2_HASH = 'pbkdf2_sha256$100000$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+
 authRoutes.post('/login', rateLimit({ keyPrefix: 'auth_login', maxRequests: 15, windowSeconds: 300 }), async (c) => {
     const body = await c.req.parseBody();
     const email = String(body.email || '').trim().toLowerCase();
     const password = String(body.password || '');
-    const remember = body.remember === '1' || body.remember === 'true';
+    const remember = body.remember === '1' || body.remember === 'true' || body.remember === 'on';
 
     if (!email || !password) {
         if (c.req.header('accept')?.includes('application/json')) {
             return c.json({ error: 'Credenciais inválidas', message: 'Preencha todos os campos.' }, 422);
         }
         return c.redirect('/login?error=' + encodeURIComponent('Preencha seu e-mail e senha.'));
+    }
+
+    if (password.length > MAX_PASSWORD_LENGTH) {
+        if (c.req.header('accept')?.includes('application/json')) {
+            return c.json({ error: 'Unauthorized', message: 'As credenciais informadas não correspondem aos nossos registros.' }, 401);
+        }
+        return c.redirect('/login?error=' + encodeURIComponent('E-mail ou senha incorretos.'));
     }
 
     const lockState = await checkLoginProgressiveLock(c, email);
@@ -59,12 +69,31 @@ authRoutes.post('/login', rateLimit({ keyPrefix: 'auth_login', maxRequests: 15, 
     const auditMeta = getRequestAuditMeta(c);
     const user = await findUserByEmail(c.env.DB, email);
     if (!user) {
+        await verifyPassword(password, DUMMY_PBKDF2_HASH);
         await recordLoginFailure(c, email);
         await logActivity(c.env.DB, {
             action: 'auth.login_failed',
             modelType: 'User',
             ...auditMeta,
             metadata: { email, reason: 'user_not_found' }
+        });
+        if (c.req.header('accept')?.includes('application/json')) {
+            return c.json({ error: 'Unauthorized', message: 'As credenciais informadas não correspondem aos nossos registros.' }, 401);
+        }
+        return c.redirect('/login?error=' + encodeURIComponent('E-mail ou senha incorretos.'));
+    }
+
+    const { valid, needsRehash } = await verifyPassword(password, user.password);
+
+    if (!valid) {
+        await recordLoginFailure(c, email);
+        await logActivity(c.env.DB, {
+            userId: user.id,
+            action: 'auth.login_failed',
+            modelType: 'User',
+            modelId: user.id,
+            ...auditMeta,
+            metadata: { email, reason: 'invalid_password' }
         });
         if (c.req.header('accept')?.includes('application/json')) {
             return c.json({ error: 'Unauthorized', message: 'As credenciais informadas não correspondem aos nossos registros.' }, 401);
@@ -85,24 +114,6 @@ authRoutes.post('/login', rateLimit({ keyPrefix: 'auth_login', maxRequests: 15, 
             return c.json({ error: 'Forbidden', message: 'Esta conta de usuário está desativada.' }, 403);
         }
         return c.redirect('/login?error=' + encodeURIComponent('Sua conta de usuário está desativada.'));
-    }
-
-    const { valid, needsRehash } = await verifyPassword(password, user.password);
-
-    if (!valid) {
-        await recordLoginFailure(c, email);
-        await logActivity(c.env.DB, {
-            userId: user.id,
-            action: 'auth.login_failed',
-            modelType: 'User',
-            modelId: user.id,
-            ...auditMeta,
-            metadata: { email, reason: 'invalid_password' }
-        });
-        if (c.req.header('accept')?.includes('application/json')) {
-            return c.json({ error: 'Unauthorized', message: 'As credenciais informadas não correspondem aos nossos registros.' }, 401);
-        }
-        return c.redirect('/login?error=' + encodeURIComponent('E-mail ou senha incorretos.'));
     }
 
     await clearLoginFailures(c, email);
@@ -271,7 +282,9 @@ authRoutes.post('/logout-all', requireAuth, async (c) => {
 authRoutes.get('/cadastro', requireGuest, (c) => {
     return c.html(
         renderAuthBladePage('register', {
-            error: c.req.query('error') || null
+            error: c.req.query('error') || null,
+            status: c.req.query('status') || null,
+            email: c.req.query('email') || null
         })
     );
 });
@@ -281,34 +294,48 @@ authRoutes.post('/cadastro', rateLimit({ keyPrefix: 'auth_register', maxRequests
     const name = String(body.name || '').trim();
     const email = String(body.email || '').trim().toLowerCase();
     const password = String(body.password || '');
+    const passwordConfirmation = body.password_confirmation !== undefined ? String(body.password_confirmation) : undefined;
     const company = String(body.company || body.company_name || '').trim();
     const phone = String(body.phone || '').trim();
+    const accept = c.req.header('accept') || '';
+    const wantsHtml = accept.includes('text/html') && !accept.includes('application/json');
 
     const pwdCheck = validatePasswordPolicy(password);
     if (!name || !email || !pwdCheck.valid) {
         const msg = !name || !email
             ? 'Preencha nome, e-mail e uma senha segura.'
             : (pwdCheck.message || 'A senha informada não atende à política mínima de segurança.');
-        const accept = c.req.header('accept') || '';
-        if (accept.includes('text/html') && !accept.includes('application/json')) {
-            return c.redirect('/cadastro?error=' + encodeURIComponent(msg));
+        if (wantsHtml) {
+            return c.redirect('/cadastro?error=' + encodeURIComponent(msg) + '&email=' + encodeURIComponent(email));
         }
         return c.json({ error: 'Campos inválidos', message: msg }, 422);
     }
 
+    if ((passwordConfirmation !== undefined || wantsHtml) && password !== (passwordConfirmation ?? '')) {
+        const msg = 'A confirmação de senha não confere com a senha informada.';
+        if (wantsHtml) {
+            return c.redirect('/cadastro?error=' + encodeURIComponent(msg) + '&email=' + encodeURIComponent(email));
+        }
+        return c.json({ error: 'Confirmação inválida', message: msg }, 422);
+    }
+
     const existingUser = await findUserByEmail(c.env.DB, email);
     if (existingUser) {
-        return c.json({ error: 'Email já cadastrado', message: 'Este endereço de e-mail já possui uma conta.' }, 422);
+        const msg = 'Este endereço de e-mail já possui uma conta. Faça login ou utilize "Esqueceu a senha?".';
+        if (wantsHtml) {
+            return c.redirect('/cadastro?error=' + encodeURIComponent(msg) + '&email=' + encodeURIComponent(email));
+        }
+        return c.json({ error: 'Email já cadastrado', message: msg }, 422);
     }
 
     // Regra de Governança & Segurança:
     // Impede criação de usuários fantasmas/desnecessários em /cadastro se o e-mail não possuir
     // um cadastro de cliente (ainda sem usuário vinculado) com Orçamento Enviado/Aprovado, Projeto Ativo ou Serviço Contínuo.
-    let authorizedClient: { id: number } | null = null;
+    let authorizedClient: { id: number; name?: string | null; phone?: string | null; company?: string | null } | null = null;
     try {
         if (c.env.DB) {
             const clientRow = await c.env.DB.prepare(
-                `SELECT c.id
+                `SELECT c.id, c.name, c.phone, c.company
                  FROM clients c
                  WHERE lower(c.email) = lower(?)
                    AND c.user_id IS NULL
@@ -319,7 +346,7 @@ authRoutes.post('/cadastro', rateLimit({ keyPrefix: 'auth_register', maxRequests
                        OR EXISTS (SELECT 1 FROM advertising_campaigns a WHERE a.client_id = c.id AND a.status = 'active')
                    )
                  LIMIT 1`
-            ).bind(email).first<{ id: number }>();
+            ).bind(email).first<{ id: number; name?: string | null; phone?: string | null; company?: string | null }>();
             authorizedClient = clientRow || null;
         }
     } catch {}
@@ -332,45 +359,46 @@ authRoutes.post('/cadastro', rateLimit({ keyPrefix: 'auth_register', maxRequests
         return c.redirect('/cadastro?error=' + encodeURIComponent(msg));
     }
 
-    const passwordHash = await hashPassword(password);
+    // Segurança Multi-Tenant (Anti-Account Takeover):
+    // Nunca autentica imediatamente um cadastro por e-mail não verificado nem usa a senha enviada sem comprovar posse da caixa postal.
+    // Provisiona a conta com senha aleatória de alta entropia e envia link assinado de ativação para o e-mail oficial do cliente.
+    const randomInitialHash = await hashPassword(generateRandomToken(32));
     const newUser = await createUser(c.env.DB, {
-        name,
+        name: String(authorizedClient.name || name).trim(),
         email,
-        passwordHash,
+        passwordHash: randomInitialHash,
         role: 'client',
-        phone,
-        company
+        phone: authorizedClient.phone || phone || null,
+        company: authorizedClient.company || company || null
     });
+
+    const activationToken = generateRandomToken(32);
+    const activationTokenHash = await sha256Hex(activationToken);
+    await c.env.DB.prepare(
+        `INSERT INTO password_reset_tokens (email, token, created_at)
+         VALUES (?, ?, datetime('now'))
+         ON CONFLICT(email) DO UPDATE SET token = excluded.token, created_at = datetime('now')`
+    ).bind(email, activationTokenHash).run();
+
+    const baseUrl = (c.env.APP_URL || new URL(c.req.url).origin).replace(/\/+$/, '');
+    const activationUrl = `${baseUrl}/redefinir-senha/${activationToken}?email=${encodeURIComponent(email)}`;
+    await sendPortalInviteEmail(c.env, email, newUser.name, activationUrl);
 
     await logActivity(c.env.DB, {
         userId: newUser.id,
-        action: 'auth.register',
+        action: 'auth.register_activation_sent',
         modelType: 'User',
         modelId: newUser.id,
         ...getRequestAuditMeta(c),
         metadata: { client_id: newUser.client_id ?? null }
     });
 
-    const previousBrowserSessionId = c.get('sessionId');
-    if (previousBrowserSessionId) {
-        await destroySession(c.env, previousBrowserSessionId);
-    }
-
-    const { cookieHeader } = await createSession(
-        c.env,
-        newUser,
-        c.req.header('cf-connecting-ip'),
-        c.req.header('user-agent'),
-        false
-    );
-
-    c.header('Set-Cookie', cookieHeader);
-
+    const activationMsg = 'Para proteger seus dados, enviamos um link seguro de ativação para o seu e-mail cadastrado. Acesse sua caixa de entrada para definir sua senha e entrar no Portal.';
     if (c.req.header('accept')?.includes('application/json')) {
-        return c.json({ ok: true, message: 'Cadastro realizado com sucesso!', user: newUser }, 201);
+        return c.json({ ok: true, activation_required: true, message: activationMsg }, 202);
     }
 
-    return c.redirect('/portal/dashboard');
+    return c.redirect('/login?status=' + encodeURIComponent(activationMsg) + '&email=' + encodeURIComponent(email));
 });
 
 // ----------------------------------------------------
@@ -438,13 +466,25 @@ authRoutes.post('/redefinir-senha', rateLimit({ keyPrefix: 'auth_reset', maxRequ
     const token = String(body.token || '');
     const email = String(body.email || '').trim().toLowerCase();
     const password = String(body.password || '');
+    const passwordConfirmation = body.password_confirmation !== undefined ? String(body.password_confirmation) : undefined;
+    const accept = c.req.header('accept') || '';
+    const wantsHtml = accept.includes('text/html') && !accept.includes('application/json');
 
     const pwdCheck = validatePasswordPolicy(password);
     if (!token || !email || !pwdCheck.valid) {
-        return c.json({
-            error: 'Dados inválidos',
-            message: !token || !email ? 'Token e e-mail são obrigatórios.' : pwdCheck.message
-        }, 422);
+        const msg = !token || !email ? 'Token e e-mail são obrigatórios.' : (pwdCheck.message || 'Senha inválida.');
+        if (wantsHtml && token) {
+            return c.redirect(`/redefinir-senha/${encodeURIComponent(token)}?email=${encodeURIComponent(email)}&error=${encodeURIComponent(msg)}`);
+        }
+        return c.json({ error: 'Dados inválidos', message: msg }, 422);
+    }
+
+    if (passwordConfirmation !== undefined && password !== passwordConfirmation) {
+        const msg = 'A confirmação de senha não confere com a nova senha.';
+        if (wantsHtml) {
+            return c.redirect(`/redefinir-senha/${encodeURIComponent(token)}?email=${encodeURIComponent(email)}&error=${encodeURIComponent(msg)}`);
+        }
+        return c.json({ error: 'Confirmação inválida', message: msg }, 422);
     }
 
     const resetRecord = await c.env.DB.prepare(
@@ -455,18 +495,17 @@ authRoutes.post('/redefinir-senha', rateLimit({ keyPrefix: 'auth_reset', maxRequ
 
     const providedHash = await sha256Hex(token);
     const tokenMatches = Boolean(
-        resetRecord &&
-        (timingSafeEqual(resetRecord.token, providedHash) || timingSafeEqual(resetRecord.token, token))
+        resetRecord && timingSafeEqual(resetRecord.token, providedHash)
     );
 
-    let isExpired = false;
+    let isExpired = true;
     if (resetRecord?.created_at) {
         const normalizedIso = resetRecord.created_at.includes('T')
             ? resetRecord.created_at
             : resetRecord.created_at.replace(' ', 'T') + 'Z';
         const createdMs = Date.parse(normalizedIso);
-        if (Number.isFinite(createdMs) && Date.now() - createdMs > PASSWORD_RESET_TTL_MS) {
-            isExpired = true;
+        if (Number.isFinite(createdMs) && Date.now() - createdMs <= PASSWORD_RESET_TTL_MS) {
+            isExpired = false;
         }
     }
 

@@ -143,20 +143,26 @@ export const PortalChatView: FC<PortalChatProps> = ({
                     </div>
 
                     <div class="gt-chat-composer p-3.5 sm:p-4 border-t border-white/10">
-                        <form action={`/portal/atendimento/${conversation?.id || 1}/mensagem`} method="post" class="flex items-center gap-2.5 m-0">
-                            <input
-                                id="portal-chat-input"
-                                type="text"
-                                name="message"
-                                required
-                                placeholder="Digite sua mensagem aqui..."
-                                class="flex-1 min-w-0 px-4 py-2.5 rounded-xl border border-white/15 bg-[#032033] text-xs text-white"
-                            />
-                            <button type="submit" class="gt-btn-primary gt-btn-sm shrink-0">
-                                <span>Enviar</span>
-                                <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
-                            </button>
-                        </form>
+                        {conversation?.id ? (
+                            <form action={`/portal/atendimento/${conversation.id}/mensagem`} method="post" class="flex items-center gap-2.5 m-0">
+                                <input
+                                    id="portal-chat-input"
+                                    type="text"
+                                    name="message"
+                                    required
+                                    placeholder="Digite sua mensagem aqui..."
+                                    class="flex-1 min-w-0 px-4 py-2.5 rounded-xl border border-white/15 bg-[#032033] text-xs text-white"
+                                />
+                                <button type="submit" class="gt-btn-primary gt-btn-sm shrink-0">
+                                    <span>Enviar</span>
+                                    <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+                                </button>
+                            </form>
+                        ) : (
+                            <div class="text-xs text-[#8C95AA] text-center py-2">
+                                Recarregue a página para iniciar uma nova sessão de atendimento.
+                            </div>
+                        )}
                     </div>
                 </div>
 

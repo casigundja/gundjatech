@@ -351,19 +351,33 @@ chatRoutes.post('/message', rateLimit({ keyPrefix: 'chat_message', maxRequests: 
             });
         } catch {}
     } else if (alreadyHandedOff) {
-        // Conversa já transferida para humano: encaminha novas mensagens do site para o WhatsApp do Diretor
-        try {
-            await sendDirectorWhatsAppAlert(c.env, {
-                conversationId: convId,
-                visitorName,
-                visitorEmail: conversation?.visitor_email || null,
-                visitorPhone: conversation?.visitor_phone || null,
-                serviceTopic: conversation?.subject || null,
-                message,
-                originUrl,
-                isFollowUp: true
-            });
-        } catch {}
+        // Conversa já transferida para humano: encaminha novas mensagens com cooldown anti-spam (5 min por conversa)
+        let shouldNotifyDirector = true;
+        const cdKey = `wa:director:alert_cd:${convId}`;
+        if (c.env?.KV_CACHE) {
+            try {
+                const recentAlert = await c.env.KV_CACHE.get(cdKey);
+                if (recentAlert) {
+                    shouldNotifyDirector = false;
+                } else {
+                    await c.env.KV_CACHE.put(cdKey, '1', { expirationTtl: 300 });
+                }
+            } catch {}
+        }
+        if (shouldNotifyDirector) {
+            try {
+                await sendDirectorWhatsAppAlert(c.env, {
+                    conversationId: convId,
+                    visitorName,
+                    visitorEmail: conversation?.visitor_email || null,
+                    visitorPhone: conversation?.visitor_phone || null,
+                    serviceTopic: conversation?.subject || null,
+                    message,
+                    originUrl,
+                    isFollowUp: true
+                });
+            } catch {}
+        }
     } else if (shouldRunAi) {
         const agent = new AutonomousCrmAgent(c.env);
         aiReply = await agent.handleIncomingMessage(convId, message, visitorName);
