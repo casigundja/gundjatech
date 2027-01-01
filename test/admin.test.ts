@@ -456,15 +456,30 @@ function createAdminMockEnv() {
                                     id: sId,
                                     project_id: Number(params[0]),
                                     title: params[1],
+                                    description: params.length >= 4 ? params[2] : null,
                                     status: 'pending',
-                                    sort_order: 0,
+                                    sort_order: params.length >= 4 ? Number(params[3] || 0) : 0,
                                     created_at: new Date().toISOString()
                                 });
                                 return { success: true, meta: { last_row_id: sId } };
                             }
+                            if (q.includes('update project_stages') && q.includes('set title =')) {
+                                const st = data.project_stages.find(x => x.id === Number(params[3]));
+                                if (st) {
+                                    st.title = params[0];
+                                    st.description = params[1];
+                                    st.sort_order = Number(params[2]);
+                                }
+                                return { success: true };
+                            }
                             if (q.includes('update project_stages')) {
                                 const st = data.project_stages.find(x => x.id === Number(params[2]));
                                 if (st) st.status = params[0];
+                                return { success: true };
+                            }
+                            if (q.includes('delete from project_stages where id =')) {
+                                const idx = data.project_stages.findIndex(x => x.id === Number(params[0]) && x.project_id === Number(params[1]));
+                                if (idx >= 0) data.project_stages.splice(idx, 1);
                                 return { success: true };
                             }
                             if (q.includes('insert into financial_transactions')) {
@@ -1094,10 +1109,33 @@ describe('Fase 4 • Módulo 5 & 6: Painel Administrativo Core & Avançado (/adm
                 'Cookie': adminCookie,
                 'Content-Type': 'application/x-www-form-urlencoded'
             },
-            body: 'title=Deploy+Serverless+no+Edge'
+            body: 'title=Deploy+Serverless+no+Edge&description=Publicar+no+Cloudflare+Workers'
         }, env);
         expect(stageRes.status).toBe(302);
-        expect(data.project_stages.some(s => s.title === 'Deploy Serverless no Edge')).toBe(true);
+        const addedStage = data.project_stages.find(s => s.title === 'Deploy Serverless no Edge');
+        expect(addedStage).toBeDefined();
+
+        // POST Editar Etapa
+        const editStageRes = await app.request(`/admin/projetos/1/etapas/${addedStage!.id}/editar`, {
+            method: 'POST',
+            headers: {
+                'Cookie': adminCookie,
+                'Content-Type': 'application/x-www-form-urlencoded'
+            },
+            body: 'title=Deploy+Edge+Atualizado&description=DNS+e+SSL+finalizados&sort_order=3'
+        }, env);
+        expect(editStageRes.status).toBe(302);
+        expect(addedStage!.title).toBe('Deploy Edge Atualizado');
+        expect(addedStage!.description).toBe('DNS e SSL finalizados');
+        expect(addedStage!.sort_order).toBe(3);
+
+        // POST Excluir Etapa
+        const delStageRes = await app.request(`/admin/projetos/1/etapas/${addedStage!.id}/excluir`, {
+            method: 'POST',
+            headers: { 'Cookie': adminCookie }
+        }, env);
+        expect(delStageRes.status).toBe(302);
+        expect(data.project_stages.some(s => s.id === addedStage!.id)).toBe(false);
 
         // POST Toggle Etapa
         const toggleStageRes = await app.request('/admin/projetos/1/etapas/1/toggle', {

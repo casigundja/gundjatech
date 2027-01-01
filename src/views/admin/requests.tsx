@@ -5,6 +5,7 @@ import { formatMoney, isNegomilErpContext } from '../../lib/erp';
 interface AdminRequestsProps {
     currentUser: any;
     requests: any[];
+    orphanChatCount?: number;
     requestDetail?: any;
     history?: any[];
     linkedQuotation?: any;
@@ -98,6 +99,7 @@ function parseStructuredDescription(raw?: string | null): Array<{ key: string; v
 export const AdminRequestsView: FC<AdminRequestsProps> = ({
     currentUser,
     requests = [],
+    orphanChatCount = 0,
     requestDetail,
     history = [],
     linkedQuotation = null,
@@ -848,9 +850,26 @@ export const AdminRequestsView: FC<AdminRequestsProps> = ({
                         Analise briefings de clientes, qualifique leads, converta em projetos e gere orçamentos formais.
                     </p>
                 </div>
-                <a href="/admin/orcamentos" class="gt-btn-outline gt-btn-sm">
-                    <span>Ver Orçamentos</span>
-                </a>
+                <div class="flex items-center gap-2 flex-wrap">
+                    {orphanChatCount > 0 && (
+                        <form
+                            action="/admin/solicitacoes/limpar-chats"
+                            method="post"
+                            class="m-0"
+                            onsubmit={`return confirm('Remover ${orphanChatCount} chat(s) avulso(s) (CHAT-*) sem orçamento nem projeto vinculado? As conversas completas permanecem salvas em Atendimento.')`}
+                        >
+                            <button type="submit" data-loading-text="Limpando..." class="gt-btn-outline gt-btn-sm">
+                                <span>Limpar Chats Avulsos ({orphanChatCount})</span>
+                            </button>
+                        </form>
+                    )}
+                    <a href="/admin/atendimento" class="gt-btn-outline gt-btn-sm">
+                        <span>Inbox de Atendimento</span>
+                    </a>
+                    <a href="/admin/orcamentos" class="gt-btn-outline gt-btn-sm">
+                        <span>Ver Orçamentos</span>
+                    </a>
+                </div>
             </div>
 
             {/* 4 KPIs Executivos Compactos */}

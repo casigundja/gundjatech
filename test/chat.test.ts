@@ -200,4 +200,48 @@ describe('Fase 4 - Módulo 3: Chat ao Vivo & Autonomous CRM AI', () => {
         expect(data.crm_stage).toBe('handoff_human');
         expect(data.ai_enabled).toBe(false);
     });
+
+    it('não deve criar registro em service_requests ao iniciar chat do site (isolamento Inbox vs Solicitações)', async () => {
+        const executedSql: string[] = [];
+        const mockDb = {
+            prepare(sql: string) {
+                return {
+                    bind(..._args: any[]) {
+                        return {
+                            first: async () => null,
+                            all: async () => ({ results: [] }),
+                            run: async () => {
+                                executedSql.push(sql);
+                                return { success: true, meta: { last_row_id: 42 } };
+                            }
+                        };
+                    },
+                    first: async () => null,
+                    all: async () => ({ results: [] }),
+                    run: async () => {
+                        executedSql.push(sql);
+                        return { success: true, meta: { last_row_id: 42 } };
+                    }
+                };
+            }
+        };
+
+        const res = await app.request('/api/chat/start', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                nome: 'Pedro Visitante',
+                email: 'pedro@outlook.com',
+                mensagem: 'o que é a negomil?'
+            })
+        }, { DB: mockDb } as any);
+
+        expect(res.status).toBe(201);
+        const data = (await res.json()) as any;
+        expect(data.ok).toBe(true);
+        expect(data.request_created).toBe(false);
+        expect(executedSql.some((s) => /insert\s+into\s+conversations\b/i.test(s))).toBe(true);
+        expect(executedSql.some((s) => /insert\s+into\s+conversation_messages\b/i.test(s))).toBe(true);
+        expect(executedSql.some((s) => /insert\s+into\s+service_requests\b/i.test(s))).toBe(false);
+    });
 });

@@ -654,7 +654,7 @@
                     saveLiveSession();
 
                     var confirmLines = [];
-                    if (data.protocol) {
+                    if (data.request_created && data.protocol) {
                         confirmLines.push(L("Atendimento conectado! Protocolo: ") + data.protocol + ".");
                     } else {
                         confirmLines.push(copy.fim);

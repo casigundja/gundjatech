@@ -232,7 +232,7 @@ export const AdminProjectsView: FC<AdminProjectsProps> = ({
                                 <span class="gt-badge gt-badge-info">{completedStages}/{stages.length} concluídas</span>
                             </div>
 
-                            <div class="space-y-2" style="max-height: 236px; overflow-y: auto; padding-right: 4px;">
+                            <div class="space-y-2" style="max-height: 360px; overflow-y: auto; padding-right: 4px;">
                                 {stages.length === 0 ? (
                                     <div class="gtb-surface-box rounded-xl p-5 text-center text-xs text-[#8C95AA]">
                                         Nenhuma etapa cadastrada ainda. Adicione o primeiro marco abaixo.
@@ -240,41 +240,142 @@ export const AdminProjectsView: FC<AdminProjectsProps> = ({
                                 ) : (
                                     stages.map((s, idx) => {
                                         const isDone = s.status === 'completed';
+                                        const isLocked = projectDetail.status === 'completed' || projectDetail.status === 'canceled';
+                                        const editFormId = `gt-stage-edit-${s.id}`;
                                         return (
-                                            <div class="gtb-surface-box rounded-xl px-3.5 py-2 flex items-center justify-between gap-3">
-                                                <div class="flex items-center gap-2.5 min-w-0">
-                                                    <span
-                                                        style={`width: 26px; height: 26px; min-width: 26px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; flex-shrink: 0; ${
-                                                            isDone
-                                                                ? 'background: #10B981; color: #FFFFFF;'
-                                                                : 'background: #063B5C; color: #F2C230;'
-                                                        }`}
-                                                    >
-                                                        {isDone ? (
-                                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-                                                                <polyline points="20 6 9 17 4 12" />
-                                                            </svg>
-                                                        ) : (
-                                                            idx + 1
-                                                        )}
-                                                    </span>
-                                                    <div class="min-w-0">
-                                                        <div class={`text-xs font-bold truncate ${isDone ? 'line-through text-[#8C95AA]' : 'text-white'}`}>
-                                                            {s.title}
+                                            <div class="gtb-surface-box rounded-xl px-3.5 py-2.5 space-y-2">
+                                                <div class="flex items-center justify-between gap-2.5">
+                                                    <div class="flex items-center gap-2.5 min-w-0">
+                                                        <span
+                                                            style={`width: 26px; height: 26px; min-width: 26px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; flex-shrink: 0; ${
+                                                                isDone
+                                                                    ? 'background: #10B981; color: #FFFFFF;'
+                                                                    : 'background: #063B5C; color: #F2C230;'
+                                                            }`}
+                                                        >
+                                                            {isDone ? (
+                                                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                                                                    <polyline points="20 6 9 17 4 12" />
+                                                                </svg>
+                                                            ) : (
+                                                                idx + 1
+                                                            )}
+                                                        </span>
+                                                        <div class="min-w-0">
+                                                            <div class={`text-xs font-bold truncate ${isDone ? 'line-through text-[#8C95AA]' : 'text-white'}`} title={s.title}>
+                                                                {s.title}
+                                                            </div>
+                                                            {s.description && <div class="text-[11px] text-[#8C95AA] mt-0.5">{s.description}</div>}
                                                         </div>
-                                                        {s.description && <div class="text-[11px] text-[#8C95AA] mt-0.5">{s.description}</div>}
                                                     </div>
+
+                                                    {!isLocked && (
+                                                        <div class="inline-flex items-center gap-1.5 shrink-0">
+                                                            <button
+                                                                type="button"
+                                                                class="gt-btn-outline gt-btn-xs"
+                                                                title="Editar título, descrição ou ordem desta etapa"
+                                                                onclick={`var f=document.getElementById('${editFormId}');if(f){var h=f.style.display==='none';f.style.display=h?'block':'none';if(h){var i=f.querySelector('input[name=title]');if(i)i.focus();}}`}
+                                                            >
+                                                                Editar
+                                                            </button>
+
+                                                            <form action={`/admin/projetos/${projectDetail.id}/etapas/${s.id}/toggle`} method="post" class="m-0">
+                                                                <button
+                                                                    type="submit"
+                                                                    data-loading-text="..."
+                                                                    class={isDone ? 'gt-btn-outline gt-btn-xs' : 'gt-btn-petrol gt-btn-xs'}
+                                                                >
+                                                                    {isDone ? 'Reabrir' : 'Concluir'}
+                                                                </button>
+                                                            </form>
+
+                                                            <form
+                                                                action={`/admin/projetos/${projectDetail.id}/etapas/${s.id}/excluir`}
+                                                                method="post"
+                                                                class="m-0"
+                                                                onsubmit="return confirm('Deseja realmente remover esta etapa do cronograma?')"
+                                                            >
+                                                                <button
+                                                                    type="submit"
+                                                                    class="gt-btn-danger-ghost gt-btn-icon-only"
+                                                                    title="Excluir etapa"
+                                                                    aria-label="Excluir etapa"
+                                                                >
+                                                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                                        <path d="M3 6h18" />
+                                                                        <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                                                                        <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                                                                    </svg>
+                                                                </button>
+                                                            </form>
+                                                        </div>
+                                                    )}
                                                 </div>
 
-                                                <form action={`/admin/projetos/${projectDetail.id}/etapas/${s.id}/toggle`} method="post" class="m-0 shrink-0">
-                                                    <button
-                                                        type="submit"
-                                                        data-loading-text="..."
-                                                        class={isDone ? 'gt-btn-outline gt-btn-xs' : 'gt-btn-petrol gt-btn-xs'}
+                                                {!isLocked && (
+                                                    <form
+                                                        id={editFormId}
+                                                        action={`/admin/projetos/${projectDetail.id}/etapas/${s.id}/editar`}
+                                                        method="post"
+                                                        class="m-0 pt-2.5 space-y-2"
+                                                        style="display: none; border-top: 1px solid rgba(22, 116, 154, 0.16);"
                                                     >
-                                                        {isDone ? 'Reabrir' : 'Concluir'}
-                                                    </button>
-                                                </form>
+                                                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                                                            <div class="sm:col-span-9">
+                                                                <label class="block text-[10px] font-bold uppercase tracking-wider text-[#8C95AA] mb-1">
+                                                                    Título da etapa*
+                                                                </label>
+                                                                <input
+                                                                    type="text"
+                                                                    name="title"
+                                                                    required
+                                                                    maxlength={200}
+                                                                    value={s.title}
+                                                                    class="w-full rounded-lg px-2.5 py-1.5 text-xs"
+                                                                />
+                                                            </div>
+                                                            <div class="sm:col-span-3">
+                                                                <label class="block text-[10px] font-bold uppercase tracking-wider text-[#8C95AA] mb-1">
+                                                                    Ordem
+                                                                </label>
+                                                                <input
+                                                                    type="number"
+                                                                    name="sort_order"
+                                                                    min={0}
+                                                                    max={999}
+                                                                    value={String(s.sort_order ?? idx + 1)}
+                                                                    class="w-full rounded-lg px-2.5 py-1.5 text-xs"
+                                                                />
+                                                            </div>
+                                                        </div>
+                                                        <div>
+                                                            <label class="block text-[10px] font-bold uppercase tracking-wider text-[#8C95AA] mb-1">
+                                                                Descrição / entregável (opcional)
+                                                            </label>
+                                                            <input
+                                                                type="text"
+                                                                name="description"
+                                                                maxlength={1000}
+                                                                value={s.description || ''}
+                                                                placeholder="Ex.: Detalhes técnicos, módulos ou critério de entrega..."
+                                                                class="w-full rounded-lg px-2.5 py-1.5 text-xs"
+                                                            />
+                                                        </div>
+                                                        <div class="flex items-center justify-end gap-2">
+                                                            <button
+                                                                type="button"
+                                                                class="gt-btn-outline gt-btn-xs"
+                                                                onclick={`var f=document.getElementById('${editFormId}');if(f)f.style.display='none';`}
+                                                            >
+                                                                Cancelar
+                                                            </button>
+                                                            <button type="submit" data-loading-text="Salvando..." class="gt-btn-primary gt-btn-xs">
+                                                                Salvar etapa
+                                                            </button>
+                                                        </div>
+                                                    </form>
+                                                )}
                                             </div>
                                         );
                                     })
@@ -283,27 +384,37 @@ export const AdminProjectsView: FC<AdminProjectsProps> = ({
                         </div>
 
                         {/* Adicionar Nova Etapa */}
-                        <form action={`/admin/projetos/${projectDetail.id}/etapas`} method="post" class="gtb-surface-box rounded-xl p-3 space-y-2">
-                            <label class="block text-[10px] font-extrabold uppercase tracking-wider text-[#16749A]">
-                                Adicionar Nova Etapa
-                            </label>
-                            <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+                        {projectDetail.status !== 'completed' && projectDetail.status !== 'canceled' && (
+                            <form action={`/admin/projetos/${projectDetail.id}/etapas`} method="post" class="gtb-surface-box rounded-xl p-3 space-y-2">
+                                <label class="block text-[10px] font-extrabold uppercase tracking-wider text-[#16749A]">
+                                    Adicionar Nova Etapa
+                                </label>
+                                <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+                                    <input
+                                        type="text"
+                                        name="title"
+                                        required
+                                        maxlength={200}
+                                        placeholder="Ex: Configuração DNS, SSL Cloudflare e Deploy"
+                                        class="flex-1 min-w-0 rounded-xl px-3 py-1.5 text-xs"
+                                    />
+                                    <button type="submit" data-loading-text="..." class="gt-btn-primary gt-btn-xs shrink-0">
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M5 12h14" />
+                                            <path d="M12 5v14" />
+                                        </svg>
+                                        <span>Adicionar</span>
+                                    </button>
+                                </div>
                                 <input
                                     type="text"
-                                    name="title"
-                                    required
-                                    placeholder="Ex: Configuração DNS, SSL Cloudflare e Deploy"
-                                    class="flex-1 min-w-0 rounded-xl px-3 py-1.5 text-xs"
+                                    name="description"
+                                    maxlength={1000}
+                                    placeholder="Descrição ou entregável da etapa (opcional)"
+                                    class="w-full rounded-xl px-3 py-1.5 text-xs"
                                 />
-                                <button type="submit" data-loading-text="..." class="gt-btn-primary gt-btn-xs shrink-0">
-                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                                        <path d="M5 12h14" />
-                                        <path d="M12 5v14" />
-                                    </svg>
-                                    <span>Adicionar</span>
-                                </button>
-                            </div>
-                        </form>
+                            </form>
+                        )}
                     </section>
 
                     {/* Arquivos & Anexos (com Upload R2 + Visibilidade Portal + Download/Exclusão) */}

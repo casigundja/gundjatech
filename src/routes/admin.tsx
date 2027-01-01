@@ -838,16 +838,79 @@ adminRoutes.get('/solicitacoes', async (c) => {
     const stmt = db.prepare(query);
     const requests = (await (params.length ? stmt.bind(...params) : stmt).all()).results || [];
 
+    let orphanChatCount = 0;
+    try {
+        const orphanRow = (await db.prepare(
+            `SELECT COUNT(*) AS cnt
+             FROM service_requests sr
+             WHERE sr.protocol LIKE 'CHAT-%'
+               AND sr.status IN ('new', 'analyzing', 'cancelled')
+               AND NOT EXISTS (SELECT 1 FROM quotations q WHERE q.service_request_id = sr.id)
+               AND NOT EXISTS (SELECT 1 FROM projects p WHERE p.service_request_id = sr.id)`
+        ).first()) as { cnt?: number } | null;
+        orphanChatCount = Number(orphanRow?.cnt || 0);
+    } catch { }
+
     return c.html(
         <AdminRequestsView
             currentUser={user}
             requests={requests}
+            orphanChatCount={orphanChatCount}
             search={search}
             statusFilter={statusFilter}
             successMessage={successMessage}
             errorMessage={errorMessage}
         />
     );
+});
+
+adminRoutes.post('/solicitacoes/limpar-chats', async (c) => {
+    const db = c.env.DB;
+    try {
+        const orphansRes = await db.prepare(
+            `SELECT sr.id
+             FROM service_requests sr
+             WHERE sr.protocol LIKE 'CHAT-%'
+               AND sr.status IN ('new', 'analyzing', 'cancelled')
+               AND NOT EXISTS (SELECT 1 FROM quotations q WHERE q.service_request_id = sr.id)
+               AND NOT EXISTS (SELECT 1 FROM projects p WHERE p.service_request_id = sr.id)`
+        ).all();
+        const orphanIds = ((orphansRes?.results || []) as Array<{ id: number }>).map((r) => Number(r.id)).filter((n) => n > 0);
+
+        if (orphanIds.length === 0) {
+            return c.redirect('/admin/solicitacoes?success=' + encodeURIComponent('Nenhum chat avulso (CHAT-*) pendente para limpeza.'));
+        }
+
+        let removed = 0;
+        for (const reqId of orphanIds) {
+            try {
+                try {
+                    await db.prepare(`DELETE FROM service_request_logs WHERE service_request_id = ?`).bind(reqId).run();
+                } catch { }
+                await db.prepare(`DELETE FROM service_requests WHERE id = ?`).bind(reqId).run();
+                removed++;
+            } catch { }
+        }
+
+        await logActivity(db, {
+            userId: c.get('user')?.id ?? null,
+            action: 'admin.requests_chat_cleanup',
+            modelType: 'ServiceRequest',
+            modelId: null,
+            ...getRequestAuditMeta(c),
+            metadata: { removed }
+        });
+
+        return c.redirect(
+            '/admin/solicitacoes?success=' +
+                encodeURIComponent(
+                    `${removed} chat(s) avulso(s) (CHAT-*) removido(s) de Solicitações. O histórico completo das conversas permanece salvo em Atendimento.`
+                )
+        );
+    } catch (err) {
+        console.error('[Limpar Chats Avulsos] Falha:', err);
+        return c.redirect('/admin/solicitacoes?error=' + encodeURIComponent('Não foi possível limpar os chats avulsos no momento.'));
+    }
 });
 
 adminRoutes.get('/solicitacoes/:id', async (c) => {
@@ -3165,17 +3228,18 @@ adminRoutes.get('/atendimento', async (c) => {
     let linkedRequest: any = null;
     if (activeConversation) {
         try {
-            if (activeConversation.client_id) {
-                linkedRequest = await db.prepare(
-                    `SELECT id, protocol, status, service_title FROM service_requests
-                     WHERE client_id = ? AND status != 'cancelled'
-                     ORDER BY id DESC LIMIT 1`
-                ).bind(activeConversation.client_id).first();
-            }
+            // Prioridade 1: solicitação formalizada especificamente a partir desta conversa
+            linkedRequest = await db.prepare(
+                `SELECT id, protocol, status, service_title FROM service_requests
+                 WHERE internal_notes LIKE ? AND status != 'cancelled'
+                 ORDER BY id DESC LIMIT 1`
+            ).bind(`%Atendimento #${activeConversation.id}%`).first();
+
+            // Fallback apenas para solicitações CHAT-* legadas criadas antes da separação
             if (!linkedRequest && activeConversation.visitor_email && !String(activeConversation.visitor_email).endsWith('.local')) {
                 linkedRequest = await db.prepare(
                     `SELECT id, protocol, status, service_title FROM service_requests
-                     WHERE lower(email) = lower(?) AND status != 'cancelled'
+                     WHERE lower(email) = lower(?) AND protocol LIKE 'CHAT-%' AND status != 'cancelled'
                      ORDER BY id DESC LIMIT 1`
                 ).bind(activeConversation.visitor_email).first();
             }
@@ -3230,21 +3294,20 @@ adminRoutes.post('/atendimento/:id/gerar-solicitacao', async (c) => {
         } catch { }
     }
 
-    if (clientId) {
-        try {
-            const existingReq = (await db.prepare(
-                `SELECT id FROM service_requests WHERE client_id = ? AND status != 'cancelled' ORDER BY id DESC LIMIT 1`
-            ).bind(clientId).first()) as { id: number } | null;
-            if (existingReq?.id) {
-                return c.redirect(`/admin/solicitacoes/${existingReq.id}?success=${encodeURIComponent('Solicitação vinculada a este atendimento carregada.')}`);
-            }
-        } catch { }
-    }
+    // Deduplicação por conversa específica (permite que um cliente recorrente abra novas solicitações em atendimentos futuros)
+    try {
+        const existingConvReq = (await db.prepare(
+            `SELECT id FROM service_requests WHERE internal_notes LIKE ? AND status != 'cancelled' ORDER BY id DESC LIMIT 1`
+        ).bind(`%Atendimento #${convId}%`).first()) as { id: number } | null;
+        if (existingConvReq?.id) {
+            return c.redirect(`/admin/solicitacoes/${existingConvReq.id}?success=${encodeURIComponent('Solicitação vinculada a este atendimento carregada.')}`);
+        }
+    } catch { }
 
     let summaryText = String(conv.visitor_objective || conv.subject || 'Atendimento comercial via Inbox').trim();
     try {
         const msgsRes = await db.prepare(
-            `SELECT sender_type, message FROM conversation_messages WHERE conversation_id = ? ORDER BY id ASC LIMIT 8`
+            `SELECT sender_type, message FROM conversation_messages WHERE conversation_id = ? ORDER BY id ASC LIMIT 12`
         ).bind(convId).all();
         const clientMsgs = (msgsRes.results || [])
             .filter((m: any) => m.sender_type === 'client' || m.sender_type === 'visitor')
@@ -3255,15 +3318,16 @@ adminRoutes.post('/atendimento/:id/gerar-solicitacao', async (c) => {
         }
     } catch { }
 
-    const prefix = conv.channel === 'whatsapp' ? 'WA' : 'CHAT';
     const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
     const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
-    const protocol = `${prefix}-${dateStr}-${rand}`;
-    const reqTitle = String(conv.visitor_objective || conv.subject || `Demanda ${conv.channel === 'whatsapp' ? 'WhatsApp' : 'Chat'} • ${visitorName}`).trim();
+    const protocol = `GNDJ-${dateStr}-${rand}`;
+    const channelLabel = conv.channel === 'whatsapp' ? 'WhatsApp Oficial' : conv.channel === 'web_chat' ? 'Portal do Cliente' : 'Chat do Site';
+    const reqTitle = String(conv.visitor_objective || conv.subject || `Demanda ${channelLabel} • ${visitorName}`).trim();
+    const internalNote = `Origem: Atendimento #${convId} (${channelLabel}) | Formalizado por ${user.name || 'Equipe'}`;
 
     const insReq = await db.prepare(
-        `INSERT INTO service_requests (protocol, tracking_code, client_id, name, company, email, phone, title, service_title, description, status, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'analyzing', datetime('now'), datetime('now'))`
+        `INSERT INTO service_requests (protocol, tracking_code, client_id, name, company, email, phone, title, service_title, description, internal_notes, status, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'analyzing', datetime('now'), datetime('now'))`
     ).bind(
         protocol,
         protocol,
@@ -3274,7 +3338,8 @@ adminRoutes.post('/atendimento/:id/gerar-solicitacao', async (c) => {
         visitorPhone,
         reqTitle,
         reqTitle,
-        summaryText
+        summaryText,
+        internalNote
     ).run();
     const newReqId = Number(insReq.meta?.last_row_id || 0);
 
@@ -3784,22 +3849,160 @@ adminRoutes.post('/projetos/:id/excluir', async (c) => {
     return c.redirect('/admin/projetos?success=Projeto e vínculos (solicitação, orçamento e faturas em aberto) excluídos com sucesso.');
 });
 
+async function recalculateProjectProgressFromStages(db: any, projectId: number): Promise<void> {
+    try {
+        const stagesRes = await db.prepare(
+            `SELECT status FROM project_stages WHERE project_id = ?`
+        ).bind(projectId).all();
+        const allStages = (stagesRes?.results || []) as Array<{ status: string }>;
+        if (allStages.length === 0) return;
+
+        const doneCount = allStages.filter((s) => s.status === 'completed').length;
+        const totalCount = allStages.length;
+        let autoStatus = 'in_progress';
+        let autoProgress = 50;
+
+        if (doneCount === 0) {
+            autoStatus = 'planning';
+            autoProgress = 15;
+        } else if (doneCount === totalCount) {
+            autoStatus = 'reviewing';
+            autoProgress = 95;
+        } else {
+            autoProgress = Math.max(25, Math.min(85, Math.round((doneCount / totalCount) * 80) + 10));
+            autoStatus = doneCount >= totalCount - 1 ? 'reviewing' : 'in_progress';
+        }
+
+        const projRow = (await db.prepare(`SELECT status, start_date, expected_end_date FROM projects WHERE id = ?`).bind(projectId).first()) as any;
+        if (!projRow || (projRow.status !== 'completed' && projRow.status !== 'canceled')) {
+            await db.prepare(
+                `UPDATE projects
+                 SET status = ?, progress_percentage = ?, start_date = ?, expected_end_date = ?, updated_at = datetime('now')
+                 WHERE id = ?`
+            ).bind(autoStatus, autoProgress, projRow?.start_date || null, projRow?.expected_end_date || null, projectId).run();
+        }
+    } catch { }
+}
+
 adminRoutes.post('/projetos/:id/etapas', async (c) => {
     const db = c.env.DB;
-    const id = c.req.param('id');
+    const id = Number(c.req.param('id'));
     const body = await getRequestBody(c);
 
-    const title = String(body.title || '').trim();
-    if (!title) {
-        return c.redirect(`/admin/projetos/${id}?error=Título da etapa é obrigatório`);
+    const parentProject = await db.prepare(`SELECT status FROM projects WHERE id = ?`).bind(id).first<{ status?: string }>();
+    if (parentProject?.status === 'completed' || parentProject?.status === 'canceled') {
+        return c.redirect(
+            `/admin/projetos/${id}?error=${encodeURIComponent('Trava de Fase: Não é permitido adicionar etapas em um projeto já concluído ou cancelado.')}`
+        );
     }
 
-    await db.prepare(
-        `INSERT INTO project_stages (project_id, title, status, sort_order, created_at, updated_at)
-         VALUES (?, ?, 'pending', 0, datetime('now'), datetime('now'))`
-    ).bind(id, title).run();
+    const title = String(body.title || '').trim().slice(0, 200);
+    const description = String(body.description || '').trim().slice(0, 1000) || null;
+    if (!title) {
+        return c.redirect(`/admin/projetos/${id}?error=${encodeURIComponent('Título da etapa é obrigatório')}`);
+    }
 
-    return c.redirect(`/admin/projetos/${id}?success=Etapa adicionada com sucesso`);
+    let nextOrder = 1;
+    try {
+        const orderRow = await db.prepare(
+            `SELECT COALESCE(MAX(sort_order), 0) AS max_order, COUNT(*) AS cnt FROM project_stages WHERE project_id = ?`
+        ).bind(id).first<{ max_order?: number; cnt?: number }>();
+        nextOrder = Math.max(Number(orderRow?.max_order || 0), Number(orderRow?.cnt || 0)) + 1;
+    } catch { }
+
+    await db.prepare(
+        `INSERT INTO project_stages (project_id, title, description, status, sort_order, created_at, updated_at)
+         VALUES (?, ?, ?, 'pending', ?, datetime('now'), datetime('now'))`
+    ).bind(id, title, description, nextOrder).run();
+
+    await recalculateProjectProgressFromStages(db, id);
+
+    await logActivity(db, {
+        userId: c.get('user')?.id ?? null,
+        action: 'project.stage_created',
+        modelType: 'Project',
+        modelId: id,
+        ...getRequestAuditMeta(c),
+        metadata: { title, sort_order: nextOrder }
+    });
+
+    return c.redirect(`/admin/projetos/${id}?success=${encodeURIComponent('Etapa adicionada com sucesso')}`);
+});
+
+adminRoutes.post('/projetos/:id/etapas/:stageId/editar', async (c) => {
+    const db = c.env.DB;
+    const id = Number(c.req.param('id'));
+    const stageId = Number(c.req.param('stageId'));
+    const body = await getRequestBody(c);
+
+    const parentProject = await db.prepare(`SELECT status FROM projects WHERE id = ?`).bind(id).first<{ status?: string }>();
+    if (parentProject?.status === 'completed' || parentProject?.status === 'canceled') {
+        return c.redirect(
+            `/admin/projetos/${id}?error=${encodeURIComponent('Trava de Fase: Não é permitido editar etapas de um projeto já concluído ou cancelado.')}`
+        );
+    }
+
+    const current = await db.prepare(`SELECT id, sort_order FROM project_stages WHERE id = ? AND project_id = ?`).bind(stageId, id).first<{ id: number; sort_order?: number }>();
+    if (!current) {
+        return c.redirect(`/admin/projetos/${id}?error=${encodeURIComponent('Etapa não encontrada neste projeto.')}`);
+    }
+
+    const title = String(body.title || '').trim().slice(0, 200);
+    if (!title) {
+        return c.redirect(`/admin/projetos/${id}?error=${encodeURIComponent('Título da etapa não pode ficar vazio.')}`);
+    }
+    const description = String(body.description || '').trim().slice(0, 1000) || null;
+    const parsedOrder = Number.parseInt(String(body.sort_order ?? ''), 10);
+    const sortOrder = Number.isFinite(parsedOrder) && parsedOrder >= 0 ? parsedOrder : Number(current.sort_order ?? 0);
+
+    await db.prepare(
+        `UPDATE project_stages
+         SET title = ?, description = ?, sort_order = ?, updated_at = datetime('now')
+         WHERE id = ? AND project_id = ?`
+    ).bind(title, description, sortOrder, stageId, id).run();
+
+    await logActivity(db, {
+        userId: c.get('user')?.id ?? null,
+        action: 'project.stage_updated',
+        modelType: 'ProjectStage',
+        modelId: stageId,
+        ...getRequestAuditMeta(c),
+        metadata: { project_id: id, title, sort_order: sortOrder }
+    });
+
+    return c.redirect(`/admin/projetos/${id}?success=${encodeURIComponent('Etapa atualizada com sucesso')}`);
+});
+
+adminRoutes.post('/projetos/:id/etapas/:stageId/excluir', async (c) => {
+    const db = c.env.DB;
+    const id = Number(c.req.param('id'));
+    const stageId = Number(c.req.param('stageId'));
+
+    const parentProject = await db.prepare(`SELECT status FROM projects WHERE id = ?`).bind(id).first<{ status?: string }>();
+    if (parentProject?.status === 'completed' || parentProject?.status === 'canceled') {
+        return c.redirect(
+            `/admin/projetos/${id}?error=${encodeURIComponent('Trava de Fase: Não é permitido excluir etapas de um projeto já concluído ou cancelado.')}`
+        );
+    }
+
+    const current = await db.prepare(`SELECT id, title FROM project_stages WHERE id = ? AND project_id = ?`).bind(stageId, id).first<{ id: number; title?: string }>();
+    if (!current) {
+        return c.redirect(`/admin/projetos/${id}?error=${encodeURIComponent('Etapa não encontrada neste projeto.')}`);
+    }
+
+    await db.prepare(`DELETE FROM project_stages WHERE id = ? AND project_id = ?`).bind(stageId, id).run();
+    await recalculateProjectProgressFromStages(db, id);
+
+    await logActivity(db, {
+        userId: c.get('user')?.id ?? null,
+        action: 'project.stage_deleted',
+        modelType: 'ProjectStage',
+        modelId: stageId,
+        ...getRequestAuditMeta(c),
+        metadata: { project_id: id, title: current.title || '' }
+    });
+
+    return c.redirect(`/admin/projetos/${id}?success=${encodeURIComponent('Etapa removida do cronograma')}`);
 });
 
 adminRoutes.post('/projetos/:id/etapas/:stageId/toggle', async (c) => {
@@ -3827,38 +4030,7 @@ adminRoutes.post('/projetos/:id/etapas/:stageId/toggle', async (c) => {
     ).bind(nextStatus, nextStatus, stageId, id).run();
 
     // Recalcula automaticamente o progresso e a fase do projeto com base nas etapas concluídas
-    try {
-        const stagesRes = await db.prepare(
-            `SELECT status FROM project_stages WHERE project_id = ?`
-        ).bind(id).all();
-        const allStages = (stagesRes?.results || []) as Array<{ status: string }>;
-        if (allStages.length > 0) {
-            const doneCount = allStages.filter((s) => s.status === 'completed').length;
-            const totalCount = allStages.length;
-            let autoStatus = 'in_progress';
-            let autoProgress = 50;
-
-            if (doneCount === 0) {
-                autoStatus = 'planning';
-                autoProgress = 15;
-            } else if (doneCount === totalCount) {
-                autoStatus = 'reviewing';
-                autoProgress = 95;
-            } else {
-                autoProgress = Math.max(25, Math.min(85, Math.round((doneCount / totalCount) * 80) + 10));
-                autoStatus = doneCount >= totalCount - 1 ? 'reviewing' : 'in_progress';
-            }
-
-            const projRow = (await db.prepare(`SELECT status, start_date, expected_end_date FROM projects WHERE id = ?`).bind(id).first()) as any;
-            if (!projRow || projRow.status !== 'completed') {
-                await db.prepare(
-                    `UPDATE projects
-                     SET status = ?, progress_percentage = ?, start_date = ?, expected_end_date = ?, updated_at = datetime('now')
-                     WHERE id = ?`
-                ).bind(autoStatus, autoProgress, projRow?.start_date || null, projRow?.expected_end_date || null, id).run();
-            }
-        }
-    } catch { }
+    await recalculateProjectProgressFromStages(db, id);
 
     return c.redirect(`/admin/projetos/${id}?success=Status da etapa e progresso do projeto atualizados`);
 });

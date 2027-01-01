@@ -70,35 +70,15 @@ chatRoutes.post('/start', rateLimit({ keyPrefix: 'chat_start', maxRequests: 15, 
                 }
             } catch {}
 
-            // 1. Vincula cliente apenas se já existir cadastro prévio (contatos iniciais do chat ficam em conversations/service_requests sem poluir Clientes)
+            // 1. Vincula cliente apenas se já existir cadastro prévio (conversas iniciais ficam isoladas no Inbox /admin/atendimento sem poluir Clientes nem Solicitações)
             const client = await c.env.DB.prepare(
                 `SELECT id FROM clients WHERE lower(email) = ?`
             ).bind(email).first<{ id: number }>();
 
             const clientId: number | null = client ? client.id : null;
 
-            // 2. Cria solicitação de atendimento vinculada (isolado para não bloquear criação da conversa)
-            try {
-                await c.env.DB.prepare(
-                    `INSERT INTO service_requests (protocol, tracking_code, client_id, name, email, phone, title, service_title, description, status, internal_notes, created_at, updated_at)
-                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, datetime('now'), datetime('now'))`
-                ).bind(
-                    protocol,
-                    protocol,
-                    clientId,
-                    nome,
-                    email,
-                    telefone || null,
-                    assunto || `Chat do Site • ${nome}`,
-                    assunto || `Chat do Site • ${nome}`,
-                    mensagem,
-                    `Canal: Chat Online | Tema: ${tema}`
-                ).run();
-            } catch (reqErr) {
-                console.warn('Falha não-bloqueante ao vincular service_request ao chat:', reqErr);
-            }
-
-            // 3. Cria conversa de chat
+            // 2. Cria conversa de chat apenas no Inbox (/admin/atendimento).
+            // Solicitações formais só são criadas via formulários dedicados ou pelo botão "+ Gerar Solicitação / Orçamento" no Inbox.
             const convRes = await c.env.DB.prepare(
                 `INSERT INTO conversations (session_id, client_id, subject, channel, visitor_name, visitor_email, visitor_phone, status, ai_enabled, crm_stage, lead_score, last_message_at, created_at, updated_at)
                  VALUES (?, ?, ?, 'website_chat', ?, ?, ?, 'open', ?, 'greeting', 15, datetime('now'), datetime('now'), datetime('now'))`
@@ -106,7 +86,7 @@ chatRoutes.post('/start', rateLimit({ keyPrefix: 'chat_start', maxRequests: 15, 
 
             conversationId = Number(convRes.meta.last_row_id);
 
-            // 4. Salva a mensagem inicial do visitante
+            // 3. Salva a mensagem inicial do visitante
             const msgRes = await c.env.DB.prepare(
                 `INSERT INTO conversation_messages (conversation_id, sender_type, message, is_ai, created_at, updated_at)
                  VALUES (?, 'client', ?, 0, datetime('now'), datetime('now'))`
@@ -197,6 +177,7 @@ chatRoutes.post('/start', rateLimit({ keyPrefix: 'chat_start', maxRequests: 15, 
         conversation_id: conversationId,
         visitor_token: visitorToken,
         protocol,
+        request_created: false,
         status: handedOff ? 'waiting_staff' : 'open',
         ai_enabled: handedOff ? false : globalAiEnabled,
         crm_stage: handedOff ? 'handoff_human' : 'qualifying',
