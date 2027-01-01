@@ -512,11 +512,39 @@
 
         function scrollToTargetSection() {
             var target = document.getElementById(copy.ver);
+            var destUrl = isErpTheme
+                ? "/negomil-erp#modulos"
+                : (isSecurityTheme ? "/ciberseguranca#camadas" : "/portfolio");
+            var waTarget = isErpTheme
+                ? "https://wa.me/244935229296?text=" + encodeURIComponent("Olá equipe GundjaTech! Gostaria de saber mais sobre o Negomil ERP.")
+                : WA_URL;
+
             if (target) {
                 target.scrollIntoView({ behavior: "smooth" });
+                var feedbackMsg = isErpTheme
+                    ? L("Rolei a página até os 9 módulos do Negomil ERP! Pode marcar os módulos desejados na página ou continuar conversando comigo por aqui.")
+                    : isSecurityTheme
+                        ? L("Rolei a página até as 5 camadas de proteção! Pode continuar tirando suas dúvidas por aqui.")
+                        : L("Rolei a página até os nossos projetos em destaque (KLASSE, Instituto Paraíso do Saber, Cotech, Laurinita e RACHI)! Pode abrir o portfólio completo ou continuar conversando comigo por aqui.");
+                sendBotMessages([feedbackMsg], function () {
+                    var opts = isErpTheme
+                        ? [
+                            { texto: L("Solicitar proposta Negomil ERP"), link: "/solicitar-servico?servico=negomil-erp&origem=Chat", sameTab: true },
+                            { texto: L("WhatsApp Angola (+244 935 229 296)"), link: waTarget }
+                        ]
+                        : [
+                            { texto: L("Abrir Portfólio completo"), link: "/portfolio", sameTab: true },
+                            { texto: L("Conhecer Negomil ERP"), link: "/negomil-erp", sameTab: true },
+                            { texto: L("Falar no WhatsApp"), link: waTarget }
+                        ];
+                    renderOptions(opts);
+                    if (liveSession && liveSession.token) {
+                        enableLiveChatInput();
+                    }
+                });
                 return;
             }
-            window.location.href = isSecurityTheme ? "/ciberseguranca#camadas" : "/portfolio";
+            window.location.href = destUrl;
         }
 
         function startEmergencyFlow() {
@@ -588,7 +616,7 @@
                     telefone: visitorData.tel,
                     assunto: choicesSummary,
                     mensagem: initialMsg,
-                    tema: isSecurityTheme ? "seguranca" : "geral"
+                    tema: isErpTheme ? "erp" : (isSecurityTheme ? "seguranca" : "geral")
                 })
             })
                 .then(function (resp) {
