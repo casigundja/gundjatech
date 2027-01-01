@@ -255,4 +255,54 @@ describe('Centralização Negomil ERP & Consultoria TI (Fase 1)', () => {
         expect(response.message).toContain('+244 935 229 296');
         expect(response.message).toContain('/negomil-erp');
     });
+
+    it('deve injetar a base oficial do Negomil ERP e o catálogo ativo do D1 no system prompt mesmo com prompt antigo salvo em system_settings', async () => {
+        let capturedSystemPrompt = '';
+        const mockDb: any = {
+            prepare: (sql: string) => ({
+                bind: () => ({ all: async () => ({ results: [] }), run: async () => ({ meta: { last_row_id: 1 } }) }),
+                all: async () => {
+                    if (sql.includes('FROM system_settings')) {
+                        return {
+                            results: [
+                                { key: 'crm_ai_system_prompt', value: 'Prompt antigo que só falava de sites e tráfego pago.' },
+                                { key: 'crm_ai_provider', value: 'workers_ai' }
+                            ]
+                        };
+                    }
+                    if (sql.includes('FROM services')) {
+                        return {
+                            results: [
+                                {
+                                    name: 'Implementação & Ativação Negomil ERP',
+                                    slug: 'negomil-erp',
+                                    summary: '9 módulos integrados e faturação eletrónica AGT.',
+                                    base_price: 0
+                                }
+                            ]
+                        };
+                    }
+                    return { results: [] };
+                }
+            })
+        };
+
+        const mockAi: any = {
+            run: async (_model: string, payload: any) => {
+                capturedSystemPrompt = String(payload?.messages?.[0]?.content || '');
+                return { response: 'Sim! Implementamos o Negomil ERP V7.1 com 9 módulos sob consulta.' };
+            }
+        };
+
+        const agent = new AutonomousCrmAgent({ DB: mockDb, AI: mockAi } as any);
+        const res = await agent.handleIncomingMessage(0, 'O que é a Negomil?', 'Visitante');
+
+        expect(res.message).toContain('Negomil ERP');
+        expect(capturedSystemPrompt).toContain('Prompt antigo que só falava de sites');
+        expect(capturedSystemPrompt).toContain('BASE OFICIAL — NEGOMIL ERP');
+        expect(capturedSystemPrompt).toContain('FE/9/AGT/2025');
+        expect(capturedSystemPrompt).toContain('+244 935 229 296');
+        expect(capturedSystemPrompt).toContain('CATÁLOGO OFICIAL ATIVO DA GUNDJATECH');
+        expect(capturedSystemPrompt).toContain('Implementação & Ativação Negomil ERP (Sob consulta)');
+    });
 });

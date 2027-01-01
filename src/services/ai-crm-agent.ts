@@ -52,6 +52,7 @@ Seu objetivo é acolher o visitante, diagnosticar o desafio técnico dele (inclu
         let configuredModel = '';
         let dbApiKey = '';
 
+        let activeServicesBlock = '';
         try {
             if (this.env?.DB) {
                 const cfgRows = await this.env.DB.prepare(
@@ -66,11 +67,46 @@ Seu objetivo é acolher o visitante, diagnosticar o desafio técnico dele (inclu
                     if (row.key === 'crm_ai_model') configuredModel = val;
                     if (row.key === 'crm_ai_api_key') dbApiKey = val;
                 }
+
+                try {
+                    const srvRows = await this.env.DB.prepare(
+                        `SELECT name, slug, summary, base_price FROM services WHERE is_active = 1 ORDER BY id ASC LIMIT 20`
+                    ).all<{ name?: string; slug?: string; summary?: string; base_price?: number }>();
+                    const list = (srvRows.results || [])
+                        .filter((s) => s && s.name)
+                        .map((s) => {
+                            const priceInfo = Number(s.base_price || 0) > 0
+                                ? `a partir de R$ ${Number(s.base_price).toFixed(2).replace('.', ',')}`
+                                : 'Sob consulta';
+                            return `- ${s.name} (${priceInfo})${s.summary ? `: ${s.summary}` : ''}`;
+                        });
+                    if (list.length > 0) {
+                        activeServicesBlock = `\n\nCATÁLOGO OFICIAL ATIVO DA GUNDJATECH:\n${list.join('\n')}`;
+                    }
+                } catch {}
             }
         } catch {}
 
-        // Garante que o modelo nunca vaze diretivas técnicas/variáveis na resposta ao cliente
-        systemPrompt = `${systemPrompt}\n\nREGRA CRÍTICA DE SAÍDA: Responda EXCLUSIVAMENTE em texto natural amigável para o cliente em português do Brasil. NUNCA escreva variáveis, códigos, JSON ou flags internas como "handoff_to_human=true", "lead_score", "crm_stage" ou similares na mensagem.`;
+        const negomilKnowledgeBlock = `\n\nBASE OFICIAL — NEGOMIL ERP & SUPORTE TI (SERVIÇO OFICIAL DA GUNDJATECH):
+- A GundjaTech oferece consultoria, instalação, ativação, configuração, formação de utilizadores e suporte técnico especializado do sistema de gestão e faturação eletrónica Negomil ERP (V7.1).
+- Faturação Eletrónica: o Negomil ERP apresenta certificação para emitir faturas eletrónicas (Ref. FE/9/AGT/2025), eliminando dependência de faturas manuais.
+- 9 Módulos integrados disponíveis:
+  1. Comercial (vendas, compras e operações comerciais)
+  2. Hoteleiro (reservas, hóspedes, quartos e hospedagem)
+  3. Recursos Humanos (funcionários, pessoal e processamento salarial)
+  4. Contabilidade (receitas, despesas, controlo financeiro e relatórios)
+  5. Restaurante e Bar (mesas, pedidos, consumos e faturação)
+  6. Hospital (pacientes e serviços hospitalares/clínicos)
+  7. Escolar (alunos, gestão académica e administrativa)
+  8. Igreja (membros, contribuições e atividades)
+  9. Armazém (controlo de stock, entradas, saídas e inventário)
+- Serviços complementares: Consultoria em Informática, Implementação rápida e segura, Formação de Equipas e Apoio Contínuo / Suporte Técnico (contrato mensal ou assistência avulsa).
+- Preços: todos os planos e módulos do Negomil ERP são SOB CONSULTA (variam conforme módulos escolhidos, número de utilizadores/postos, formação e suporte).
+- Canais diretos para Negomil ERP: página https://gundjatech.com/negomil-erp, formulário com protocolo em https://gundjatech.com/solicitar-servico?servico=negomil-erp, WhatsApp Angola +244 935 229 296, e-mail josegundja@hotmail.com, base em Cacuaco / Vidrul — Luanda, Angola (atendimento presencial em Luanda e remoto).
+- Quando o cliente perguntar sobre "Negomil", "Negomil ERP", faturação eletrónica, AGT ou qualquer um dos 9 módulos, responda com segurança como consultor oficial do serviço pela GundjaTech (nunca diga que não conhece a Negomil).`;
+
+        // Anexa sempre o catálogo vivo + base Negomil ERP e a regra de saída, mesmo com prompt customizado no Admin
+        systemPrompt = `${systemPrompt}${negomilKnowledgeBlock}${activeServicesBlock}\n\nREGRA CRÍTICA DE SAÍDA: Responda EXCLUSIVAMENTE em texto natural amigável para o cliente em português. NUNCA escreva variáveis, códigos, JSON ou flags internas como "handoff_to_human=true", "lead_score", "crm_stage" ou similares na mensagem.`;
 
         const geminiKey =
             (dbApiKey && !dbApiKey.startsWith('sk-') ? dbApiKey : '') ||
@@ -110,7 +146,7 @@ Seu objetivo é acolher o visitante, diagnosticar o desafio técnico dele (inclu
                 try {
                     const aiResponse = await this.env.AI.run(modelId as any, {
                         messages: promptMessages,
-                        max_tokens: 300
+                        max_tokens: 450
                     }) as { response?: string };
 
                     if (aiResponse?.response) {
@@ -147,7 +183,7 @@ Seu objetivo é acolher o visitante, diagnosticar o desafio técnico dele (inclu
                     const geminiPayload = {
                         systemInstruction: { parts: [{ text: systemPrompt }] },
                         contents: geminiContents,
-                        generationConfig: { maxOutputTokens: 350, temperature: 0.5 }
+                        generationConfig: { maxOutputTokens: 450, temperature: 0.5 }
                     };
 
                     const res = await fetch(geminiUrl, {
@@ -196,7 +232,7 @@ Seu objetivo é acolher o visitante, diagnosticar o desafio técnico dele (inclu
                             })),
                             { role: 'user', content: visitorMessage }
                         ],
-                        max_tokens: 350
+                        max_tokens: 450
                     }),
                     signal: AbortSignal.timeout(8000)
                 });
