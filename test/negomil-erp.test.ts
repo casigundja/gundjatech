@@ -152,7 +152,8 @@ describe('Centralização Negomil ERP & Consultoria TI (Fase 1)', () => {
         expect(homeRes.status).toBe(200);
         const homeHtml = await homeRes.text();
         expect(homeHtml).toContain('href="/negomil-erp"');
-        expect(homeHtml).toContain('s2-prova s2-erp');
+        expect(homeHtml).toContain('s2-criacao s2-preto s2-erp');
+        expect(homeHtml).toContain('href="/servicos/criacao-de-sites"');
         expect(homeHtml).toContain('Negomil ERP');
 
         const sitemapRes = await app.request('https://gundjatech.com/sitemap.xml');
