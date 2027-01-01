@@ -982,6 +982,25 @@ describe('Fase 4 • Módulo 5 & 6: Painel Administrativo Core & Avançado (/adm
         expect(getRes.status).toBe(200);
         const html = await getRes.text();
         expect(html).toContain('Equipe, Colaboradores');
+        expect(html).toContain('gtGenerateStrongPwd');
+        expect(html).toContain('autocomplete="new-password"');
+
+        // POST Criar Usuário via AJAX com senha fraca deve retornar JSON 422 com field="password" sem redirecionar
+        const weakAjaxRes = await app.request('/admin/usuarios', {
+            method: 'POST',
+            headers: {
+                'Cookie': adminCookie,
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+                'Content-Type': 'application/x-www-form-urlencoded'
+            },
+            body: 'name=Teste+Senha&email=teste.senha@gundjatech.com&role=developer&password=somenteletras'
+        }, env);
+        expect(weakAjaxRes.status).toBe(422);
+        const weakJson = await weakAjaxRes.json() as any;
+        expect(weakJson.ok).toBe(false);
+        expect(weakJson.field).toBe('password');
+        expect(String(weakJson.error || '')).toMatch(/letra|número|8 caracteres/i);
 
         // POST Criar Usuário
         const postRes = await app.request('/admin/usuarios', {

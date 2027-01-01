@@ -53,7 +53,7 @@ export const AdminUsersView: FC<AdminUsersProps> = ({
                 </div>
                 <button
                     type="button"
-                    onclick="document.getElementById('modal-novo-usuario').classList.remove('hidden')"
+                    onclick="window.gtOpenNewUserModal()"
                     class="gt-btn-primary"
                 >
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -327,7 +327,8 @@ export const AdminUsersView: FC<AdminUsersProps> = ({
                         </button>
                     </div>
 
-                    <form id="form-editar-usuario" action="/admin/usuarios/0/editar" method="post" data-dirty-guard="1" class="px-6 py-5 space-y-4">
+                    <form id="form-editar-usuario" action="/admin/usuarios/0/editar" method="post" autocomplete="off" data-dirty-guard="1" class="px-6 py-5 space-y-4">
+                        <div id="gt-edit-usr-error" role="alert" class="hidden rounded-xl px-3.5 py-2.5 border border-red-500/35 bg-red-500/10 text-xs font-bold text-red-500"></div>
                         <div>
                             <label class="block text-[10.5px] font-extrabold uppercase tracking-wider text-[#8C95AA] mb-1.5">Nome Completo *</label>
                             <input type="text" id="edit-usr-name" name="name" required class="gt-modal-input" />
@@ -335,7 +336,7 @@ export const AdminUsersView: FC<AdminUsersProps> = ({
 
                         <div>
                             <label class="block text-[10.5px] font-extrabold uppercase tracking-wider text-[#8C95AA] mb-1.5">E-mail de Acesso *</label>
-                            <input type="email" id="edit-usr-email" name="email" required class="gt-modal-input" />
+                            <input type="email" id="edit-usr-email" name="email" required autocomplete="off" class="gt-modal-input" />
                         </div>
 
                         <div class="gt-grid-2">
@@ -372,18 +373,40 @@ export const AdminUsersView: FC<AdminUsersProps> = ({
                         </div>
 
                         <div class="pt-3 border-t border-white/10">
-                            <label class="block text-[10.5px] font-extrabold uppercase tracking-wider text-[#8C95AA] mb-1.5">
-                                Nova Senha (opcional)
-                            </label>
+                            <div class="flex items-center justify-between gap-2 mb-1.5">
+                                <label class="block text-[10.5px] font-extrabold uppercase tracking-wider text-[#8C95AA]">
+                                    Nova Senha (opcional)
+                                </label>
+                                <div class="inline-flex items-center gap-2">
+                                    <button
+                                        type="button"
+                                        onclick="window.gtGenerateStrongPwd('edit-usr-password', 'edit-usr-pwd-hint')"
+                                        class="text-[11px] font-bold text-[#16749A] hover:underline bg-transparent border-0 p-0 cursor-pointer"
+                                    >
+                                        Gerar forte
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onclick="window.gtTogglePwdVis('edit-usr-password', this)"
+                                        class="text-[11px] font-bold text-[#8C95AA] hover:underline bg-transparent border-0 p-0 cursor-pointer"
+                                    >
+                                        Mostrar
+                                    </button>
+                                </div>
+                            </div>
                             <input
                                 type="password"
                                 id="edit-usr-password"
                                 name="new_password"
                                 minLength={8}
                                 autocomplete="new-password"
+                                oninput="window.gtUpdatePwdHint(this.value, 'edit-usr-pwd-hint', true)"
                                 placeholder="Deixe vazio para manter a senha atual"
                                 class="gt-modal-input"
                             />
+                            <p id="edit-usr-pwd-hint" class="text-[11px] text-[#8C95AA] mt-1">
+                                Se preencher, use no mínimo 8 caracteres com letras e números.
+                            </p>
                         </div>
 
                         <div class="pt-4 border-t border-white/10 flex items-center justify-between gap-2.5 flex-wrap">
@@ -510,32 +533,34 @@ export const AdminUsersView: FC<AdminUsersProps> = ({
                         </button>
                     </div>
 
-                    <form action="/admin/usuarios" method="post" class="px-6 py-5 space-y-4">
+                    <form id="form-novo-usuario" action="/admin/usuarios" method="post" autocomplete="off" class="px-6 py-5 space-y-4">
+                        <div id="gt-new-usr-error" role="alert" class="hidden rounded-xl px-3.5 py-2.5 border border-red-500/35 bg-red-500/10 text-xs font-bold text-red-500"></div>
+
                         <div>
                             <label class="block text-[10.5px] font-extrabold uppercase tracking-wider text-[#8C95AA] mb-1.5">Nome Completo *</label>
-                            <input type="text" name="name" required placeholder="Ex: Carlos Silva" class="gt-modal-input" />
+                            <input type="text" id="new-usr-name" name="name" required autocomplete="off" placeholder="Ex: Carlos Silva" class="gt-modal-input" />
                         </div>
 
                         <div>
                             <label class="block text-[10.5px] font-extrabold uppercase tracking-wider text-[#8C95AA] mb-1.5">E-mail Corporativo *</label>
-                            <input type="email" name="email" required placeholder="carlos@empresa.com" class="gt-modal-input" />
+                            <input type="email" id="new-usr-email" name="email" required autocomplete="off" placeholder="carlos@empresa.com" class="gt-modal-input" />
                         </div>
 
                         <div class="gt-grid-2">
                             <div>
                                 <label class="block text-[10.5px] font-extrabold uppercase tracking-wider text-[#8C95AA] mb-1.5">Telefone / WhatsApp</label>
-                                <input type="text" name="phone" placeholder="(11) 99999-9999" class="gt-modal-input" />
+                                <input type="text" id="new-usr-phone" name="phone" autocomplete="off" placeholder="+244 / +55" class="gt-modal-input" />
                             </div>
                             <div>
                                 <label class="block text-[10.5px] font-extrabold uppercase tracking-wider text-[#8C95AA] mb-1.5">Empresa / Organização</label>
-                                <input type="text" name="company" placeholder="GundjaTech ou Cliente" class="gt-modal-input" />
+                                <input type="text" id="new-usr-company" name="company" autocomplete="off" placeholder="GundjaTech ou Cliente" class="gt-modal-input" />
                             </div>
                         </div>
 
                         <div class="gt-grid-2">
                             <div>
                                 <label class="block text-[10.5px] font-extrabold uppercase tracking-wider text-[#8C95AA] mb-1.5">Papel / Permissão *</label>
-                                <select name="role" required class="gt-modal-input">
+                                <select id="new-usr-role" name="role" required class="gt-modal-input">
                                     <option value="admin">Administrador Geral</option>
                                     <option value="manager">Gerente Operações</option>
                                     <option value="attendant">Atendente CRM</option>
@@ -546,8 +571,39 @@ export const AdminUsersView: FC<AdminUsersProps> = ({
                                 </select>
                             </div>
                             <div>
-                                <label class="block text-[10.5px] font-extrabold uppercase tracking-wider text-[#8C95AA] mb-1.5">Senha Provisória *</label>
-                                <input type="password" name="password" required minLength={8} placeholder="Mínimo 8 caracteres" class="gt-modal-input" />
+                                <div class="flex items-center justify-between gap-2 mb-1.5">
+                                    <label class="block text-[10.5px] font-extrabold uppercase tracking-wider text-[#8C95AA]">Senha Provisória *</label>
+                                    <div class="inline-flex items-center gap-2">
+                                        <button
+                                            type="button"
+                                            onclick="window.gtGenerateStrongPwd('new-usr-password', 'new-usr-pwd-hint')"
+                                            class="text-[11px] font-bold text-[#16749A] hover:underline bg-transparent border-0 p-0 cursor-pointer"
+                                        >
+                                            Gerar forte
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onclick="window.gtTogglePwdVis('new-usr-password', this)"
+                                            class="text-[11px] font-bold text-[#8C95AA] hover:underline bg-transparent border-0 p-0 cursor-pointer"
+                                        >
+                                            Mostrar
+                                        </button>
+                                    </div>
+                                </div>
+                                <input
+                                    type="password"
+                                    id="new-usr-password"
+                                    name="password"
+                                    required
+                                    minLength={8}
+                                    autocomplete="new-password"
+                                    oninput="window.gtUpdatePwdHint(this.value, 'new-usr-pwd-hint', false)"
+                                    placeholder="Mín. 8 chars (letras + números)"
+                                    class="gt-modal-input"
+                                />
+                                <p id="new-usr-pwd-hint" class="text-[11px] text-[#8C95AA] mt-1">
+                                    Use no mínimo 8 caracteres com letras e números.
+                                </p>
                             </div>
                         </div>
 
@@ -559,7 +615,7 @@ export const AdminUsersView: FC<AdminUsersProps> = ({
                             >
                                 Cancelar
                             </button>
-                            <button type="submit" data-loading-text="Criando..." class="gt-btn-primary gt-btn-sm">
+                            <button type="submit" id="btn-submit-novo-usuario" data-loading-text="Criando..." class="gt-btn-primary gt-btn-sm">
                                 Criar Usuário
                             </button>
                         </div>
@@ -599,7 +655,165 @@ export const AdminUsersView: FC<AdminUsersProps> = ({
                                 applyUserFilters();
                             };
 
+                            function checkPwdPolicyClient(pwd) {
+                                if (!pwd || pwd.length < 8) {
+                                    return 'A senha deve ter no mínimo 8 caracteres, contendo letras e números.';
+                                }
+                                if (pwd.length > 128) {
+                                    return 'A senha deve ter no máximo 128 caracteres.';
+                                }
+                                if (!/[A-Za-zÀ-ÿ]/.test(pwd) || !/\\d/.test(pwd)) {
+                                    return 'A senha deve conter pelo menos uma letra e um número.';
+                                }
+                                return '';
+                            }
+
+                            window.gtUpdatePwdHint = function(val, hintId, optional) {
+                                var el = document.getElementById(hintId);
+                                if (!el) return;
+                                if (optional && !val) {
+                                    el.textContent = 'Se preencher, use no mínimo 8 caracteres com letras e números.';
+                                    el.style.color = '';
+                                    return;
+                                }
+                                var err = checkPwdPolicyClient(val);
+                                if (err) {
+                                    el.textContent = err;
+                                    el.style.color = '#DC2626';
+                                } else {
+                                    el.textContent = '✓ Senha forte válida (atende os requisitos de segurança).';
+                                    el.style.color = '#059669';
+                                }
+                            };
+
+                            window.gtTogglePwdVis = function(inputId, btn) {
+                                var inp = document.getElementById(inputId);
+                                if (!inp) return;
+                                var show = inp.type === 'password';
+                                inp.type = show ? 'text' : 'password';
+                                if (btn) btn.textContent = show ? 'Ocultar' : 'Mostrar';
+                            };
+
+                            window.gtGenerateStrongPwd = function(inputId, hintId) {
+                                var inp = document.getElementById(inputId);
+                                if (!inp) return;
+                                var upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+                                var lower = 'abcdefghijkmnopqrstuvwxyz';
+                                var nums = '23456789';
+                                var syms = '@#$%&*';
+                                var all = upper + lower + nums + syms;
+                                var arr = new Uint8Array(12);
+                                if (window.crypto && window.crypto.getRandomValues) {
+                                    window.crypto.getRandomValues(arr);
+                                } else {
+                                    for (var j = 0; j < arr.length; j++) arr[j] = Math.floor(Math.random() * 256);
+                                }
+                                var chars = [
+                                    upper[arr[0] % upper.length],
+                                    lower[arr[1] % lower.length],
+                                    nums[arr[2] % nums.length],
+                                    syms[arr[3] % syms.length]
+                                ];
+                                for (var i = 4; i < 12; i++) chars.push(all[arr[i] % all.length]);
+                                inp.value = chars.join('');
+                                inp.type = 'text';
+                                inp.dispatchEvent(new Event('input', { bubbles: true }));
+                                window.gtUpdatePwdHint(inp.value, hintId, false);
+                                inp.focus();
+                                inp.select();
+                            };
+
+                            window.gtOpenNewUserModal = function() {
+                                var err = document.getElementById('gt-new-usr-error');
+                                if (err) { err.textContent = ''; err.classList.add('hidden'); }
+                                var modal = document.getElementById('modal-novo-usuario');
+                                if (modal) modal.classList.remove('hidden');
+                                var nameEl = document.getElementById('new-usr-name');
+                                if (nameEl && !nameEl.value) nameEl.focus();
+                            };
+
+                            function bindAjaxUserForm(formId, errorId, passwordFieldName, passwordOptional) {
+                                var form = document.getElementById(formId);
+                                if (!form) return;
+                                form.addEventListener('submit', function(ev) {
+                                    if (form.getAttribute('data-dirty-guard') === '1' && form.dataset.gtDirty !== '1') {
+                                        ev.preventDefault();
+                                        return;
+                                    }
+                                    ev.preventDefault();
+                                    var errBox = document.getElementById(errorId);
+                                    if (errBox) { errBox.textContent = ''; errBox.classList.add('hidden'); }
+
+                                    var pwdEl = form.querySelector('[name="' + passwordFieldName + '"]');
+                                    var pwdVal = pwdEl ? String(pwdEl.value || '') : '';
+                                    if (!passwordOptional || pwdVal.length > 0) {
+                                        var clientErr = checkPwdPolicyClient(pwdVal);
+                                        if (clientErr) {
+                                            if (errBox) {
+                                                errBox.textContent = clientErr;
+                                                errBox.classList.remove('hidden');
+                                            }
+                                            if (pwdEl) { pwdEl.focus(); pwdEl.select(); }
+                                            return;
+                                        }
+                                    }
+
+                                    var btn = form.querySelector('button[type="submit"]');
+                                    var origHtml = btn ? btn.innerHTML : '';
+                                    var loadLbl = (btn && btn.getAttribute('data-loading-text')) || 'Salvando...';
+                                    if (btn) {
+                                        btn.disabled = true;
+                                        btn.innerHTML = '<span class="gt-btn-spinner" aria-hidden="true"></span><span>' + loadLbl + '</span>';
+                                    }
+
+                                    var payload = new URLSearchParams(new FormData(form));
+                                    fetch(form.action, {
+                                        method: 'POST',
+                                        headers: {
+                                            'Accept': 'application/json',
+                                            'X-Requested-With': 'XMLHttpRequest',
+                                            'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'
+                                        },
+                                        body: payload.toString()
+                                    })
+                                    .then(function(resp) {
+                                        return resp.json().catch(function() { return null; }).then(function(data) {
+                                            return { ok: resp.ok, data: data };
+                                        });
+                                    })
+                                    .then(function(res) {
+                                        if (res.ok && res.data && res.data.ok) {
+                                            window.location.href = res.data.redirect || '/admin/usuarios?success=Salvo';
+                                            return;
+                                        }
+                                        if (btn) { btn.disabled = false; btn.innerHTML = origHtml; }
+                                        var msg = (res.data && (res.data.error || res.data.message)) || 'Verifique os dados informados e tente novamente.';
+                                        if (errBox) {
+                                            errBox.textContent = msg;
+                                            errBox.classList.remove('hidden');
+                                        }
+                                        var badField = res.data && res.data.field;
+                                        if (badField) {
+                                            var fEl = form.querySelector('[name="' + badField + '"]');
+                                            if (fEl) { fEl.focus(); if (fEl.select) fEl.select(); }
+                                        }
+                                    })
+                                    .catch(function() {
+                                        if (btn) { btn.disabled = false; btn.innerHTML = origHtml; }
+                                        if (errBox) {
+                                            errBox.textContent = 'Erro de conexão ao salvar. Seus dados continuam preenchidos — tente novamente.';
+                                            errBox.classList.remove('hidden');
+                                        }
+                                    });
+                                });
+                            }
+
+                            bindAjaxUserForm('form-novo-usuario', 'gt-new-usr-error', 'password', false);
+                            bindAjaxUserForm('form-editar-usuario', 'gt-edit-usr-error', 'new_password', true);
+
                             window.gtOpenEditUser = function(u) {
+                                var err = document.getElementById('gt-edit-usr-error');
+                                if (err) { err.textContent = ''; err.classList.add('hidden'); }
                                 document.getElementById('form-editar-usuario').action = '/admin/usuarios/' + u.id + '/editar';
                                 document.getElementById('form-revogar-sessoes').action = '/admin/usuarios/' + u.id + '/revogar-sessoes';
                                 document.getElementById('edit-usr-name').value = u.name || '';
@@ -609,6 +823,7 @@ export const AdminUsersView: FC<AdminUsersProps> = ({
                                 document.getElementById('edit-usr-role').value = u.role || 'client';
                                 document.getElementById('edit-usr-active').value = u.is_active || '1';
                                 document.getElementById('edit-usr-password').value = '';
+                                window.gtUpdatePwdHint('', 'edit-usr-pwd-hint', true);
                                 if (window.GT_ResetDirtyForm) window.GT_ResetDirtyForm('form-editar-usuario');
                                 document.getElementById('modal-editar-usuario').classList.remove('hidden');
                             };

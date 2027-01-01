@@ -2792,6 +2792,30 @@ adminRoutes.get('/usuarios', async (c) => {
     );
 });
 
+function wantsJsonResponse(c: any): boolean {
+    const accept = String(c.req.header('accept') || '').toLowerCase();
+    const xrw = String(c.req.header('x-requested-with') || '').toLowerCase();
+    return accept.includes('application/json') || xrw === 'xmlhttprequest';
+}
+
+function respondAdminUserForm(
+    c: any,
+    opts: { ok: boolean; status?: number; message: string; field?: string }
+) {
+    const targetUrl = opts.ok
+        ? `/admin/usuarios?success=${encodeURIComponent(opts.message)}`
+        : `/admin/usuarios?error=${encodeURIComponent(opts.message)}`;
+    if (wantsJsonResponse(c)) {
+        return c.json(
+            opts.ok
+                ? { ok: true, message: opts.message, redirect: targetUrl }
+                : { ok: false, error: opts.message, field: opts.field || null },
+            (opts.status ?? (opts.ok ? 200 : 422)) as any
+        );
+    }
+    return c.redirect(targetUrl);
+}
+
 adminRoutes.post('/usuarios', async (c) => {
     const currentUser = c.get('user')!;
     const db = c.env.DB;
@@ -2806,24 +2830,45 @@ adminRoutes.post('/usuarios', async (c) => {
 
     const allowedRoles = new Set(['superadmin', 'admin', 'manager', 'developer', 'financial', 'attendant', 'client']);
     if (!allowedRoles.has(role)) {
-        return c.redirect('/admin/usuarios?error=Cargo informado é inválido.');
+        return respondAdminUserForm(c, { ok: false, status: 422, field: 'role', message: 'Cargo informado é inválido.' });
     }
     if (!canActorManageRole(currentUser.role, role)) {
-        return c.redirect('/admin/usuarios?error=' + encodeURIComponent('Você não possui nível hierárquico para cadastrar usuários com este cargo.'));
+        return respondAdminUserForm(c, {
+            ok: false,
+            status: 403,
+            field: 'role',
+            message: 'Você não possui nível hierárquico para cadastrar usuários com este cargo.'
+        });
     }
 
     if (!name || !email || !password) {
-        return c.redirect('/admin/usuarios?error=Nome, E-mail e Senha são obrigatórios');
+        const missingField = !name ? 'name' : !email ? 'email' : 'password';
+        return respondAdminUserForm(c, {
+            ok: false,
+            status: 422,
+            field: missingField,
+            message: 'Nome, E-mail e Senha são obrigatórios.'
+        });
     }
 
     const pwdCheck = validatePasswordPolicy(password);
     if (!pwdCheck.valid) {
-        return c.redirect('/admin/usuarios?error=' + encodeURIComponent(pwdCheck.message || 'A senha deve ter no mínimo 8 caracteres, contendo letras e números.'));
+        return respondAdminUserForm(c, {
+            ok: false,
+            status: 422,
+            field: 'password',
+            message: pwdCheck.message || 'A senha deve ter no mínimo 8 caracteres, contendo letras e números.'
+        });
     }
 
     const existing = await db.prepare(`SELECT id FROM users WHERE lower(email) = lower(?)`).bind(email).first();
     if (existing) {
-        return c.redirect('/admin/usuarios?error=Já existe um usuário cadastrado com este e-mail');
+        return respondAdminUserForm(c, {
+            ok: false,
+            status: 409,
+            field: 'email',
+            message: 'Já existe um usuário cadastrado com este e-mail.'
+        });
     }
 
     const hashedPassword = await hashPassword(password);
@@ -2842,7 +2887,7 @@ adminRoutes.post('/usuarios', async (c) => {
         metadata: { email, role }
     });
 
-    return c.redirect('/admin/usuarios?success=Novo usuário cadastrado com sucesso');
+    return respondAdminUserForm(c, { ok: true, status: 201, message: 'Novo usuário cadastrado com sucesso' });
 });
 
 adminRoutes.post('/usuarios/:id/status', async (c) => {
@@ -2896,12 +2941,12 @@ adminRoutes.post('/usuarios/:id/editar', async (c) => {
     const body = await getRequestBody(c);
 
     if (!id || id <= 0) {
-        return c.redirect('/admin/usuarios?error=Usuário inválido.');
+        return respondAdminUserForm(c, { ok: false, status: 400, message: 'Usuário inválido.' });
     }
 
     const target = await db.prepare(`SELECT * FROM users WHERE id = ?`).bind(id).first<any>();
     if (!target) {
-        return c.redirect('/admin/usuarios?error=Usuário não encontrado.');
+        return respondAdminUserForm(c, { ok: false, status: 404, message: 'Usuário não encontrado.' });
     }
 
     const name = String(body.name || '').trim();
@@ -2915,34 +2960,59 @@ adminRoutes.post('/usuarios/:id/editar', async (c) => {
     const newPassword = String(body.new_password || '');
 
     if (!name || !email) {
-        return c.redirect('/admin/usuarios?error=Nome e E-mail são obrigatórios.');
+        return respondAdminUserForm(c, { ok: false, status: 422, field: !name ? 'name' : 'email', message: 'Nome e E-mail são obrigatórios.' });
     }
 
     if (newPassword) {
         const pwdCheck = validatePasswordPolicy(newPassword);
         if (!pwdCheck.valid) {
-            return c.redirect('/admin/usuarios?error=' + encodeURIComponent(pwdCheck.message || 'A nova senha deve ter no mínimo 8 caracteres, contendo letras e números.'));
+            return respondAdminUserForm(c, {
+                ok: false,
+                status: 422,
+                field: 'new_password',
+                message: pwdCheck.message || 'A nova senha deve ter no mínimo 8 caracteres, contendo letras e números.'
+            });
         }
     }
 
     // Somente Super Admin pode gerenciar contas Super Admin (inclui senha, e-mail, status e cargo)
     if ((target.role === 'superadmin' || nextRole === 'superadmin') && currentUser.role !== 'superadmin') {
-        return c.redirect('/admin/usuarios?error=' + encodeURIComponent('Apenas Super Administradores podem gerenciar contas Super Admin.'));
+        return respondAdminUserForm(c, {
+            ok: false,
+            status: 403,
+            field: 'role',
+            message: 'Apenas Super Administradores podem gerenciar contas Super Admin.'
+        });
     }
 
     // Impede escalada horizontal/vertical: não-Super Admin não pode editar contas de cargo igual/superior nem promover acima do permitido
     if (currentUser.role !== 'superadmin') {
         if (id !== Number(currentUser.id) && !canActorManageRole(currentUser.role, target.role)) {
-            return c.redirect('/admin/usuarios?error=' + encodeURIComponent('Você não possui permissão hierárquica para editar este usuário.'));
+            return respondAdminUserForm(c, {
+                ok: false,
+                status: 403,
+                field: 'role',
+                message: 'Você não possui permissão hierárquica para editar este usuário.'
+            });
         }
         if (nextRole !== target.role && !canActorManageRole(currentUser.role, nextRole)) {
-            return c.redirect('/admin/usuarios?error=' + encodeURIComponent('Você não possui permissão hierárquica para atribuir este cargo.'));
+            return respondAdminUserForm(c, {
+                ok: false,
+                status: 403,
+                field: 'role',
+                message: 'Você não possui permissão hierárquica para atribuir este cargo.'
+            });
         }
     }
 
     // Impede desativar ou rebaixar a própria conta
     if (id === Number(currentUser.id) && (nextActive === 0 || nextRole !== target.role)) {
-        return c.redirect('/admin/usuarios?error=Não é possível desativar ou alterar o papel da própria conta.');
+        return respondAdminUserForm(c, {
+            ok: false,
+            status: 422,
+            field: 'role',
+            message: 'Não é possível desativar ou alterar o papel da própria conta.'
+        });
     }
 
     // Impede remover o último Super Admin ativo
@@ -2951,14 +3021,24 @@ adminRoutes.post('/usuarios/:id/editar', async (c) => {
             `SELECT COUNT(*) AS cnt FROM users WHERE role = 'superadmin' AND is_active = 1 AND id != ?`
         ).bind(id).first<{ cnt: number }>();
         if (!superCount || Number(superCount.cnt) < 1) {
-            return c.redirect('/admin/usuarios?error=O sistema precisa manter pelo menos um Super Administrador ativo.');
+            return respondAdminUserForm(c, {
+                ok: false,
+                status: 422,
+                field: 'role',
+                message: 'O sistema precisa manter pelo menos um Super Administrador ativo.'
+            });
         }
     }
 
     // Verifica duplicidade de e-mail
     const dup = await db.prepare(`SELECT id FROM users WHERE lower(email) = lower(?) AND id != ?`).bind(email, id).first();
     if (dup) {
-        return c.redirect('/admin/usuarios?error=Já existe outro usuário cadastrado com este e-mail.');
+        return respondAdminUserForm(c, {
+            ok: false,
+            status: 409,
+            field: 'email',
+            message: 'Já existe outro usuário cadastrado com este e-mail.'
+        });
     }
 
     if (newPassword) {
@@ -2975,7 +3055,7 @@ adminRoutes.post('/usuarios/:id/editar', async (c) => {
             ...getRequestAuditMeta(c),
             metadata: { role: nextRole, is_active: nextActive, password_changed: true }
         });
-        return c.redirect('/admin/usuarios?success=Usuário atualizado e nova senha definida com sucesso!');
+        return respondAdminUserForm(c, { ok: true, status: 200, message: 'Usuário atualizado e nova senha definida com sucesso!' });
     }
 
     await db.prepare(
@@ -2996,7 +3076,7 @@ adminRoutes.post('/usuarios/:id/editar', async (c) => {
         metadata: { role: nextRole, is_active: nextActive, password_changed: false }
     });
 
-    return c.redirect('/admin/usuarios?success=Dados do usuário atualizados com sucesso!');
+    return respondAdminUserForm(c, { ok: true, status: 200, message: 'Dados do usuário atualizados com sucesso!' });
 });
 
 adminRoutes.post('/usuarios/:id/revogar-sessoes', async (c) => {
