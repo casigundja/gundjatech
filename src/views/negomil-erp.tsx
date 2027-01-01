@@ -545,6 +545,7 @@ export function renderNegomilErpPageHtml(opts: {
             'Consultoria, instalação, ativação, formação e suporte técnico do Negomil ERP (V7.1 • Ref. FE/9/AGT/2025) com 9 módulos integrados pela GundjaTech em Angola.',
         url: `${cleanBase}/negomil-erp`,
         canonicalPath: '/negomil-erp',
+        bodyTema: 'erp',
         user: opts.user,
         mainHtml,
         dockHtml,

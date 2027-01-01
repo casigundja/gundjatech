@@ -250,12 +250,30 @@
             scrollChatBottom();
         }
 
-        function appendBotBubbleInstant(text, msgId, skipDraft) {
+        function appendBotBubbleInstant(text, msgId, skipDraft, senderLabel) {
             if (msgId && renderedMsgIds[msgId]) { return; }
             if (msgId) { renderedMsgIds[msgId] = true; }
+            var rawText = String(text || "");
+            var label = senderLabel ? String(senderLabel).trim() : "";
+            if (!label) {
+                var prefMatch = rawText.match(/^(Assistente IA GundjaTech|Equipe GundjaTech|Atendimento GundjaTech):\s*/i);
+                if (prefMatch) {
+                    label = prefMatch[1];
+                    rawText = rawText.slice(prefMatch[0].length);
+                }
+            }
             var el = document.createElement("div");
             el.className = "msg-bot";
-            el.textContent = text;
+            if (label) {
+                var sEl = document.createElement("span");
+                sEl.className = "msg-sender";
+                sEl.textContent = label;
+                el.appendChild(sEl);
+            }
+            var tEl = document.createElement("span");
+            tEl.className = "msg-txt";
+            tEl.textContent = rawText;
+            el.appendChild(tEl);
             chatMessagesEl.appendChild(el);
             if (!skipDraft && (!liveSession || !liveSession.token)) {
                 draftMessages.push({ role: "bot", text: String(text || "") });
@@ -291,7 +309,7 @@
                 chatForm.hidden = false;
                 chatInput.disabled = false;
                 chatInput.type = "text";
-                chatInput.placeholder = L("Digite sua mensagem ou escolha uma opção...");
+                chatInput.placeholder = L("Digite sua mensagem...");
             }
         }
 
@@ -345,7 +363,7 @@
             chatInput.disabled = false;
             chatInput.readOnly = false;
             chatInput.type = "text";
-            chatInput.placeholder = L("Escreva sua mensagem para a equipe...");
+            chatInput.placeholder = L("Digite sua mensagem...");
         }
 
         chatForm.addEventListener("click", function (ev) {
@@ -382,8 +400,7 @@
                                 liveSession.lastId = msg.id;
                             }
                             if (msg.sender_type === "staff") {
-                                var prefix = msg.sender_name ? msg.sender_name + ": " : "";
-                                appendBotBubbleInstant(prefix + msg.message, msg.id);
+                                appendBotBubbleInstant(msg.message, msg.id, false, msg.sender_name || "Equipe GundjaTech");
                             } else if (!isSendingLiveMessage) {
                                 appendUserBubble(msg.message, msg.id);
                             }
@@ -431,8 +448,7 @@
                             liveSession.lastId = msg.id;
                         }
                         if (msg.sender_type === "staff") {
-                            var prefix = msg.sender_name ? msg.sender_name + ": " : "";
-                            appendBotBubbleInstant(prefix + msg.message, msg.id);
+                            appendBotBubbleInstant(msg.message, msg.id, false, msg.sender_name || "Equipe GundjaTech");
                         } else {
                             appendUserBubble(msg.message, msg.id);
                         }
@@ -452,7 +468,21 @@
         }
 
         var isSecurityTheme = document.body.dataset.tema === "seguranca";
-        var copy = isSecurityTheme ? {
+        var isErpTheme = document.body.dataset.tema === "erp";
+        var copy = isErpTheme ? {
+            oferta: L("Ótimo! Vamos identificar os módulos ideais do Negomil ERP (V7.1) para o seu setor e preparar uma proposta sob consulta."),
+            fim: L("Atendimento conectado! Nossa coordenação técnica de Negomil ERP já recebeu sua mensagem e pode responder por aqui em tempo real."),
+            whats: L("Olá! Sou {n} e quero uma proposta (Sob consulta) para o Negomil ERP."),
+            ola: L("Quer ativar o Negomil ERP ou tirar dúvidas sobre os 9 módulos?"),
+            op1: L("Quero proposta Negomil ERP"),
+            op2: L("Dúvidas sobre módulos / AGT"),
+            preco: [
+                L("Todos os planos do Negomil ERP são sob consulta, conforme os módulos escolhidos, número de utilizadores, formação e suporte."),
+                L("Quer informar seu setor para receber orientação agora ou falar no WhatsApp Angola (+244 935 229 296)?")
+            ],
+            ver: "modulos",
+            verTxt: L("Ver os 9 módulos")
+        } : isSecurityTheme ? {
             oferta: L("Ótimo! Um especialista analisa a segurança do seu site e mostra o que corrigir primeiro, sem custo."),
             fim: L("Atendimento conectado! Um especialista em segurança da GundjaTech já recebeu sua conversa no painel e pode responder por aqui mesmo."),
             whats: L("Olá! Sou {n} e quero o diagnóstico de segurança do meu site."),
@@ -764,7 +794,7 @@
                                 if (data.ai_reply.id > (liveSession.lastId || 0)) {
                                     liveSession.lastId = data.ai_reply.id;
                                 }
-                                appendBotBubbleInstant(data.ai_reply.message, data.ai_reply.id);
+                                appendBotBubbleInstant(data.ai_reply.message, data.ai_reply.id, false, data.ai_reply.sender_name || "Assistente IA GundjaTech");
                             }
                             saveLiveSession();
                         } else {
@@ -892,7 +922,31 @@
             });
         });
         var chatCloseBtn = qs(".js-chat-fecha");
-        if (chatCloseBtn) { chatCloseBtn.addEventListener("click", closeChat); }
+        if (chatCloseBtn) {
+            chatCloseBtn.addEventListener("click", closeChat);
+            var chatHeaderEl = chatCloseBtn.parentElement;
+            if (chatHeaderEl && !qs(".js-chat-nova", chatHeaderEl)) {
+                var resetBtn = document.createElement("button");
+                resetBtn.type = "button";
+                resetBtn.className = "chat-nova js-chat-nova";
+                resetBtn.setAttribute("aria-label", L("Nova conversa"));
+                resetBtn.setAttribute("title", L("Iniciar nova conversa"));
+                resetBtn.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>';
+                resetBtn.addEventListener("click", function () {
+                    removeLocal("gt_chat_session");
+                    clearChatDraft();
+                    liveSession = null;
+                    renderedMsgIds = {};
+                    closedHandled = false;
+                    stopPollingLiveMessages();
+                    chatMessagesEl.innerHTML = "";
+                    chatOptionsEl.innerHTML = "";
+                    chatStarted = false;
+                    openChat();
+                });
+                chatHeaderEl.insertBefore(resetBtn, chatCloseBtn);
+            }
+        }
         chatRoot.addEventListener("click", function (ev) {
             if (chatRoot.classList.contains("aberto") && ev.target === chatRoot) {
                 closeChat();
