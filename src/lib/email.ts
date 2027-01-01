@@ -1,4 +1,5 @@
 import { Env } from '../types/env';
+import { formatMoney, normalizeCurrency } from './erp';
 
 export interface EmailOptions {
     to: string | string[];
@@ -297,6 +298,7 @@ export async function sendNewLeadStaffNotification(
         company?: string;
         serviceTitle?: string;
         protocol?: string;
+        extraTo?: string | string[] | null;
     }
 ): Promise<EmailResult> {
     const baseUrl = env.APP_URL || 'http://localhost';
@@ -322,8 +324,18 @@ export async function sendNewLeadStaffNotification(
         }
     );
 
+    const primaryTo = env.STAFF_NOTIFY_EMAIL || 'contato@gundjatech.com';
+    const extras = Array.isArray(lead.extraTo)
+        ? lead.extraTo
+        : lead.extraTo
+            ? [lead.extraTo]
+            : [];
+    const recipients = Array.from(
+        new Set([primaryTo, ...extras].map((e) => String(e || '').trim().toLowerCase()).filter(Boolean))
+    );
+
     return await sendEmail(env, {
-        to: env.STAFF_NOTIFY_EMAIL || 'contato@gundjatech.com',
+        to: recipients.length === 1 ? recipients[0] : recipients,
         subject: `[LEAD] ${lead.company || lead.name} - ${lead.serviceTitle || 'Nova Solicitação'}`,
         html
     });
@@ -341,11 +353,17 @@ export async function sendInvoiceNoticeEmail(
         amount: number;
         dueDate: string;
         invoiceNumber?: string;
+        currency?: string | null;
     }
 ): Promise<EmailResult> {
     const baseUrl = env.APP_URL || 'http://localhost';
     const financeUrl = `${baseUrl}/portal/financeiro`;
-    const formatCurrency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(invoice.amount);
+    const cur = normalizeCurrency(invoice.currency);
+    const formatCurrency = formatMoney(invoice.amount, cur);
+    const payHint =
+        cur === 'AOA'
+            ? 'Transferência Bancária IBAN Angola ou Multicaixa Express'
+            : 'PIX ou Transferência Bancária';
 
     const html = renderEmailTemplate(
         'Fatura Disponível para Pagamento',
@@ -360,7 +378,7 @@ export async function sendInvoiceNoticeEmail(
                 ${invoice.invoiceNumber ? ` &bull; NF: #${escapeEmailHtml(invoice.invoiceNumber)}` : ''}
             </div>
         </div>
-        <p>Acesse o Portal do Cliente para visualizar as opções de pagamento (PIX ou Boleto):</p>
+        <p>Acesse o Portal do Cliente para visualizar as opções de pagamento (${payHint}):</p>
         `,
         {
             text: 'Acessar Fatura no Portal',

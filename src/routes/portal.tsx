@@ -25,6 +25,13 @@ import { PortalDomainsView } from '../views/portal/domains';
 import { PortalFinanceView } from '../views/portal/finance';
 import { PortalCampaignsView } from '../views/portal/campaigns';
 import { PortalChatView } from '../views/portal/chat';
+import {
+    formatMoney,
+    getProjectStagesForContext,
+    isNegomilErpContext,
+    loadAngolaErpSettings,
+    normalizeCurrency
+} from '../lib/erp';
 
 export const portalRoutes = new Hono<{ Bindings: Env; Variables: AppVariables }>();
 
@@ -85,7 +92,7 @@ portalRoutes.get('/projetos', async (c) => {
     const pendingInvoicesByProject: Record<number, any> = {};
     try {
         const invRes = await db.prepare(
-            `SELECT id, project_id, amount, due_date, status
+            `SELECT id, project_id, amount, due_date, status, currency
              FROM financial_transactions
              WHERE client_id = ? AND type = 'income' AND status IN ('pending', 'overdue') AND project_id IS NOT NULL
              ORDER BY due_date ASC`
@@ -96,7 +103,24 @@ portalRoutes.get('/projetos', async (c) => {
                 pendingInvoicesByProject[pid] = inv;
             }
         }
-    } catch {}
+    } catch {
+        try {
+            const invRes = await db.prepare(
+                `SELECT id, project_id, amount, due_date, status
+                 FROM financial_transactions
+                 WHERE client_id = ? AND type = 'income' AND status IN ('pending', 'overdue') AND project_id IS NOT NULL
+                 ORDER BY due_date ASC`
+            ).bind(client.id).all();
+            for (const inv of (invRes.results || []) as any[]) {
+                const pid = Number(inv.project_id || 0);
+                if (pid > 0 && !pendingInvoicesByProject[pid]) {
+                    pendingInvoicesByProject[pid] = inv;
+                }
+            }
+        } catch {}
+    }
+
+    const angolaSettings = await loadAngolaErpSettings(db);
 
     return c.html(
         <PortalProjectsView
@@ -104,6 +128,7 @@ portalRoutes.get('/projetos', async (c) => {
             clientName={client.company || client.name}
             projects={projectsRes.results || []}
             pendingInvoicesByProject={pendingInvoicesByProject}
+            angolaSettings={angolaSettings}
             successMessage={c.req.query('success')}
             errorMessage={c.req.query('error')}
         />
@@ -130,6 +155,7 @@ portalRoutes.get('/projetos/:id', async (c) => {
         'SELECT * FROM project_attachments WHERE project_id = ? AND is_client_visible = 1 ORDER BY created_at DESC'
     ).bind(projectId).all();
     const attachments = attRes.results || [];
+    const angolaSettings = await loadAngolaErpSettings(db);
 
     return c.html(
         <PortalProjectsView
@@ -139,6 +165,7 @@ portalRoutes.get('/projetos/:id', async (c) => {
             projectDetail={project}
             stages={stages.results || []}
             attachments={attachments}
+            angolaSettings={angolaSettings}
             successMessage={c.req.query('success')}
             errorMessage={c.req.query('error')}
         />
@@ -358,12 +385,12 @@ portalRoutes.post('/orcamentos/:id/aprovar', async (c) => {
         }
 
         if (createdProjectId) {
-            const defaultStages = [
-                '1. Levantamento Técnico & Arquitetura',
-                '2. Desenvolvimento & Implementação',
-                '3. Testes & Homologação com Cliente',
-                '4. Deploy & Entrega Final'
-            ];
+            const isErpQuote = isNegomilErpContext({
+                title: projectName,
+                description: projectDesc,
+                notes: quote.notes
+            });
+            const defaultStages = getProjectStagesForContext(isErpQuote);
             for (let i = 0; i < defaultStages.length; i++) {
                 await db.prepare(
                     `INSERT INTO project_stages (project_id, title, status, sort_order, created_at, updated_at)
@@ -375,18 +402,39 @@ portalRoutes.post('/orcamentos/:id/aprovar', async (c) => {
         const quoteAmt = Number(quote.final_amount ?? quote.total_amount ?? 0);
         if (quoteAmt > 0) {
             const dueDate = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
-            const invRes = await db.prepare(
-                `INSERT INTO financial_transactions (client_id, project_id, quotation_id, type, category, description, amount, status, due_date, payment_method, invoice_number, created_at, updated_at)
-                 VALUES (?, ?, ?, 'income', 'contract', ?, ?, 'pending', ?, 'PIX', ?, datetime('now'), datetime('now'))`
-            ).bind(
-                client.id,
-                createdProjectId || null,
-                quoteId,
-                `Contrato Aprovado: ${projectName} (Orçamento ${quote.reference_code})`,
-                quoteAmt,
-                dueDate,
-                quote.reference_code || `ORC-${quoteId}`
-            ).run();
+            const quoteCur = normalizeCurrency(quote.currency);
+            const payMethod = quoteCur === 'AOA' ? 'Transferência IBAN (Angola)' : 'PIX';
+            let invRes: any;
+            try {
+                invRes = await db.prepare(
+                    `INSERT INTO financial_transactions (client_id, project_id, quotation_id, type, category, description, amount, currency, status, due_date, payment_method, invoice_number, created_at, updated_at)
+                     VALUES (?, ?, ?, 'income', 'contract', ?, ?, ?, 'pending', ?, ?, ?, datetime('now'), datetime('now'))`
+                ).bind(
+                    client.id,
+                    createdProjectId || null,
+                    quoteId,
+                    `Contrato Aprovado: ${projectName} (Orçamento ${quote.reference_code})`,
+                    quoteAmt,
+                    quoteCur,
+                    dueDate,
+                    payMethod,
+                    quote.reference_code || `ORC-${quoteId}`
+                ).run();
+            } catch {
+                invRes = await db.prepare(
+                    `INSERT INTO financial_transactions (client_id, project_id, quotation_id, type, category, description, amount, status, due_date, payment_method, invoice_number, created_at, updated_at)
+                     VALUES (?, ?, ?, 'income', 'contract', ?, ?, 'pending', ?, ?, ?, datetime('now'), datetime('now'))`
+                ).bind(
+                    client.id,
+                    createdProjectId || null,
+                    quoteId,
+                    `Contrato Aprovado: ${projectName} (Orçamento ${quote.reference_code})`,
+                    quoteAmt,
+                    dueDate,
+                    payMethod,
+                    quote.reference_code || `ORC-${quoteId}`
+                ).run();
+            }
             createdInvoiceId = Number(invRes?.meta?.last_row_id || 0) || undefined;
         }
     } catch {}
@@ -441,14 +489,14 @@ portalRoutes.post('/orcamentos/:id/aprovar', async (c) => {
     try {
         const staffTo = c.env.STAFF_NOTIFY_EMAIL || 'contato@gundjatech.com';
         const appUrl = (c.env.APP_URL || 'https://gundjatech.com').replace(/\/$/, '');
-        const valFmt = Number(quote.final_amount ?? quote.total_amount ?? 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 });
+        const valFmt = formatMoney(Number(quote.final_amount ?? quote.total_amount ?? 0), quote.currency);
         await sendEmail(c.env, {
             to: staffTo,
-            subject: `Orçamento Aprovado pelo Cliente • ${quote.reference_code || `#${quoteId}`} (R$ ${valFmt})`,
+            subject: `Orçamento Aprovado pelo Cliente • ${quote.reference_code || `#${quoteId}`} (${valFmt})`,
             html: renderEmailTemplate(
                 'Orçamento Aprovado no Portal',
                 `<p>O cliente <strong>${escapeEmailHtml(client.company || client.name)}</strong> aprovou formalmente a proposta <strong>${escapeEmailHtml(quote.reference_code || `#${quoteId}`)}</strong>.</p>
-                 <p><strong>Projeto iniciado:</strong> ${escapeEmailHtml(projectName)}<br/><strong>Valor:</strong> R$ ${valFmt}</p>`,
+                 <p><strong>Projeto iniciado:</strong> ${escapeEmailHtml(projectName)}<br/><strong>Valor:</strong> ${escapeEmailHtml(valFmt)}</p>`,
                 { text: 'Abrir Orçamento no Painel Admin', url: `${appUrl}/admin/orcamentos/${quoteId}` }
             )
         });
@@ -540,23 +588,62 @@ portalRoutes.get('/solicitacoes/nova', async (c) => {
 
 portalRoutes.post('/solicitacoes', async (c) => {
     const { user, db, client } = await getClientContext(c);
-    const body = await getRequestBody(c);
+    const body = await getRequestBody(c, { all: true });
 
     const serviceId = Number(body.service_id);
     const title = String(body.title || '').trim();
-    const description = String(body.description || '').trim();
+    const rawDescription = String(body.description || '').trim();
     const rawBudget = body.estimated_budget !== undefined && String(body.estimated_budget).trim() !== ''
         ? Number(body.estimated_budget)
         : null;
     const desiredDeadline = body.desired_deadline ? String(body.desired_deadline).trim().slice(0, 20) : null;
+    const rawErpModules = body.erp_modules;
+    const erpModulesList = Array.isArray(rawErpModules)
+        ? rawErpModules.map((m) => String(m || '').trim()).filter(Boolean).slice(0, 12)
+        : typeof rawErpModules === 'string' && rawErpModules.trim()
+            ? rawErpModules.split(',').map((m) => m.trim()).filter(Boolean).slice(0, 12)
+            : [];
+    const erpServiceType = String(body.erp_service_type || '').trim().slice(0, 120);
+    const erpUsersCount = String(body.erp_users_count || '').trim().slice(0, 40);
 
-    if (!title || !description) {
+    if (!title || !rawDescription) {
         return c.redirect('/portal/solicitacoes/nova?error=T%C3%ADtulo+e+descri%C3%A7%C3%A3o+s%C3%A3o+obrigat%C3%B3rios.');
     }
     if (rawBudget !== null && (!Number.isFinite(rawBudget) || rawBudget < 0)) {
         return c.redirect('/portal/solicitacoes/nova?error=' + encodeURIComponent('Informe um valor de orçamento estimado válido (maior ou igual a zero).'));
     }
     const estimatedBudget = rawBudget;
+
+    let selectedService: { name?: string; slug?: string; category?: string } | null = null;
+    if (serviceId > 0) {
+        try {
+            selectedService = (await db.prepare(
+                `SELECT COALESCE(name, title) AS name, slug, category FROM services WHERE id = ? LIMIT 1`
+            ).bind(serviceId).first()) as any;
+        } catch {}
+    }
+
+    const isErpRequest =
+        erpModulesList.length > 0 ||
+        isNegomilErpContext({
+            serviceSlug: selectedService?.slug,
+            serviceCategory: selectedService?.category,
+            title,
+            description: rawDescription
+        });
+
+    const sanitizePipe = (v: string) => v.replace(/\|/g, '/').replace(/\s+/g, ' ').trim();
+    const description = isErpRequest
+        ? [
+              selectedService?.name ? `Serviço: ${sanitizePipe(selectedService.name)}` : 'Serviço: Negomil ERP & Faturação Eletrónica',
+              erpModulesList.length ? `Módulos ERP: ${sanitizePipe(erpModulesList.join(', '))}` : '',
+              erpServiceType ? `Modalidade ERP: ${sanitizePipe(erpServiceType)}` : '',
+              erpUsersCount ? `Postos/Utilizadores: ${sanitizePipe(erpUsersCount)}` : '',
+              `Descrição: ${sanitizePipe(rawDescription)}`
+          ]
+              .filter(Boolean)
+              .join(' | ')
+        : rawDescription;
 
     const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
     const randBytes = new Uint8Array(4);
@@ -596,18 +683,28 @@ portalRoutes.post('/solicitacoes', async (c) => {
         action: 'created',
         fromStatus: null,
         toStatus: 'new',
-        notes: 'Solicitação aberta diretamente pelo Portal do Cliente.'
+        notes: isErpRequest
+            ? 'Solicitação Negomil ERP aberta diretamente pelo Portal do Cliente.'
+            : 'Solicitação aberta diretamente pelo Portal do Cliente.'
     });
 
-    // Notifica equipe sobre nova solicitação aberta pelo Portal
+    // Notifica equipe sobre nova solicitação aberta pelo Portal (+ cópia Angola se for Negomil ERP)
     try {
         const staffTo = c.env.STAFF_NOTIFY_EMAIL || 'contato@gundjatech.com';
+        const angolaCfg = isErpRequest ? await loadAngolaErpSettings(db) : null;
+        const recipients = Array.from(
+            new Set(
+                [staffTo, angolaCfg?.notifyErpLeads && angolaCfg.email ? angolaCfg.email : '']
+                    .map((e) => String(e || '').trim().toLowerCase())
+                    .filter(Boolean)
+            )
+        );
         const appUrl = (c.env.APP_URL || 'https://gundjatech.com').replace(/\/$/, '');
         await sendEmail(c.env, {
-            to: staffTo,
+            to: recipients.length === 1 ? recipients[0] : recipients,
             subject: `[PORTAL] Nova Solicitação ${protocol} • ${client.company || client.name}`,
             html: renderEmailTemplate(
-                'Nova Solicitação via Portal do Cliente',
+                isErpRequest ? 'Nova Solicitação Negomil ERP via Portal do Cliente' : 'Nova Solicitação via Portal do Cliente',
                 `<p>O cliente <strong>${escapeEmailHtml(client.company || client.name)}</strong> abriu uma nova solicitação no Portal.</p>
                  <p><strong>Protocolo:</strong> ${escapeEmailHtml(protocol)}<br/><strong>Demanda:</strong> ${escapeEmailHtml(title)}</p>`,
                 { text: 'Abrir Solicitação no Admin', url: `${appUrl}/admin/solicitacoes/${newReqId}` }
@@ -676,6 +773,8 @@ portalRoutes.get('/solicitacoes/:id', async (c) => {
         }
     } catch {}
 
+    const angolaSettings = await loadAngolaErpSettings(db);
+
     return c.html(
         <PortalRequestsView
             currentUser={user}
@@ -684,6 +783,7 @@ portalRoutes.get('/solicitacoes/:id', async (c) => {
             history={history.results || []}
             linkedQuotation={linkedQuotation}
             pendingInvoice={pendingInvoice}
+            angolaSettings={angolaSettings}
             successMessage={c.req.query('success')}
             errorMessage={c.req.query('error')}
         />
@@ -768,12 +868,13 @@ portalRoutes.post('/solicitacoes/:id/aprovar', async (c) => {
         }
 
         if (createdProjectId) {
-            const defaultStages = [
-                '1. Levantamento Técnico & Arquitetura',
-                '2. Desenvolvimento & Implementação',
-                '3. Testes & Homologação com Cliente',
-                '4. Deploy & Entrega Final'
-            ];
+            const isErpReq = isNegomilErpContext({
+                title: projectName,
+                serviceTitle: request.service_title,
+                description: projectDesc,
+                notes: linkedQuote?.notes
+            });
+            const defaultStages = getProjectStagesForContext(isErpReq);
             for (let i = 0; i < defaultStages.length; i++) {
                 await db.prepare(
                     `INSERT INTO project_stages (project_id, title, status, sort_order, created_at, updated_at)
@@ -785,18 +886,39 @@ portalRoutes.post('/solicitacoes/:id/aprovar', async (c) => {
         const quoteAmt = Number(linkedQuote?.final_amount ?? linkedQuote?.total_amount ?? request.estimated_budget ?? 0);
         if (quoteAmt > 0) {
             const dueDate = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
-            const invRes = await db.prepare(
-                `INSERT INTO financial_transactions (client_id, project_id, quotation_id, type, category, description, amount, status, due_date, payment_method, invoice_number, created_at, updated_at)
-                 VALUES (?, ?, ?, 'income', 'contract', ?, ?, 'pending', ?, 'PIX', ?, datetime('now'), datetime('now'))`
-            ).bind(
-                client.id,
-                createdProjectId || null,
-                linkedQuote?.id || null,
-                `Contrato Aprovado: ${projectName}${linkedQuote?.reference_code ? ` (Orçamento ${linkedQuote.reference_code})` : ''}`,
-                quoteAmt,
-                dueDate,
-                linkedQuote?.reference_code || request.protocol || `REQ-${reqId}`
-            ).run();
+            const quoteCur = normalizeCurrency(linkedQuote?.currency);
+            const payMethod = quoteCur === 'AOA' ? 'Transferência IBAN (Angola)' : 'PIX';
+            let invRes: any;
+            try {
+                invRes = await db.prepare(
+                    `INSERT INTO financial_transactions (client_id, project_id, quotation_id, type, category, description, amount, currency, status, due_date, payment_method, invoice_number, created_at, updated_at)
+                     VALUES (?, ?, ?, 'income', 'contract', ?, ?, ?, 'pending', ?, ?, ?, datetime('now'), datetime('now'))`
+                ).bind(
+                    client.id,
+                    createdProjectId || null,
+                    linkedQuote?.id || null,
+                    `Contrato Aprovado: ${projectName}${linkedQuote?.reference_code ? ` (Orçamento ${linkedQuote.reference_code})` : ''}`,
+                    quoteAmt,
+                    quoteCur,
+                    dueDate,
+                    payMethod,
+                    linkedQuote?.reference_code || request.protocol || `REQ-${reqId}`
+                ).run();
+            } catch {
+                invRes = await db.prepare(
+                    `INSERT INTO financial_transactions (client_id, project_id, quotation_id, type, category, description, amount, status, due_date, payment_method, invoice_number, created_at, updated_at)
+                     VALUES (?, ?, ?, 'income', 'contract', ?, ?, 'pending', ?, ?, ?, datetime('now'), datetime('now'))`
+                ).bind(
+                    client.id,
+                    createdProjectId || null,
+                    linkedQuote?.id || null,
+                    `Contrato Aprovado: ${projectName}${linkedQuote?.reference_code ? ` (Orçamento ${linkedQuote.reference_code})` : ''}`,
+                    quoteAmt,
+                    dueDate,
+                    payMethod,
+                    linkedQuote?.reference_code || request.protocol || `REQ-${reqId}`
+                ).run();
+            }
             createdInvoiceId = Number(invRes?.meta?.last_row_id || 0) || undefined;
         }
     } catch (err) {

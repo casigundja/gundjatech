@@ -14,6 +14,8 @@ const CATEGORY_LABELS: Record<string, string> = {
     sites: 'Websites & Portais',
     ecommerce: 'E-commerce B2B/B2C',
     software: 'Software & SaaS',
+    erp: 'Sistemas ERP & Faturação',
+    suporte: 'Consultoria & Suporte TI',
     infra: 'Infra & Cloudflare'
 };
 
@@ -155,9 +157,15 @@ export const AdminServicesView: FC<AdminServicesProps> = ({
 
     const activeCount = services.filter((s) => s.is_active).length;
     const inactiveCount = services.length - activeCount;
+    const erpServicesCount = services.filter((s) => {
+        const cat = String(s.category || '').toLowerCase();
+        const slug = String(s.slug || '').toLowerCase();
+        return cat === 'erp' || cat === 'suporte' || slug.includes('negomil') || slug.includes('erp');
+    }).length;
+    const pricedServices = services.filter((s) => Number(s.base_price ?? s.price ?? 0) > 0);
     const avgPrice =
-        services.length > 0
-            ? services.reduce((acc, s) => acc + Number(s.base_price ?? s.price ?? 0), 0) / services.length
+        pricedServices.length > 0
+            ? pricedServices.reduce((acc, s) => acc + Number(s.base_price ?? s.price ?? 0), 0) / pricedServices.length
             : 0;
 
     return (
@@ -231,6 +239,11 @@ export const AdminServicesView: FC<AdminServicesProps> = ({
                         <button type="button" data-tab="inactive" onclick="window.gtFilterServiceTab('inactive')" class="gt-btn-xs gt-btn-outline">
                             Inativos ({inactiveCount})
                         </button>
+                        {erpServicesCount > 0 && (
+                            <button type="button" data-tab="erp" onclick="window.gtFilterServiceTab('erp')" class="gt-btn-xs gt-btn-outline">
+                                Negomil ERP &amp; TI ({erpServicesCount})
+                            </button>
+                        )}
                     </div>
 
                     <div style="width: 240px; max-width: 100%;">
@@ -263,7 +276,11 @@ export const AdminServicesView: FC<AdminServicesProps> = ({
                                     const desc = s.short_description || s.summary || s.slug || '';
                                     const lowerTitle = String(title).toLowerCase();
                                     const inferredLabel =
-                                        lowerTitle.includes('tráfego') || lowerTitle.includes('ads')
+                                        lowerTitle.includes('negomil') || lowerTitle.includes('erp')
+                                            ? 'Sistemas ERP & Faturação'
+                                            : lowerTitle.includes('informática') || lowerTitle.includes('suporte técnico')
+                                            ? 'Consultoria & Suporte TI'
+                                            : lowerTitle.includes('tráfego') || lowerTitle.includes('ads')
                                             ? 'Tráfego Pago'
                                             : lowerTitle.includes('domínio') || lowerTitle.includes('dns')
                                             ? 'Domínios & DNS'
@@ -273,6 +290,12 @@ export const AdminServicesView: FC<AdminServicesProps> = ({
                                             ? 'Cibersegurança'
                                             : 'Websites & Portais';
                                     const catKey = s.category || 'sites';
+                                    const isErpService =
+                                        catKey === 'erp' ||
+                                        catKey === 'suporte' ||
+                                        String(s.slug || '').toLowerCase().includes('negomil') ||
+                                        lowerTitle.includes('negomil') ||
+                                        lowerTitle.includes('erp');
                                     const catLabel =
                                         s.category_name && s.category_name !== 'Websites & Portais'
                                             ? s.category_name
@@ -281,12 +304,13 @@ export const AdminServicesView: FC<AdminServicesProps> = ({
                                             : inferredLabel;
                                     const price = Number(s.base_price ?? s.price ?? 0);
                                     const isActive = Boolean(s.is_active);
-                                    const searchBlob = `${title} ${desc} ${catLabel}`.toLowerCase();
+                                    const searchBlob = `${title} ${desc} ${catLabel} ${catKey}`.toLowerCase();
 
                                     return (
                                         <tr
                                             data-svc-row="1"
                                             data-svc-state={isActive ? 'active' : 'inactive'}
+                                            data-svc-erp={isErpService ? '1' : '0'}
                                             data-svc-search={searchBlob}
                                             class="hover:bg-white/[0.02] transition"
                                         >
@@ -309,9 +333,13 @@ export const AdminServicesView: FC<AdminServicesProps> = ({
                                                 <span class="text-xs font-semibold text-[#8C95AA]">{catLabel}</span>
                                             </td>
                                             <td class="py-2.5 px-4 whitespace-nowrap">
-                                                <span class="font-extrabold text-[12.5px] text-white" style="font-variant-numeric: tabular-nums;">
-                                                    {formatBRL(price)}
-                                                </span>
+                                                {price > 0 ? (
+                                                    <span class="font-extrabold text-[12.5px] text-white" style="font-variant-numeric: tabular-nums;">
+                                                        {formatBRL(price)}
+                                                    </span>
+                                                ) : (
+                                                    <span class="gt-badge gt-badge-warning">Sob consulta</span>
+                                                )}
                                             </td>
                                             <td class="py-2.5 px-4 whitespace-nowrap">
                                                 <span class={`gt-badge ${isActive ? 'gt-badge-success' : 'gt-badge-warning'}`}>
@@ -456,8 +484,11 @@ export const AdminServicesView: FC<AdminServicesProps> = ({
                             function applySvcFilters() {
                                 document.querySelectorAll('tr[data-svc-row="1"]').forEach(function(row) {
                                     var st = row.getAttribute('data-svc-state');
+                                    var isErp = row.getAttribute('data-svc-erp') === '1';
                                     var blob = row.getAttribute('data-svc-search') || '';
-                                    var matchTab = (currentSvcTab === 'all' || st === currentSvcTab);
+                                    var matchTab =
+                                        currentSvcTab === 'all' ||
+                                        (currentSvcTab === 'erp' ? isErp : st === currentSvcTab);
                                     var matchQ = (!currentSvcQuery || blob.indexOf(currentSvcQuery) !== -1);
                                     row.style.display = (matchTab && matchQ) ? '' : 'none';
                                 });

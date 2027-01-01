@@ -308,6 +308,116 @@ export const AdminSettingsView: FC<AdminSettingsProps> = ({
                             </div>
                         </details>
 
+                        {/* Subseção recolhível: Operação Angola · Negomil ERP & Pagamentos Kz (IBAN / Multicaixa) */}
+                        <details class="gt-acc gtb-surface-box rounded-xl p-3.5">
+                            <summary class="cursor-pointer flex items-center justify-between gap-3">
+                                <div class="min-w-0">
+                                    <div class="text-xs font-extrabold text-white">Operação Angola · Negomil ERP &amp; Pagamentos Kz (IBAN)</div>
+                                    <div class="text-[11px] text-[#8C95AA] mt-0.5 truncate">
+                                        WhatsApp <span class="font-mono">+{settings.angola_whatsapp || '244935229296'}</span> • {settings.angola_email || 'josegundja@hotmail.com'}
+                                    </div>
+                                </div>
+                                <span class="text-[10.5px] font-extrabold text-[#F2C230] shrink-0"><span class="gt-acc-open">EXPANDIR ▾</span><span class="gt-acc-close">RECOLHER ▴</span></span>
+                            </summary>
+
+                            <div class="mt-3.5 pt-3.5 space-y-3.5 border-t border-white/10">
+                                <div class="gt-grid-2 !gap-3.5">
+                                    <div>
+                                        <label class="block text-[10px] font-extrabold uppercase tracking-wider text-[#8C95AA] mb-1.5">WhatsApp Angola (Negomil ERP)</label>
+                                        <input
+                                            type="text"
+                                            name="angola_whatsapp"
+                                            value={settings.angola_whatsapp || '244935229296'}
+                                            placeholder="244935229296"
+                                            class="w-full rounded-xl px-3.5 py-2 text-xs font-mono"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] font-extrabold uppercase tracking-wider text-[#8C95AA] mb-1.5">E-mail Operacional ERP Angola</label>
+                                        <input
+                                            type="email"
+                                            name="angola_email"
+                                            value={settings.angola_email || 'josegundja@hotmail.com'}
+                                            placeholder="josegundja@hotmail.com"
+                                            class="w-full rounded-xl px-3.5 py-2 text-xs"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div class="gt-grid-2 !gap-3.5">
+                                    <div>
+                                        <label class="block text-[10px] font-extrabold uppercase tracking-wider text-[#8C95AA] mb-1.5">Base Operacional Angola</label>
+                                        <input
+                                            type="text"
+                                            name="angola_location"
+                                            value={settings.angola_location || 'Cacuaco / Vidrul — Luanda, Angola'}
+                                            class="w-full rounded-xl px-3.5 py-2 text-xs"
+                                        />
+                                    </div>
+                                    <label class="flex items-center justify-between gap-3 px-3.5 py-2 rounded-xl border border-white/10 cursor-pointer">
+                                        <div>
+                                            <div class="text-xs font-bold text-white">Notificar Leads ERP no E-mail Angola</div>
+                                            <div class="text-[10px] text-[#8C95AA]">Envia cópia automática das solicitações Negomil ERP</div>
+                                        </div>
+                                        <input
+                                            type="checkbox"
+                                            name="angola_notify_erp_leads"
+                                            value="1"
+                                            checked={settings.angola_notify_erp_leads !== '0'}
+                                            class="gt-switch"
+                                        />
+                                    </label>
+                                </div>
+
+                                <div class="pt-3 border-t border-white/10 space-y-3">
+                                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-[#F2C230]">Dados Bancários Angola (Faturas em Kwanzas — AOA)</div>
+                                    <div class="gt-grid-2 !gap-3.5">
+                                        <div>
+                                            <label class="block text-[10px] font-extrabold uppercase tracking-wider text-[#8C95AA] mb-1.5">Banco (Angola)</label>
+                                            <input
+                                                type="text"
+                                                name="payment_aoa_bank_name"
+                                                value={settings.payment_aoa_bank_name || ''}
+                                                placeholder="Ex: Banco BAI / BFA / BIC / Standard Bank"
+                                                class="w-full rounded-xl px-3.5 py-2 text-xs"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label class="block text-[10px] font-extrabold uppercase tracking-wider text-[#8C95AA] mb-1.5">Titular da Conta (Angola)</label>
+                                            <input
+                                                type="text"
+                                                name="payment_aoa_holder"
+                                                value={settings.payment_aoa_holder || 'GUNDJATECH'}
+                                                class="w-full rounded-xl px-3.5 py-2 text-xs"
+                                            />
+                                        </div>
+                                    </div>
+                                    <div class="gt-grid-2 !gap-3.5">
+                                        <div>
+                                            <label class="block text-[10px] font-extrabold uppercase tracking-wider text-[#8C95AA] mb-1.5">IBAN Angola (AO06...)</label>
+                                            <input
+                                                type="text"
+                                                name="payment_aoa_iban"
+                                                value={settings.payment_aoa_iban || ''}
+                                                placeholder="AO06 0000 0000 0000 0000 0000 0"
+                                                class="w-full rounded-xl px-3.5 py-2 text-xs font-mono"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label class="block text-[10px] font-extrabold uppercase tracking-wider text-[#8C95AA] mb-1.5">Multicaixa Express / Telefone Pagamento</label>
+                                            <input
+                                                type="text"
+                                                name="payment_aoa_multicaixa"
+                                                value={settings.payment_aoa_multicaixa || '+244 935 229 296'}
+                                                placeholder="+244 935 229 296"
+                                                class="w-full rounded-xl px-3.5 py-2 text-xs font-mono"
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </details>
+
                         {/* Subseção recolhível: Números de WhatsApp */}
                         <details class="gt-acc gtb-surface-box rounded-xl p-3.5">
                             <summary class="cursor-pointer flex items-center justify-between gap-3">

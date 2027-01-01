@@ -1,5 +1,11 @@
 import type { FC } from 'hono/jsx';
 import { PortalLayout } from './layout';
+import {
+    AngolaErpSettings,
+    DEFAULT_ANGOLA_ERP_SETTINGS,
+    formatMoney,
+    parseErpSummaryFromText
+} from '../../lib/erp';
 
 interface PortalProjectsProps {
     currentUser: any;
@@ -9,6 +15,7 @@ interface PortalProjectsProps {
     projectDetail?: any;
     stages?: any[];
     attachments?: any[];
+    angolaSettings?: AngolaErpSettings;
     successMessage?: string | null;
     errorMessage?: string | null;
 }
@@ -31,11 +38,16 @@ export const PortalProjectsView: FC<PortalProjectsProps> = ({
     projectDetail,
     stages = [],
     attachments = [],
+    angolaSettings = DEFAULT_ANGOLA_ERP_SETTINGS,
     successMessage,
     errorMessage
 }) => {
     if (projectDetail) {
         const stInfo = statusMap[projectDetail.status] || { label: projectDetail.status, badge: 'gt-badge-info' };
+        const erpSummary = parseErpSummaryFromText(projectDetail.description, projectDetail.title);
+        const angolaWaUrl = `https://wa.me/${angolaSettings.whatsappDigits}?text=${encodeURIComponent(
+            `Olá suporte técnico GundjaTech Angola! Preciso de apoio no projeto Negomil ERP: ${projectDetail.title || ''}.`
+        )}`;
         const projSteps = [
             { key: 'planning', label: 'Planejamento' },
             { key: 'in_progress', label: 'Execução' },
@@ -65,7 +77,10 @@ export const PortalProjectsView: FC<PortalProjectsProps> = ({
                     <div class="gtb-card-accent-top gtb-card-accent-blue"></div>
                     <div class="flex items-start justify-between gap-4 flex-wrap">
                         <div class="min-w-0 flex-1">
-                            <span class={`gt-badge ${stInfo.badge} mb-2`}>{stInfo.label}</span>
+                            <div class="flex items-center gap-2 flex-wrap mb-2">
+                                <span class={`gt-badge ${stInfo.badge}`}>{stInfo.label}</span>
+                                {erpSummary.isErp && <span class="gt-badge gt-badge-warning">Negomil ERP V7.1</span>}
+                            </div>
                             <h1 class="gt-font-display text-lg sm:text-xl font-extrabold text-white">{projectDetail.title}</h1>
                             <p class="text-xs text-[#8C95AA] mt-1.5 leading-relaxed">{projectDetail.description || 'Sem descrição cadastrada.'}</p>
                         </div>
@@ -100,6 +115,36 @@ export const PortalProjectsView: FC<PortalProjectsProps> = ({
                     <div class="w-full h-2 bg-white/10 rounded-full overflow-hidden">
                         <div style={`width: ${projectDetail.progress_percentage || 0}%; height: 100%; background: linear-gradient(90deg, #063B5C 0%, #16749A 65%, #F2C230 100%);`}></div>
                     </div>
+
+                    {erpSummary.isErp && (
+                        <div class="gtb-surface-box rounded-xl p-4 flex flex-wrap items-center justify-between gap-4" style="border: 1px solid rgba(242, 194, 48, 0.32);">
+                            <div class="space-y-1.5 min-w-0 flex-1">
+                                <div class="text-[11px] font-extrabold uppercase tracking-wider text-[#F2C230]">
+                                    Ambiente Negomil ERP · V7.1 · Faturação Eletrónica FE/9/AGT/2025
+                                </div>
+                                <div class="text-xs text-[#D5DCEB] flex flex-wrap gap-x-4 gap-y-1">
+                                    {erpSummary.modules.length > 0 && (
+                                        <span><strong>Módulos:</strong> {erpSummary.modules.join(', ')}</span>
+                                    )}
+                                    {erpSummary.modality && (
+                                        <span><strong>Modalidade:</strong> {erpSummary.modality}</span>
+                                    )}
+                                    {erpSummary.usersCount && (
+                                        <span><strong>Postos/Utilizadores:</strong> {erpSummary.usersCount}</span>
+                                    )}
+                                    <span><strong>Base TI:</strong> {angolaSettings.location}</span>
+                                </div>
+                            </div>
+                            <a
+                                href={angolaWaUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="gt-btn-primary gt-btn-xs shrink-0"
+                            >
+                                <span>Suporte Angola ({angolaSettings.whatsappDisplay}) ↗</span>
+                            </a>
+                        </div>
+                    )}
                 </div>
 
                 <div class="gt-grid-detail">
@@ -239,14 +284,18 @@ export const PortalProjectsView: FC<PortalProjectsProps> = ({
                     {projects.map((p: any) => {
                         const stInfo = statusMap[p.status] || { label: p.status, badge: 'gt-badge-info' };
                         const pendingInv = pendingInvoicesByProject[Number(p.id)] || null;
+                        const isErpCard = parseErpSummaryFromText(p.description, p.title).isErp;
                         return (
                             <div class="gtb-card !p-5 flex flex-col justify-between">
                                 <div class="gtb-card-accent-top gtb-card-accent-blue"></div>
                                 <div>
-                                    <div class="flex items-center justify-between gap-2 mb-3">
-                                        <span class={`gt-badge ${pendingInv ? 'gt-badge-warning' : stInfo.badge}`}>
-                                            {pendingInv ? 'Aguardando Pagamento' : stInfo.label}
-                                        </span>
+                                    <div class="flex items-center justify-between gap-2 mb-3 flex-wrap">
+                                        <div class="flex items-center gap-1.5 flex-wrap">
+                                            <span class={`gt-badge ${pendingInv ? 'gt-badge-warning' : stInfo.badge}`}>
+                                                {pendingInv ? 'Aguardando Pagamento' : stInfo.label}
+                                            </span>
+                                            {isErpCard && <span class="gt-badge gt-badge-warning">Negomil ERP</span>}
+                                        </div>
                                         <span class="text-xs font-extrabold text-[#F2C230]">{p.progress_percentage || 0}% Concluído</span>
                                     </div>
                                     <h3 class="text-base font-extrabold text-white mb-1.5">{p.title}</h3>
@@ -258,7 +307,7 @@ export const PortalProjectsView: FC<PortalProjectsProps> = ({
                                             <div class="min-w-0">
                                                 <div class="gt-project-payment-title">Pagamento obrigatório pendente</div>
                                                 <div class="gt-project-payment-sub">
-                                                    R$ {Number(pendingInv.amount || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })} • Libera as entregas do projeto
+                                                    {formatMoney(pendingInv.amount, pendingInv.currency)} • Libera as entregas do projeto
                                                 </div>
                                             </div>
                                             <a href={`/portal/financeiro?pagar=${pendingInv.id}`} class="gt-btn-primary gt-btn-xs shrink-0">

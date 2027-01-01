@@ -1,5 +1,12 @@
 import type { FC } from 'hono/jsx';
 import { PortalLayout } from './layout';
+import { NEGOMIL_ERP_MODULES } from '../negomil-erp';
+import {
+    AngolaErpSettings,
+    DEFAULT_ANGOLA_ERP_SETTINGS,
+    formatMoney,
+    isNegomilErpContext
+} from '../../lib/erp';
 
 interface PortalRequestsProps {
     currentUser: any;
@@ -11,6 +18,7 @@ interface PortalRequestsProps {
     services?: any[];
     history?: any[];
     attachments?: any[];
+    angolaSettings?: AngolaErpSettings;
     isCreate?: boolean;
     successMessage?: string | null;
     errorMessage?: string | null;
@@ -83,6 +91,7 @@ export const PortalRequestsView: FC<PortalRequestsProps> = ({
     pendingInvoice = null,
     services = [],
     history = [],
+    angolaSettings = DEFAULT_ANGOLA_ERP_SETTINGS,
     isCreate = false,
     successMessage,
     errorMessage
@@ -130,10 +139,16 @@ export const PortalRequestsView: FC<PortalRequestsProps> = ({
                                         <label class="block text-[10.5px] font-extrabold uppercase tracking-wider text-[#8C95AA] mb-1.5">
                                             Categoria do Serviço *
                                         </label>
-                                        <select name="service_id" required class="w-full px-3.5 py-2.5 rounded-xl text-xs">
+                                        <select id="gt-portal-service-select" name="service_id" required class="w-full px-3.5 py-2.5 rounded-xl text-xs">
                                             <option value="">Selecione o serviço desejado...</option>
                                             {services.map((s: any) => (
-                                                <option value={s.id}>{s.name}</option>
+                                                <option
+                                                    value={s.id}
+                                                    data-slug={String(s.slug || '')}
+                                                    data-category={String(s.category || '')}
+                                                >
+                                                    {s.name}
+                                                </option>
                                             ))}
                                         </select>
                                     </div>
@@ -147,9 +162,45 @@ export const PortalRequestsView: FC<PortalRequestsProps> = ({
                                             name="title"
                                             required
                                             maxlength={160}
-                                            placeholder="Ex: Criação de Landing Page para captação de leads"
+                                            placeholder="Ex: Implementação Negomil ERP ou Criação de Site"
                                             class="w-full px-3.5 py-2.5 rounded-xl text-xs"
                                         />
+                                    </div>
+                                </div>
+
+                                {/* Bloco dinâmico Negomil ERP (exibido automaticamente ao escolher serviço ERP) */}
+                                <div id="gt-portal-erp-box" class="hidden rounded-xl p-4 space-y-3" style="background: rgba(242, 194, 48, 0.08); border: 1px solid rgba(242, 194, 48, 0.35);">
+                                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#F2C230]">
+                                            Configuração Negomil ERP (V7.1 · FE/9/AGT/2025)
+                                        </span>
+                                        <span class="gt-badge gt-badge-warning">Sob consulta</span>
+                                    </div>
+                                    <div>
+                                        <div class="text-[10.5px] font-bold text-[#8C95AA] mb-2">Selecione os módulos desejados:</div>
+                                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                                            {NEGOMIL_ERP_MODULES.map((m) => (
+                                                <label class="flex items-center gap-2 px-2.5 py-2 rounded-lg border border-white/10 bg-black/20 text-xs font-semibold text-white cursor-pointer">
+                                                    <input type="checkbox" name="erp_modules" value={m.name} style="accent-color: #F2C230;" />
+                                                    <span class="truncate">{m.name}</span>
+                                                </label>
+                                            ))}
+                                        </div>
+                                    </div>
+                                    <div class="gt-grid-2">
+                                        <div>
+                                            <label class="block text-[10px] font-extrabold uppercase tracking-wider text-[#8C95AA] mb-1">Modalidade desejada</label>
+                                            <select name="erp_service_type" class="w-full px-3 py-2 rounded-xl text-xs">
+                                                <option value="Implementação completa (Instalação + Ativação)">Implementação completa</option>
+                                                <option value="Formação de equipa / utilizadores">Formação de equipa</option>
+                                                <option value="Suporte técnico contínuo / manutenção">Suporte contínuo</option>
+                                                <option value="Consultoria em informática + ERP">Consultoria TI + ERP</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label class="block text-[10px] font-extrabold uppercase tracking-wider text-[#8C95AA] mb-1">Nº de postos / utilizadores</label>
+                                            <input type="text" name="erp_users_count" maxlength={40} placeholder="Ex: 1 a 5 postos" class="w-full px-3 py-2 rounded-xl text-xs" />
+                                        </div>
                                     </div>
                                 </div>
 
@@ -178,7 +229,7 @@ export const PortalRequestsView: FC<PortalRequestsProps> = ({
                                 <div class="gt-grid-2">
                                     <div>
                                         <label class="block text-[10.5px] font-extrabold uppercase tracking-wider text-[#8C95AA] mb-1.5">
-                                            Orçamento Estimado (R$) <span class="font-semibold normal-case opacity-75">(opcional)</span>
+                                            Orçamento Estimado <span class="font-semibold normal-case opacity-75">(opcional · ou Sob consulta)</span>
                                         </label>
                                         <input
                                             type="number"
@@ -217,6 +268,24 @@ export const PortalRequestsView: FC<PortalRequestsProps> = ({
                                     </div>
                                 </div>
                             </form>
+                            <script dangerouslySetInnerHTML={{ __html: `
+                                (function(){
+                                    var sel = document.getElementById('gt-portal-service-select');
+                                    var box = document.getElementById('gt-portal-erp-box');
+                                    if (!sel || !box) return;
+                                    function syncErpBox() {
+                                        var opt = sel.options[sel.selectedIndex];
+                                        if (!opt) { box.classList.add('hidden'); return; }
+                                        var slug = String(opt.getAttribute('data-slug') || '').toLowerCase();
+                                        var cat = String(opt.getAttribute('data-category') || '').toLowerCase();
+                                        var txt = String(opt.textContent || '').toLowerCase();
+                                        var isErp = cat === 'erp' || slug.indexOf('negomil') !== -1 || slug.indexOf('erp') !== -1 || txt.indexOf('negomil') !== -1;
+                                        box.classList.toggle('hidden', !isErp);
+                                    }
+                                    sel.addEventListener('change', syncErpBox);
+                                    syncErpBox();
+                                })();
+                            ` }} />
                         </section>
 
                         {/* Coluna Lateral: Fluxo de Atendimento + Suporte Técnico */}
@@ -273,9 +342,18 @@ export const PortalRequestsView: FC<PortalRequestsProps> = ({
         const currentStepIndex = PORTAL_PIPELINE_STEPS.findIndex((s) => s.key === normalizedSt);
         const structuredDesc = parsePortalDescription(requestDetail.description);
         const estimatedVal = Number(linkedQuotation?.final_amount ?? linkedQuotation?.total_amount ?? requestDetail.estimated_budget ?? 0);
+        const quoteCur = linkedQuotation?.currency || 'BRL';
         const formattedVal = estimatedVal > 0
-            ? `R$ ${estimatedVal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`
-            : 'Em avaliação';
+            ? formatMoney(estimatedVal, quoteCur)
+            : 'Sob consulta';
+        const isErpReqDetail = isNegomilErpContext({
+            title: requestDetail.title,
+            serviceTitle: requestDetail.service_title,
+            description: requestDetail.description
+        });
+        const angolaWaUrl = `https://wa.me/${angolaSettings.whatsappDigits}?text=${encodeURIComponent(
+            `Olá equipa GundjaTech Angola! Gostaria de falar sobre a solicitação Negomil ERP ${requestDetail.protocol || ''}.`
+        )}`;
         const statusBadgeCls =
             requestDetail.status === 'approved' || requestDetail.status === 'completed'
                 ? 'gt-badge-success'
@@ -352,6 +430,9 @@ export const PortalRequestsView: FC<PortalRequestsProps> = ({
                                             <span class={`gt-badge ${statusBadgeCls}`}>
                                                 {reqStatusLabel[requestDetail.status] || requestDetail.status}
                                             </span>
+                                            {isErpReqDetail && (
+                                                <span class="gt-badge gt-badge-warning">Negomil ERP</span>
+                                            )}
                                             {linkedQuotation && (
                                                 <span class="gt-req-pill-neutral">Proposta {linkedQuotation.reference_code}</span>
                                             )}
@@ -586,11 +667,11 @@ export const PortalRequestsView: FC<PortalRequestsProps> = ({
                                         <div>
                                             <div class="gt-project-payment-title">Pagamento Obrigatório Pendente</div>
                                             <div class="gt-project-payment-sub">
-                                                Fatura de R$ {Number(pendingInvoice.amount || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })} em aberto. A quitação é indispensável para liberar e manter a execução do projeto.
+                                                Fatura de {formatMoney(pendingInvoice.amount, pendingInvoice.currency || linkedQuotation?.currency)} em aberto. A quitação é indispensável para liberar e manter a execução do projeto.
                                             </div>
                                         </div>
                                         <a href={`/portal/financeiro?pagar=${pendingInvoice.id}`} class="gt-btn-primary gt-btn-sm w-full justify-center">
-                                            <span>Realizar Pagamento (PIX) &rarr;</span>
+                                            <span>{(pendingInvoice.currency || linkedQuotation?.currency) === 'AOA' ? 'Pagar (IBAN / Multicaixa) →' : 'Realizar Pagamento (PIX) →'}</span>
                                         </a>
                                     </div>
                                 )}
@@ -631,6 +712,11 @@ export const PortalRequestsView: FC<PortalRequestsProps> = ({
                                     <a href="/portal/atendimento" class="gt-btn-primary gt-btn-sm w-full justify-center">
                                         <span>Falar com a Equipe &rarr;</span>
                                     </a>
+                                    {isErpReqDetail && (
+                                        <a href={angolaWaUrl} target="_blank" rel="noopener noreferrer" class="gt-btn-outline gt-btn-xs w-full justify-center" style="border-color: rgba(37, 211, 102, 0.45); color: #86EFAC;">
+                                            <span>Suporte Negomil Angola ({angolaSettings.whatsappDisplay}) ↗</span>
+                                        </a>
+                                    )}
                                     <a href="/portal/orcamentos" class="gt-btn-outline gt-btn-xs w-full justify-center" style="border-color: rgba(231, 240, 245, 0.25); color: #E7F0F5;">
                                         <span>Ver Meus Orçamentos</span>
                                     </a>

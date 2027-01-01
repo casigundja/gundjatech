@@ -1,5 +1,6 @@
 import type { FC } from 'hono/jsx';
 import { AdminLayout } from './layout';
+import { formatMoney } from '../../lib/erp';
 
 interface AdminFinanceProps {
     currentUser: any;
@@ -254,7 +255,7 @@ export const AdminFinanceView: FC<AdminFinanceProps> = ({
                                             </td>
                                             <td class="py-3.5 px-5 whitespace-nowrap">
                                                 <span class={`font-extrabold text-[13px] ${isIncome ? 'text-[#34D399]' : 'text-[#F87171]'}`} style="font-variant-numeric: tabular-nums;">
-                                                    {isIncome ? '+' : '-'} {formatCurrency(t.amount)}
+                                                    {isIncome ? '+' : '-'} {formatMoney(t.amount, t.currency)}
                                                 </span>
                                             </td>
                                             <td class="py-3.5 px-5 whitespace-nowrap">
@@ -421,9 +422,17 @@ export const AdminFinanceView: FC<AdminFinanceProps> = ({
                             />
                         </div>
 
-                        <div class="gt-grid-2">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <div>
-                                <label class="block text-[10.5px] font-extrabold uppercase tracking-wider text-[#8C95AA] mb-1.5">Valor (R$) *</label>
+                                <label class="block text-[10.5px] font-extrabold uppercase tracking-wider text-[#8C95AA] mb-1.5">Moeda *</label>
+                                <select name="currency" class="w-full rounded-xl px-3.5 py-2.5 text-[13px]">
+                                    <option value="BRL">R$ (BRL — Brasil)</option>
+                                    <option value="AOA">Kz (AOA — Angola)</option>
+                                    <option value="USD">US$ (USD — Dólar)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[10.5px] font-extrabold uppercase tracking-wider text-[#8C95AA] mb-1.5">Valor *</label>
                                 <input
                                     type="number"
                                     step="0.01"
@@ -444,7 +453,9 @@ export const AdminFinanceView: FC<AdminFinanceProps> = ({
                             <div>
                                 <label class="block text-[10.5px] font-extrabold uppercase tracking-wider text-[#8C95AA] mb-1.5">Método Previsto</label>
                                 <select name="payment_method" class="w-full rounded-xl px-3.5 py-2.5 text-[13px]">
-                                    <option value="PIX">PIX</option>
+                                    <option value="PIX">PIX (Brasil)</option>
+                                    <option value="Transferência IBAN (Angola)">Transferência IBAN (Angola)</option>
+                                    <option value="Multicaixa Express">Multicaixa Express (Angola)</option>
                                     <option value="Boleto">Boleto Bancário</option>
                                     <option value="Cartão">Cartão de Crédito</option>
                                     <option value="Transferência">Transferência / TED</option>

@@ -1,6 +1,7 @@
 import type { FC } from 'hono/jsx';
 import { PortalLayout } from './layout';
 import { BankPaymentSettings, DEFAULT_BANK_PAYMENT_SETTINGS } from '../../lib/pix';
+import { formatMoney, normalizeCurrency } from '../../lib/erp';
 
 interface PortalFinanceProps {
     currentUser: any;
@@ -28,6 +29,9 @@ export const PortalFinanceView: FC<PortalFinanceProps> = ({
     const totalPending = pendingItems.reduce((acc: number, t: any) => acc + Number(t.amount || 0), 0);
     const firstPending = pendingItems[0] || null;
 
+    const primaryCurrency = normalizeCurrency(firstPending?.currency || transactions[0]?.currency || 'BRL');
+    const firstPendingIsAoa = normalizeCurrency(firstPending?.currency) === 'AOA';
+
     return (
         <PortalLayout
             title="Financeiro & Faturas • Portal do Cliente GundjaTech"
@@ -40,7 +44,7 @@ export const PortalFinanceView: FC<PortalFinanceProps> = ({
             <div class="gt-page-header">
                 <div>
                     <h1 class="gt-font-display text-xl font-extrabold text-white">Faturas &amp; Lançamentos Financeiros</h1>
-                    <p class="text-xs text-[#8C95AA] mt-1">Pague via PIX instantâneo ou Transferência TED Nu Empresas e envie seu comprovante com segurança.</p>
+                    <p class="text-xs text-[#8C95AA] mt-1">Pague via PIX / TED (Brasil) ou Transferência IBAN / Multicaixa Express (Angola) e envie seu comprovante com segurança.</p>
                 </div>
             </div>
 
@@ -54,7 +58,7 @@ export const PortalFinanceView: FC<PortalFinanceProps> = ({
                         </span>
                         <div class="min-w-0">
                             <div class="gt-billing-alert-title">
-                                Pagamento Obrigatório Pendente • R$ {totalPending.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                                Pagamento Obrigatório Pendente • {formatMoney(totalPending, primaryCurrency)}
                             </div>
                             <p class="gt-billing-alert-desc">
                                 Você possui {pendingItems.length} {pendingItems.length === 1 ? 'fatura em aberto' : 'faturas em aberto'}. A confirmação do pagamento é obrigatória para liberar o início e manter o cronograma de entregas do seu projeto.
@@ -75,7 +79,7 @@ export const PortalFinanceView: FC<PortalFinanceProps> = ({
                             onclick={`var btn=document.querySelector('button[data-id="${firstPending.id}"]');if(btn&&window.GT_OpenPayModal){window.GT_OpenPayModal(btn);}`}
                             class="gt-btn-primary gt-btn-sm shrink-0"
                         >
-                            <span>Pagar Agora (PIX) &rarr;</span>
+                            <span>{firstPendingIsAoa ? 'Pagar Agora (IBAN / Multicaixa) →' : 'Pagar Agora (PIX) →'}</span>
                         </button>
                     )}
                 </div>
@@ -88,7 +92,7 @@ export const PortalFinanceView: FC<PortalFinanceProps> = ({
                         <div>
                             <div class="text-[10.5px] font-bold uppercase tracking-wider text-[#8C95AA]">Total Liquidado</div>
                             <div class="text-lg font-extrabold text-emerald-400 mt-0.5">
-                                R$ {totalPaid.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                                {formatMoney(totalPaid, primaryCurrency)}
                             </div>
                         </div>
                         <span class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
@@ -101,7 +105,7 @@ export const PortalFinanceView: FC<PortalFinanceProps> = ({
                         <div>
                             <div class="text-[10.5px] font-bold uppercase tracking-wider text-[#8C95AA]">Em Aberto / A Vencer</div>
                             <div class="text-lg font-extrabold text-[#F2C230] mt-0.5">
-                                R$ {totalPending.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                                {formatMoney(totalPending, primaryCurrency)}
                             </div>
                         </div>
                         <span class="w-9 h-9 rounded-xl bg-[#F2C230]/15 border border-[#F2C230]/30 flex items-center justify-center text-[#F2C230] shrink-0">
@@ -149,14 +153,15 @@ export const PortalFinanceView: FC<PortalFinanceProps> = ({
                                     const isReviewing = t.status === 'reviewing';
                                     const isCanceled = t.status === 'canceled';
                                     const canPay = !isPaid && !isCanceled;
-                                    const formattedVal = Number(t.amount || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                                    const txCurrency = normalizeCurrency(t.currency);
+                                    const formattedAmountDisplay = formatMoney(t.amount || 0, txCurrency);
 
                                     return (
                                         <tr class="border-b border-white/5" data-pending-invoice={canPay ? '1' : '0'}>
                                             <td class="py-3.5 px-5">
                                                 <div class="text-xs font-extrabold text-white">{t.description}</div>
                                                 <div class="text-[11px] text-[#8C95AA] mt-0.5">
-                                                    {t.invoice_number ? `Doc #${t.invoice_number}` : `Fatura #${t.id}`} · {t.payment_method || 'PIX / TED'}
+                                                    {t.invoice_number ? `Doc #${t.invoice_number}` : `Fatura #${t.id}`} · {t.payment_method || (txCurrency === 'AOA' ? 'IBAN / Multicaixa' : 'PIX / TED')}
                                                 </div>
                                                 {t.status === 'pending' && typeof t.notes === 'string' && t.notes.startsWith('[COMPROVANTE RECUSADO]') && (
                                                     <div class="text-[11px] font-bold text-red-400 mt-1">
@@ -166,7 +171,7 @@ export const PortalFinanceView: FC<PortalFinanceProps> = ({
                                             </td>
                                             <td class="py-3.5 px-5 text-xs text-[#8C95AA]">{t.due_date}</td>
                                             <td class="py-3.5 px-5 text-xs font-extrabold text-white">
-                                                R$ {formattedVal}
+                                                {formattedAmountDisplay}
                                             </td>
                                             <td class="py-3.5 px-5">
                                                 <span class={`gt-badge ${isPaid ? 'gt-badge-success' : isReviewing ? 'gt-badge-info' : t.status === 'overdue' ? 'gt-badge-danger' : isCanceled ? 'gt-badge-danger' : 'gt-badge-warning'}`}>
@@ -200,7 +205,8 @@ export const PortalFinanceView: FC<PortalFinanceProps> = ({
                                                             type="button"
                                                             data-id={String(t.id)}
                                                             data-desc={String(t.description || '')}
-                                                            data-amount={`R$ ${formattedVal}`}
+                                                            data-amount={formattedAmountDisplay}
+                                                            data-currency={txCurrency}
                                                             data-due={String(t.due_date || '')}
                                                             data-txid={String(t.pix_txid || '')}
                                                             data-pix={String(t.pix_payload || '')}
@@ -208,7 +214,7 @@ export const PortalFinanceView: FC<PortalFinanceProps> = ({
                                                             onclick="window.GT_OpenPayModal && window.GT_OpenPayModal(this)"
                                                             class={isReviewing ? 'gt-btn-outline gt-btn-xs' : 'gt-btn-primary gt-btn-xs'}
                                                         >
-                                                            <span>{isReviewing ? 'Reenviar / PIX' : 'Pagar Agora'}</span>
+                                                            <span>{isReviewing ? 'Reenviar Comprovante' : 'Pagar Agora'}</span>
                                                         </button>
                                                     )}
                                                 </div>
@@ -317,8 +323,8 @@ export const PortalFinanceView: FC<PortalFinanceProps> = ({
 
                     {/* Corpo Principal do Checkout */}
                     <div id="gt-pay-checkout-body" class="gt-checkout-body">
-                        {/* Abas Segmentadas */}
-                        <div class="gt-pay-seg" role="tablist">
+                        {/* Abas Segmentadas (Brasil PIX/TED — ocultadas em faturas AOA Angola) */}
+                        <div id="gt-pay-seg-tabs" class="gt-pay-seg" role="tablist">
                             <button type="button" id="gt-pay-tab-pix" onclick="window.GT_SwitchPayTab('pix')" class="gt-pay-seg-btn is-active">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" /></svg>
                                 <span>PIX (QR Code)</span>
@@ -327,6 +333,50 @@ export const PortalFinanceView: FC<PortalFinanceProps> = ({
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" /></svg>
                                 <span>Transferência / TED</span>
                             </button>
+                        </div>
+
+                        {/* Conteúdo Pagamento Angola (AOA — IBAN / Multicaixa Express) */}
+                        <div id="gt-pay-pane-aoa" class="hidden space-y-3.5">
+                            <div class="gt-checkout-panel">
+                                <div class="text-[11px] font-extrabold uppercase tracking-wider text-[#16749A] mb-2">
+                                    Pagamento em Angola (Kwanzas · AOA)
+                                </div>
+                                <div class="gt-checkout-row">
+                                    <span class="text-[#64748B]">Banco</span>
+                                    <strong class="text-[#063B5C] font-semibold text-right">{bankSettings.aoaBankName || 'Consultar suporte Angola'}</strong>
+                                </div>
+                                <div class="gt-checkout-row">
+                                    <span class="text-[#64748B]">Titular</span>
+                                    <strong class="text-[#063B5C] font-semibold">{bankSettings.aoaHolder || bankSettings.pixHolder}</strong>
+                                </div>
+                                {bankSettings.aoaMulticaixa && (
+                                    <div class="gt-checkout-row">
+                                        <span class="text-[#64748B]">Multicaixa Express</span>
+                                        <strong class="font-mono text-[#063B5C] font-semibold">{bankSettings.aoaMulticaixa}</strong>
+                                    </div>
+                                )}
+                            </div>
+
+                            {bankSettings.aoaIban ? (
+                                <div>
+                                    <label class="block text-[10px] font-bold uppercase tracking-wider text-[#64748B] mb-1.5">IBAN Angola (Transferência Bancária)</label>
+                                    <div class="flex items-center gap-2">
+                                        <input id="gt-pay-aoa-iban" type="text" readonly value={bankSettings.aoaIban} class="gt-checkout-input" />
+                                        <button
+                                            type="button"
+                                            id="gt-pay-copy-iban"
+                                            onclick="window.GT_CopyText('gt-pay-aoa-iban', 'gt-pay-copy-iban', 'Copiar IBAN')"
+                                            class="gt-btn-petrol gt-btn-sm shrink-0"
+                                        >
+                                            Copiar IBAN
+                                        </button>
+                                    </div>
+                                </div>
+                            ) : (
+                                <p class="text-[11.5px] text-[#64748B] m-0">
+                                    Efetue o pagamento via Multicaixa Express ou solicite o IBAN atualizado pelo WhatsApp Angola ({bankSettings.aoaMulticaixa || '+244 935 229 296'}) e anexe o comprovativo abaixo.
+                                </p>
+                            )}
                         </div>
 
                         {/* Conteúdo Aba PIX */}
@@ -582,6 +632,7 @@ export const PortalFinanceView: FC<PortalFinanceProps> = ({
                     var id = btn.getAttribute('data-id') || '';
                     var desc = btn.getAttribute('data-desc') || 'Pagar Fatura';
                     var amount = btn.getAttribute('data-amount') || '';
+                    var currency = (btn.getAttribute('data-currency') || 'BRL').toUpperCase();
                     var due = btn.getAttribute('data-due') || '—';
                     var txid = btn.getAttribute('data-txid') || '—';
                     var pix = btn.getAttribute('data-pix') || '';
@@ -610,6 +661,29 @@ export const PortalFinanceView: FC<PortalFinanceProps> = ({
                     if (pixEl) pixEl.value = pix;
                     if (qrEl && qrUri) qrEl.src = qrUri;
 
+                    var segTabs = document.getElementById('gt-pay-seg-tabs');
+                    var aoaPane = document.getElementById('gt-pay-pane-aoa');
+                    var pixPane = document.getElementById('gt-pay-pane-pix');
+                    var tedPane = document.getElementById('gt-pay-pane-ted');
+                    var receiptForm = document.getElementById('gt-pay-receipt-form');
+                    var autoFooter = document.getElementById('gt-pay-auto-footer');
+                    var methodInp = document.getElementById('gt-pay-method-input');
+
+                    if (currency === 'AOA') {
+                        if (segTabs) segTabs.classList.add('hidden');
+                        if (pixPane) pixPane.classList.add('hidden');
+                        if (tedPane) tedPane.classList.add('hidden');
+                        if (aoaPane) aoaPane.classList.remove('hidden');
+                        if (receiptForm) receiptForm.classList.remove('hidden');
+                        if (autoFooter) autoFooter.classList.add('hidden');
+                        if (methodInp) methodInp.value = 'Transferência IBAN (Angola)';
+                        modal.style.display = 'flex';
+                        window.GT_StartPayPoll(id);
+                        return;
+                    }
+
+                    if (segTabs) segTabs.classList.remove('hidden');
+                    if (aoaPane) aoaPane.classList.add('hidden');
                     window.GT_SwitchPayTab('pix');
                     modal.style.display = 'flex';
                     window.GT_StartPayPoll(id);

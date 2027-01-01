@@ -1,3 +1,5 @@
+import { formatMoney, normalizeCurrency } from './erp';
+
 export interface BankPaymentSettings {
     pixKey: string;
     pixHolder: string;
@@ -6,6 +8,10 @@ export interface BankPaymentSettings {
     bankAgency: string;
     bankAccount: string;
     bankCnpj: string;
+    aoaBankName?: string;
+    aoaIban?: string;
+    aoaHolder?: string;
+    aoaMulticaixa?: string;
 }
 
 export const DEFAULT_BANK_PAYMENT_SETTINGS: BankPaymentSettings = {
@@ -15,7 +21,11 @@ export const DEFAULT_BANK_PAYMENT_SETTINGS: BankPaymentSettings = {
     bankName: '260 - Nu Pagamentos S.A. (Nu Empresas)',
     bankAgency: '0001',
     bankAccount: '16395420-4',
-    bankCnpj: '43.209.289/0001-66'
+    bankCnpj: '43.209.289/0001-66',
+    aoaBankName: '',
+    aoaIban: '',
+    aoaHolder: 'GUNDJATECH',
+    aoaMulticaixa: '+244 935 229 296'
 };
 
 function normalizeAscii(str: string, maxLen: number): string {
@@ -137,7 +147,11 @@ export async function loadBankPaymentSettings(db?: D1Database): Promise<BankPaym
                'payment_bank_agency',
                'payment_bank_account',
                'payment_bank_cnpj',
-               'company_cnpj'
+               'company_cnpj',
+               'payment_aoa_bank_name',
+               'payment_aoa_iban',
+               'payment_aoa_holder',
+               'payment_aoa_multicaixa'
              )`
         ).all<{ key: string; value: string }>();
 
@@ -156,6 +170,10 @@ export async function loadBankPaymentSettings(db?: D1Database): Promise<BankPaym
         if (map.payment_bank_account) cfg.bankAccount = map.payment_bank_account;
         if (map.payment_bank_cnpj) cfg.bankCnpj = map.payment_bank_cnpj;
         else if (map.company_cnpj) cfg.bankCnpj = map.company_cnpj;
+        if (map.payment_aoa_bank_name) cfg.aoaBankName = map.payment_aoa_bank_name;
+        if (map.payment_aoa_iban) cfg.aoaIban = map.payment_aoa_iban;
+        if (map.payment_aoa_holder) cfg.aoaHolder = map.payment_aoa_holder;
+        if (map.payment_aoa_multicaixa) cfg.aoaMulticaixa = map.payment_aoa_multicaixa;
     } catch { }
 
     return cfg;
@@ -207,7 +225,9 @@ export function renderOfficialPaymentReceiptHtml(opts: {
     const receiptNo = `REC-GT-${String(tx.id).padStart(5, '0')}`;
     const rawPaid = String(tx.paid_at || tx.updated_at || '');
     const authCode = `GT${String(tx.id).padStart(4, '0')}-${rawPaid.replace(/\D+/g, '').slice(0, 8) || '2026'}`;
-    const amountFmt = Number(tx.amount || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const cur = normalizeCurrency(tx.currency);
+    const amountDisplay = formatMoney(tx.amount || 0, cur);
+    const isAngola = cur === 'AOA';
 
     const formatBrDate = (val: unknown): string => {
         const s = String(val || '').trim();
@@ -527,7 +547,7 @@ export function renderOfficialPaymentReceiptHtml(opts: {
           </div>
           <div class="amount-card">
             <small>Valor Líquido Recebido</small>
-            <strong>R$ ${amountFmt}</strong>
+            <strong>${escapeReceiptHtml(amountDisplay)}</strong>
             <span class="method-tag">Via ${escapeReceiptHtml(methodLabel)}</span>
           </div>
         </div>
@@ -535,11 +555,12 @@ export function renderOfficialPaymentReceiptHtml(opts: {
         <div class="parties">
           <div class="party-box">
             <div class="party-label">Credor (Recebedor)</div>
-            <p class="party-name">${escapeReceiptHtml(bankSettings.pixHolder)}</p>
+            <p class="party-name">${escapeReceiptHtml(isAngola ? (bankSettings.aoaHolder || bankSettings.pixHolder) : bankSettings.pixHolder)}</p>
             <p class="party-meta">
-              CNPJ: <span class="mono">${escapeReceiptHtml(bankSettings.bankCnpj)}</span><br />
-              ${escapeReceiptHtml(bankSettings.bankName)}<br />
-              Ag <span class="mono">${escapeReceiptHtml(bankSettings.bankAgency)}</span> · Cc <span class="mono">${escapeReceiptHtml(bankSettings.bankAccount)}</span>
+              ${isAngola
+                  ? `${bankSettings.aoaBankName ? `${escapeReceiptHtml(bankSettings.aoaBankName)}<br />` : ''}${bankSettings.aoaIban ? `IBAN: <span class="mono">${escapeReceiptHtml(bankSettings.aoaIban)}</span><br />` : ''}${bankSettings.aoaMulticaixa ? `Multicaixa Express: <span class="mono">${escapeReceiptHtml(bankSettings.aoaMulticaixa)}</span>` : 'Operação Angola · GundjaTech'}`
+                  : `CNPJ: <span class="mono">${escapeReceiptHtml(bankSettings.bankCnpj)}</span><br />${escapeReceiptHtml(bankSettings.bankName)}<br />Ag <span class="mono">${escapeReceiptHtml(bankSettings.bankAgency)}</span> · Cc <span class="mono">${escapeReceiptHtml(bankSettings.bankAccount)}</span>`
+              }
             </p>
           </div>
           <div class="party-box">
@@ -570,17 +591,17 @@ export function renderOfficialPaymentReceiptHtml(opts: {
               </td>
               <td class="mono">${escapeReceiptHtml(dueDateFmt)}</td>
               <td>${escapeReceiptHtml(methodLabel)}</td>
-              <td class="num"><strong>R$ ${amountFmt}</strong></td>
+              <td class="num"><strong>${escapeReceiptHtml(amountDisplay)}</strong></td>
             </tr>
             <tr class="total-row">
               <td colspan="3">Total Quitado</td>
-              <td class="num" style="font-size:14px;">R$ ${amountFmt}</td>
+              <td class="num" style="font-size:14px;">${escapeReceiptHtml(amountDisplay)}</td>
             </tr>
           </tbody>
         </table>
 
         <div class="decl">
-          Declaramos ter recebido de <strong>${escapeReceiptHtml(payerName)}</strong> a importância líquida de <strong>R$ ${amountFmt}</strong>,
+          Declaramos ter recebido de <strong>${escapeReceiptHtml(payerName)}</strong> a importância líquida de <strong>${escapeReceiptHtml(amountDisplay)}</strong>,
           referente à obrigação discriminada acima, liquidada via <strong>${escapeReceiptHtml(methodLabel)}</strong> em <strong>${escapeReceiptHtml(paidDate)}</strong>,
           dando plena, geral e irrevogável quitação desta parcela.
         </div>

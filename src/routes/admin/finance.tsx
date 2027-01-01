@@ -4,6 +4,7 @@ import { getRequestBody } from '../../lib/request';
 import { logActivity, getRequestAuditMeta } from '../../lib/audit';
 import { sendInvoiceNoticeEmail, sendEmail, renderEmailTemplate, escapeEmailHtml } from '../../lib/email';
 import { loadBankPaymentSettings, renderOfficialPaymentReceiptHtml } from '../../lib/pix';
+import { formatMoney, normalizeCurrency } from '../../lib/erp';
 import { AdminFinanceView } from '../../views/admin/finance';
 
 export function createAdminFinanceRoutes(deps: {
@@ -95,17 +96,27 @@ export function createAdminFinanceRoutes(deps: {
         const description = String(body.description || '').trim();
         const amount = Number(body.amount);
         const dueDate = String(body.due_date || '').trim();
-        const paymentMethod = String(body.payment_method || 'PIX').trim();
+        const currency = normalizeCurrency(String(body.currency || 'BRL'));
+        const rawMethod = String(body.payment_method || '').trim();
+        const paymentMethod = rawMethod || (currency === 'AOA' ? 'Transferência IBAN (Angola)' : 'PIX');
         const invoiceNumber = String(body.invoice_number || '').trim() || null;
 
         if (!Number.isInteger(clientId) || clientId <= 0 || !description || !Number.isFinite(amount) || amount <= 0 || !dueDate) {
             return c.redirect('/admin/financeiro?error=' + encodeURIComponent('Preencha todos os campos obrigatórios com um valor positivo válido.'));
         }
 
-        const insertRes = await db.prepare(
-            `INSERT INTO financial_transactions (client_id, type, category, description, amount, status, due_date, payment_method, invoice_number, created_at, updated_at)
-             VALUES (?, ?, 'contract', ?, ?, 'pending', ?, ?, ?, datetime('now'), datetime('now'))`
-        ).bind(clientId, txType, description, amount, dueDate, paymentMethod, invoiceNumber).run();
+        let insertRes: any;
+        try {
+            insertRes = await db.prepare(
+                `INSERT INTO financial_transactions (client_id, type, category, description, amount, currency, status, due_date, payment_method, invoice_number, created_at, updated_at)
+                 VALUES (?, ?, 'contract', ?, ?, ?, 'pending', ?, ?, ?, datetime('now'), datetime('now'))`
+            ).bind(clientId, txType, description, amount, currency, dueDate, paymentMethod, invoiceNumber).run();
+        } catch {
+            insertRes = await db.prepare(
+                `INSERT INTO financial_transactions (client_id, type, category, description, amount, status, due_date, payment_method, invoice_number, created_at, updated_at)
+                 VALUES (?, ?, 'contract', ?, ?, 'pending', ?, ?, ?, datetime('now'), datetime('now'))`
+            ).bind(clientId, txType, description, amount, dueDate, paymentMethod, invoiceNumber).run();
+        }
 
         await logActivity(db, {
             userId: c.get('user')?.id ?? null,
@@ -113,7 +124,7 @@ export function createAdminFinanceRoutes(deps: {
             modelType: 'FinancialTransaction',
             modelId: Number(insertRes.meta?.last_row_id || 0) || null,
             ...getRequestAuditMeta(c),
-            metadata: { client_id: clientId, type: txType, amount, due_date: dueDate }
+            metadata: { client_id: clientId, type: txType, amount, currency, due_date: dueDate }
         });
 
         try {
@@ -123,7 +134,8 @@ export function createAdminFinanceRoutes(deps: {
                     description,
                     amount,
                     dueDate,
-                    invoiceNumber: invoiceNumber || undefined
+                    invoiceNumber: invoiceNumber || undefined,
+                    currency
                 });
             }
         } catch (mailErr) {
@@ -213,7 +225,7 @@ export function createAdminFinanceRoutes(deps: {
         const db = c.env.DB;
         const id = c.req.param('id');
 
-        const row = await db.prepare(`SELECT status, type, client_id, description, amount FROM financial_transactions WHERE id = ?`).bind(id).first<any>();
+        const row = await db.prepare(`SELECT * FROM financial_transactions WHERE id = ?`).bind(id).first<any>();
         if (!row) {
             return c.redirect('/admin/financeiro?error=' + encodeURIComponent('Lançamento financeiro não encontrado.'));
         }
@@ -249,7 +261,7 @@ export function createAdminFinanceRoutes(deps: {
                 const client = await db.prepare(`SELECT name, company, email FROM clients WHERE id = ?`).bind(txClientId).first<any>();
                 if (client?.email && !String(client.email).endsWith('.local')) {
                     const appUrl = (c.env.APP_URL || 'https://gundjatech.com').replace(/\/$/, '');
-                    const valFmt = txAmount.toLocaleString('pt-BR', { minimumFractionDigits: 2 });
+                    const valFmt = formatMoney(txAmount, row.currency);
                     const receiptUrl = `${appUrl}/portal/financeiro/${id}/recibo`;
                     await sendEmail(c.env, {
                         to: client.email,
@@ -257,7 +269,7 @@ export function createAdminFinanceRoutes(deps: {
                         html: renderEmailTemplate(
                             'Pagamento Confirmado',
                             `<p>Olá, <strong>${escapeEmailHtml(client.company || client.name)}</strong>!</p>
-                             <p>Confirmamos o recebimento de <strong>R$ ${valFmt}</strong> referente a <strong>${escapeEmailHtml(txDesc)}</strong>.</p>
+                             <p>Confirmamos o recebimento de <strong>${escapeEmailHtml(valFmt)}</strong> referente a <strong>${escapeEmailHtml(txDesc)}</strong>.</p>
                              <p>Seu <strong>Recibo Oficial de Quitação</strong> já está disponível no Portal do Cliente.</p>`,
                             { text: 'Acessar Recibo de Quitação (PDF)', url: receiptUrl }
                         )

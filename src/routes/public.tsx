@@ -14,6 +14,7 @@ import {
 import { renderFacebookServiceRequestHtml, type ServiceOption } from '../views/facebook-service-request';
 import { renderNegomilErpPageHtml } from '../views/negomil-erp';
 import { renderContactPageHtml } from '../views/contact';
+import { isNegomilErpContext, loadAngolaErpSettings } from '../lib/erp';
 
 export const publicRoutes = new Hono<{ Bindings: Env; Variables: AppVariables }>();
 
@@ -483,6 +484,9 @@ publicRoutes.post(
                     }
                 }
 
+                const angolaCfg = isErpRequest ? await loadAngolaErpSettings(c.env.DB) : null;
+                const extraNotifyTo = angolaCfg?.notifyErpLeads && angolaCfg.email ? angolaCfg.email : null;
+
                 await sendQuoteConfirmationEmail(c.env, email, contactName, protocol, requestTitle);
                 await sendNewLeadStaffNotification(c.env, {
                     name: contactName,
@@ -490,7 +494,8 @@ publicRoutes.post(
                     phone,
                     company: companyName,
                     serviceTitle: `${requestTitle} [${channelLabel}]`,
-                    protocol
+                    protocol,
+                    extraTo: extraNotifyTo
                 });
             }
         } catch (err) {
@@ -940,19 +945,24 @@ publicRoutes.post('/api/lead', rateLimit({ keyPrefix: 'public_lead', maxRequests
         return c.json({ ok: true });
     }
 
-    const email = String(body.email || '').trim().toLowerCase();
-    const nome = String(body.nome || '').trim() || 'Lead do Site';
+    const rawEmail = String(body.email || '').trim().toLowerCase();
+    const nome = String(body.nome || '').trim() || (String(body.site || '').trim() ? `Contato · ${String(body.site).trim().slice(0, 80)}` : 'Lead do Site');
     const telefone = String(body.telefone || '').trim();
-    const empresa = String(body.empresa || '').trim();
+    const telefoneDigits = telefone.replace(/\D+/g, '');
+    const empresa = String(body.empresa || '').trim() || String(body.site || '').trim();
     const site = String(body.site || '').trim();
     const origem = String(body.origem || 'site').trim();
     const campanha = String(body.campanha || '').trim();
     const mensagem = String(body.mensagem || '').trim();
     const pagina = String(body.pagina || '').trim();
 
-    if (!email) {
-        return c.json({ error: 'Email obrigatório' }, 422);
+    // Aceita email OU telefone válido (necessário para formulários rápidos no Hero de /negomil-erp e /ciberseguranca)
+    if (!rawEmail && telefoneDigits.length < 7) {
+        return c.json({ error: 'Informe um e-mail ou WhatsApp válido' }, 422);
     }
+
+    const email = rawEmail || `wa-${telefoneDigits}@lead.gundjatech.local`;
+    const isErpLead = isNegomilErpContext({ origem, campanha, description: `${mensagem} ${pagina}` });
 
     const randomChars = generateCryptoCode(4);
     const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
@@ -960,6 +970,16 @@ publicRoutes.post('/api/lead', rateLimit({ keyPrefix: 'public_lead', maxRequests
 
     try {
         if (c.env?.DB) {
+            let resolvedServiceId: number | null = null;
+            if (isErpLead) {
+                try {
+                    const erpSrv = await c.env.DB.prepare(
+                        `SELECT id FROM services WHERE slug = 'negomil-erp' LIMIT 1`
+                    ).first<{ id: number }>();
+                    if (erpSrv?.id) resolvedServiceId = erpSrv.id;
+                } catch {}
+            }
+
             let client = await c.env.DB.prepare(
                 `SELECT id FROM clients WHERE lower(email) = ?`
             ).bind(email).first<{ id: number }>();
@@ -976,26 +996,31 @@ publicRoutes.post('/api/lead', rateLimit({ keyPrefix: 'public_lead', maxRequests
             }
 
             const detailsParts = [
-                site ? `Site: ${site}` : '',
+                isErpLead ? 'Serviço: Negomil ERP & Faturação Eletrónica' : '',
+                site ? `${isErpLead ? 'Empresa/Setor' : 'Site'}: ${site}` : '',
                 campanha ? `Campanha: ${campanha}` : '',
                 mensagem,
                 pagina ? `Página: ${pagina}` : ''
             ].filter(Boolean);
             const description = detailsParts.join(' | ') || 'Solicitação de diagnóstico recebida pelo site GundjaTech.';
+            const reqTitle = isErpLead
+                ? (empresa ? `Negomil ERP — ${empresa}` : `Negomil ERP (${origem})`)
+                : `Solicitação Digital (${origem})`;
 
             const reqRes = await c.env.DB.prepare(
-                `INSERT INTO service_requests (protocol, tracking_code, client_id, name, company, email, phone, title, service_title, description, status, created_at, updated_at)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', datetime('now'), datetime('now'))`
+                `INSERT INTO service_requests (protocol, tracking_code, client_id, service_id, name, company, email, phone, title, service_title, description, status, created_at, updated_at)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', datetime('now'), datetime('now'))`
             ).bind(
                 protocol,
                 protocol,
                 clientId,
+                resolvedServiceId,
                 nome,
                 empresa || null,
                 email,
                 telefone || null,
-                `Solicitação Digital (${origem})`,
-                `Solicitação Digital (${origem})`,
+                reqTitle,
+                reqTitle,
                 description
             ).run();
 
@@ -1007,7 +1032,9 @@ publicRoutes.post('/api/lead', rateLimit({ keyPrefix: 'public_lead', maxRequests
                 action: 'created',
                 fromStatus: null,
                 toStatus: 'new',
-                notes: `Lead recebido automaticamente via formulário (${origem}).`
+                notes: isErpLead
+                    ? `Lead Negomil ERP recebido automaticamente via formulário (${origem}).`
+                    : `Lead recebido automaticamente via formulário (${origem}).`
             });
 
             const file = body.arquivo;
@@ -1031,6 +1058,23 @@ publicRoutes.post('/api/lead', rateLimit({ keyPrefix: 'public_lead', maxRequests
                     }
                 }
             }
+
+            try {
+                const angolaCfg = isErpLead ? await loadAngolaErpSettings(c.env.DB) : null;
+                const extraNotifyTo = angolaCfg?.notifyErpLeads && angolaCfg.email ? angolaCfg.email : null;
+                await sendNewLeadStaffNotification(c.env, {
+                    name: nome,
+                    email: rawEmail || 'Não informado (via WhatsApp)',
+                    phone: telefone || undefined,
+                    company: empresa || undefined,
+                    serviceTitle: reqTitle,
+                    protocol,
+                    extraTo: extraNotifyTo
+                });
+                if (rawEmail) {
+                    await sendQuoteConfirmationEmail(c.env, rawEmail, nome, protocol, reqTitle);
+                }
+            } catch {}
         }
     } catch {}
 

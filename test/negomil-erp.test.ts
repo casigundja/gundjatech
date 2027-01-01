@@ -3,6 +3,9 @@ import app from '../src/index';
 import { renderHomeServicesSectionHtml } from '../src/lib/public-services';
 import { AutonomousCrmAgent } from '../src/services/ai-crm-agent';
 import { NEGOMIL_ERP_MODULES } from '../src/views/negomil-erp';
+import { hmacSign } from '../src/lib/crypto';
+import { renderOfficialPaymentReceiptHtml } from '../src/lib/pix';
+import { formatMoney, getProjectStagesForContext, isNegomilErpContext, parseErpSummaryFromText } from '../src/lib/erp';
 
 function createNegomilMockEnv() {
     const insertedClients: any[] = [];
@@ -304,5 +307,172 @@ describe('Centralização Negomil ERP & Consultoria TI (Fase 1)', () => {
         expect(capturedSystemPrompt).toContain('+244 935 229 296');
         expect(capturedSystemPrompt).toContain('CATÁLOGO OFICIAL ATIVO DA GUNDJATECH');
         expect(capturedSystemPrompt).toContain('Implementação & Ativação Negomil ERP (Sob consulta)');
+    });
+
+    it('deve aceitar lead rápido do Hero de /negomil-erp apenas com empresa + WhatsApp (sem email) em POST /api/lead', async () => {
+        const { env, insertedRequests } = createNegomilMockEnv();
+        const res = await app.request(
+            'https://gundjatech.com/api/lead',
+            {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json'
+                },
+                body: JSON.stringify({
+                    site: 'Farmácia Vidrul Lda',
+                    telefone: '+244 935 111 222',
+                    origem: 'negomil-erp-hero'
+                })
+            },
+            env
+        );
+
+        expect(res.status).toBe(200);
+        const data = (await res.json()) as { ok: boolean; protocol: string };
+        expect(data.ok).toBe(true);
+        expect(data.protocol).toMatch(/^GNDJ-\d{8}-[A-Z0-9]{4}$/);
+        expect(insertedRequests.length).toBe(1);
+    });
+
+    it('Admin /admin/servicos e /admin/configuracoes devem exibir categorias ERP, Sob consulta e seção Angola/IBAN', async () => {
+        const secret = 'test_secret_32bytes_minimum_value!';
+        const sig = await hmacSign('sess_erp_admin', secret);
+        const cookie = `gt_session=sess_erp_admin.${sig}`;
+        const adminSession = { id: 1, name: 'Admin', email: 'admin@gundjatech.com', role: 'superadmin', is_active: true };
+        const mockDb: any = {
+            prepare: (sql: string) => ({
+                all: async () => {
+                    if (sql.includes('FROM services')) {
+                        return {
+                            results: [
+                                { id: 9, name: 'Implementação & Ativação Negomil ERP', slug: 'negomil-erp', category: 'erp', base_price: 0, is_active: 1 },
+                                { id: 12, name: 'Consultoria & Suporte Técnico em Informática', slug: 'consultoria-suporte-informatica', category: 'suporte', base_price: 0, is_active: 1 },
+                                { id: 1, name: 'Site Institucional', slug: 'site-institucional', category: 'sites', base_price: 4000, is_active: 1 }
+                            ]
+                        };
+                    }
+                    if (sql.includes('FROM system_settings')) {
+                        return {
+                            results: [
+                                { key: 'angola_whatsapp', value: '244935229296' },
+                                { key: 'angola_email', value: 'josegundja@hotmail.com' },
+                                { key: 'payment_aoa_iban', value: 'AO06004000001234567890123' }
+                            ]
+                        };
+                    }
+                    return { results: [] };
+                },
+                bind: () => ({ all: async () => ({ results: [] }), first: async () => null })
+            })
+        };
+        const env: any = { DB: mockDb, SESSION_SECRET: secret, KV_SESSIONS: { get: async () => JSON.stringify(adminSession) } };
+
+        const srvRes = await app.request('https://gundjatech.com/admin/servicos', { headers: { Cookie: cookie } }, env);
+        expect(srvRes.status).toBe(200);
+        const srvHtml = await srvRes.text();
+        expect(srvHtml).toContain('Sistemas ERP &amp; Faturação');
+        expect(srvHtml).toContain('Consultoria &amp; Suporte TI');
+        expect(srvHtml).toContain('Sob consulta');
+        expect(srvHtml).toContain('Negomil ERP &amp; TI');
+
+        const setRes = await app.request('https://gundjatech.com/admin/configuracoes', { headers: { Cookie: cookie } }, env);
+        expect(setRes.status).toBe(200);
+        const setHtml = await setRes.text();
+        expect(setHtml).toContain('name="angola_whatsapp"');
+        expect(setHtml).toContain('name="angola_email"');
+        expect(setHtml).toContain('name="payment_aoa_iban"');
+        expect(setHtml).toContain('name="payment_aoa_multicaixa"');
+    });
+
+    it('Portal do Cliente deve oferecer seletor dos 9 módulos ERP, etapas ERP de implantação, moeda AOA (Kz) e IBAN Angola', async () => {
+        const secret = 'test_secret_32bytes_minimum_value!';
+        const sig = await hmacSign('sess_erp_client', secret);
+        const cookie = `gt_session=sess_erp_client.${sig}`;
+        const clientSession = { id: 25, name: 'Cliente Angola', email: 'cliente@luanda.ao', role: 'client', is_active: true };
+        const insertedStages: string[] = [];
+        const insertedTxCurrencies: string[] = [];
+
+        const mockDb: any = {
+            prepare: (sql: string) => {
+                const exec = (params: any[]) => ({
+                    all: async () => {
+                        if (sql.includes('FROM services')) {
+                            return { results: [{ id: 9, name: 'Implementação & Ativação Negomil ERP', slug: 'negomil-erp', category: 'erp', is_active: 1 }] };
+                        }
+                        if (sql.includes('FROM financial_transactions')) {
+                            return {
+                                results: [
+                                    { id: 77, description: 'Contrato Negomil ERP', amount: 350000, currency: 'AOA', status: 'pending', due_date: '2027-02-10', payment_method: 'Transferência IBAN (Angola)' }
+                                ]
+                            };
+                        }
+                        if (sql.includes('FROM system_settings')) {
+                            return {
+                                results: [
+                                    { key: 'payment_aoa_bank_name', value: 'Banco BAI' },
+                                    { key: 'payment_aoa_iban', value: 'AO06004000009999888877766' },
+                                    { key: 'payment_aoa_multicaixa', value: '+244 935 229 296' }
+                                ]
+                            };
+                        }
+                        return { results: [] };
+                    },
+                    first: async () => {
+                        if (sql.includes('FROM clients')) return { id: 5, user_id: 25, name: 'Cliente Angola', company: 'Comercial Luanda', email: 'cliente@luanda.ao' };
+                        if (sql.includes('FROM quotations')) return { id: 33, client_id: 5, title: 'Implementação Negomil ERP', reference_code: 'ORC-2027-ERP1', total_amount: 350000, final_amount: 350000, currency: 'AOA', status: 'sent', expires_at: '2027-12-31', notes: 'Módulos ERP: Comercial, Armazém' };
+                        return null;
+                    },
+                    run: async () => {
+                        if (sql.includes('INSERT INTO project_stages')) insertedStages.push(String(params[1] || ''));
+                        if (sql.includes('INSERT INTO financial_transactions')) insertedTxCurrencies.push(String(params[5] || ''));
+                        return { meta: { changes: 1, last_row_id: 101 } };
+                    }
+                });
+                return { ...exec([]), bind: (...p: any[]) => exec(p) };
+            }
+        };
+        const env: any = { DB: mockDb, SESSION_SECRET: secret, KV_SESSIONS: { get: async () => JSON.stringify(clientSession) } };
+
+        const novaRes = await app.request('https://gundjatech.com/portal/solicitacoes/nova', { headers: { Cookie: cookie } }, env);
+        expect(novaRes.status).toBe(200);
+        const novaHtml = await novaRes.text();
+        expect(novaHtml).toContain('id="gt-portal-erp-box"');
+        expect(novaHtml).toContain('name="erp_modules"');
+        expect(novaHtml).toContain('Restaurante e Bar');
+
+        const approveRes = await app.request(
+            'https://gundjatech.com/portal/orcamentos/33/aprovar',
+            { method: 'POST', headers: { Cookie: cookie, Origin: 'https://gundjatech.com' } },
+            env
+        );
+        expect(approveRes.status).toBe(302);
+        expect(insertedStages.length).toBe(5);
+        expect(insertedStages[2]).toContain('FE/9/AGT/2025');
+        expect(insertedTxCurrencies).toContain('AOA');
+
+        const finRes = await app.request('https://gundjatech.com/portal/financeiro', { headers: { Cookie: cookie } }, env);
+        expect(finRes.status).toBe(200);
+        const finHtml = await finRes.text();
+        expect(finHtml).toContain('350.000,00 Kz');
+        expect(finHtml).toContain('id="gt-pay-pane-aoa"');
+        expect(finHtml).toContain('AO06004000009999888877766');
+        expect(finHtml).toContain('Banco BAI');
+
+        // Helpers & recibo em Kwanzas
+        expect(formatMoney(125000, 'AOA')).toBe('125.000,00 Kz');
+        expect(isNegomilErpContext({ title: 'Negomil ERP Comercial' })).toBe(true);
+        expect(getProjectStagesForContext(true).length).toBe(5);
+        expect(parseErpSummaryFromText('Módulos ERP: Comercial, Armazém | Modalidade ERP: Implementação completa | Postos/Utilizadores: 5 postos').modules).toEqual(['Comercial', 'Armazém']);
+        const receiptHtml = renderOfficialPaymentReceiptHtml({
+            tx: { id: 77, description: 'Negomil ERP', amount: 350000, currency: 'AOA', payment_method: 'Transferência IBAN (Angola)', due_date: '2027-02-10', paid_at: '2027-01-15 10:00:00' },
+            client: { name: 'Cliente Angola', company: 'Comercial Luanda' },
+            bankSettings: {
+                pixKey: '', pixHolder: 'GUNDJATECH', pixCity: 'SAO PAULO', bankName: '', bankAgency: '', bankAccount: '', bankCnpj: '',
+                aoaBankName: 'Banco BAI', aoaIban: 'AO06004000009999888877766', aoaHolder: 'GUNDJATECH', aoaMulticaixa: '+244 935 229 296'
+            }
+        });
+        expect(receiptHtml).toContain('350.000,00 Kz');
+        expect(receiptHtml).toContain('AO06004000009999888877766');
     });
 });

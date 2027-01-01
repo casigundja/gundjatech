@@ -1,5 +1,6 @@
 import type { FC } from 'hono/jsx';
 import { PortalLayout } from './layout';
+import { formatMoney } from '../../lib/erp';
 
 interface PortalQuotationsProps {
     currentUser: any;
@@ -99,8 +100,8 @@ export const PortalQuotationsView: FC<PortalQuotationsProps> = ({
                                         <tr class="border-b border-white/5">
                                             <td class="py-3.5 px-4 text-xs font-bold text-white">{it.description}</td>
                                             <td class="py-3.5 px-4 text-xs text-center text-[#8C95AA]">{it.quantity || 1}</td>
-                                            <td class="py-3.5 px-4 text-xs text-right text-[#8C95AA]">R$ {Number(it.unit_price).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</td>
-                                            <td class="py-3.5 px-4 text-xs text-right font-extrabold text-white">R$ {Number(it.total_price).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</td>
+                                            <td class="py-3.5 px-4 text-xs text-right text-[#8C95AA]">{formatMoney(it.unit_price, quotationDetail.currency)}</td>
+                                            <td class="py-3.5 px-4 text-xs text-right font-extrabold text-white">{formatMoney(it.total_price, quotationDetail.currency)}</td>
                                         </tr>
                                     ))
                                 )}
@@ -112,17 +113,17 @@ export const PortalQuotationsView: FC<PortalQuotationsProps> = ({
                         <div class="w-full sm:w-80 p-4 rounded-xl bg-[#032033]/50 border border-white/10 space-y-2">
                             <div class="flex justify-between text-xs text-[#8C95AA]">
                                 <span>Subtotal</span>
-                                <span>R$ {Number(quotationDetail.total_amount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
+                                <span>{formatMoney(quotationDetail.total_amount, quotationDetail.currency)}</span>
                             </div>
                             {Number(quotationDetail.discount_amount || 0) > 0 && (
                                 <div class="flex justify-between text-xs text-emerald-400">
                                     <span>Desconto comercial</span>
-                                    <span>- R$ {Number(quotationDetail.discount_amount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
+                                    <span>- {formatMoney(quotationDetail.discount_amount, quotationDetail.currency)}</span>
                                 </div>
                             )}
                             <div class="flex justify-between text-sm font-extrabold text-white pt-2.5 border-t border-white/10">
                                 <span>Investimento Final</span>
-                                <span class="text-[#F2C230]">R$ {Number(quotationDetail.final_amount || quotationDetail.total_amount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
+                                <span class="text-[#F2C230]">{formatMoney(quotationDetail.final_amount || quotationDetail.total_amount, quotationDetail.currency)}</span>
                             </div>
                         </div>
                     </div>
@@ -216,7 +217,7 @@ export const PortalQuotationsView: FC<PortalQuotationsProps> = ({
                                         <td class="py-3.5 px-5 text-xs font-extrabold font-mono text-white">{q.reference_code}</td>
                                         <td class="py-3.5 px-5 text-xs font-bold text-white">{q.title}</td>
                                         <td class="py-3.5 px-5 text-xs font-extrabold text-[#F2C230]">
-                                            R$ {Number(q.final_amount || q.total_amount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                                            {formatMoney(q.final_amount || q.total_amount, q.currency)}
                                         </td>
                                         <td class="py-3.5 px-5">
                                             <span class={`gt-badge ${q.status === 'approved' ? 'gt-badge-success' : q.status === 'rejected' ? 'gt-badge-danger' : 'gt-badge-warning'}`}>

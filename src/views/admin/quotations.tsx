@@ -1,5 +1,6 @@
 import type { FC } from 'hono/jsx';
 import { AdminLayout } from './layout';
+import { formatMoney, normalizeCurrency } from '../../lib/erp';
 
 interface AdminQuotationsProps {
     currentUser: any;
@@ -205,9 +206,17 @@ export const AdminQuotationsView: FC<AdminQuotationsProps> = ({
                                 </div>
                             </div>
 
-                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5" style="flex-shrink: 0;">
+                            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5" style="flex-shrink: 0;">
                                 <div>
-                                    <label class="gt-quote-label">Valor Bruto (R$) *</label>
+                                    <label class="gt-quote-label">Moeda</label>
+                                    <select name="currency" class="gt-quote-input">
+                                        <option value="BRL" selected={normalizeCurrency(quotationDetail.currency) === 'BRL'}>R$ (BRL)</option>
+                                        <option value="AOA" selected={normalizeCurrency(quotationDetail.currency) === 'AOA'}>Kz (AOA)</option>
+                                        <option value="USD" selected={normalizeCurrency(quotationDetail.currency) === 'USD'}>US$ (USD)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="gt-quote-label">Valor Bruto *</label>
                                     <input
                                         type="number"
                                         step="0.01"
@@ -219,7 +228,7 @@ export const AdminQuotationsView: FC<AdminQuotationsProps> = ({
                                     />
                                 </div>
                                 <div>
-                                    <label class="gt-quote-label">Desconto (R$)</label>
+                                    <label class="gt-quote-label">Desconto</label>
                                     <input
                                         type="number"
                                         step="0.01"
@@ -289,15 +298,15 @@ export const AdminQuotationsView: FC<AdminQuotationsProps> = ({
                             <div class="gtb-surface-box rounded-xl p-3 space-y-2 text-xs">
                                 <div class="flex items-center justify-between">
                                     <span class="text-[#8C95AA]">Valor Bruto</span>
-                                    <span class="font-bold text-white">{formatBRL(totalAmt)}</span>
+                                    <span class="font-bold text-white">{formatMoney(totalAmt, quotationDetail.currency)}</span>
                                 </div>
                                 <div class="flex items-center justify-between">
                                     <span class="text-[#8C95AA]">Desconto Comercial</span>
-                                    <span class="font-bold text-emerald-400">- {formatBRL(discountAmt)}</span>
+                                    <span class="font-bold text-emerald-400">- {formatMoney(discountAmt, quotationDetail.currency)}</span>
                                 </div>
                                 <div class="pt-2 border-t border-white/10 flex items-center justify-between">
                                     <span class="font-extrabold text-white">Investimento Final</span>
-                                    <span class="gt-font-display text-base font-extrabold text-[#F2C230]">{formatBRL(finalAmt)}</span>
+                                    <span class="gt-font-display text-base font-extrabold text-[#F2C230]">{formatMoney(finalAmt, quotationDetail.currency)}</span>
                                 </div>
                             </div>
 
@@ -578,7 +587,7 @@ export const AdminQuotationsView: FC<AdminQuotationsProps> = ({
                                                 <div class="text-[11px] text-[#8C95AA]">{q.company || q.client_name || 'Cliente'}</div>
                                             </td>
                                             <td class="py-3.5 px-5 font-extrabold text-white whitespace-nowrap">
-                                                {formatBRL(q.final_amount || q.total_amount || 0)}
+                                                {formatMoney(q.final_amount || q.total_amount || 0, q.currency)}
                                             </td>
                                             <td class="py-3.5 px-5 text-[#8C95AA] whitespace-nowrap">
                                                 {q.expires_at ? String(q.expires_at).slice(0, 10) : '—'}
@@ -668,9 +677,17 @@ export const AdminQuotationsView: FC<AdminQuotationsProps> = ({
                             />
                         </div>
 
-                        <div class="gt-grid-2">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <div>
-                                <label class="block text-[10.5px] font-extrabold uppercase tracking-wider text-[#8C95AA] mb-1.5">Valor Bruto (R$) *</label>
+                                <label class="block text-[10.5px] font-extrabold uppercase tracking-wider text-[#8C95AA] mb-1.5">Moeda *</label>
+                                <select name="currency" class="w-full rounded-xl px-3.5 py-2.5 text-[13px]">
+                                    <option value="BRL">R$ (BRL — Brasil)</option>
+                                    <option value="AOA">Kz (AOA — Angola)</option>
+                                    <option value="USD">US$ (USD — Dólar)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[10.5px] font-extrabold uppercase tracking-wider text-[#8C95AA] mb-1.5">Valor Bruto *</label>
                                 <input
                                     type="number"
                                     step="0.01"
@@ -682,7 +699,7 @@ export const AdminQuotationsView: FC<AdminQuotationsProps> = ({
                                 />
                             </div>
                             <div>
-                                <label class="block text-[10.5px] font-extrabold uppercase tracking-wider text-[#8C95AA] mb-1.5">Desconto (R$)</label>
+                                <label class="block text-[10.5px] font-extrabold uppercase tracking-wider text-[#8C95AA] mb-1.5">Desconto</label>
                                 <input
                                     type="number"
                                     step="0.01"

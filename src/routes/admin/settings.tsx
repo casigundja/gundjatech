@@ -137,7 +137,16 @@ adminSettingsRoutes.post('/configuracoes', async (c) => {
         ['payment_bank_agency', String(body.payment_bank_agency || '').trim(), 'payments'],
         ['payment_bank_account', String(body.payment_bank_account || '').trim(), 'payments'],
         ['payment_bank_cnpj', String(body.payment_bank_cnpj || '').trim(), 'payments'],
-        ['payment_gateway_provider', String(body.payment_gateway_provider || 'static').trim(), 'payments']
+        ['payment_gateway_provider', String(body.payment_gateway_provider || 'static').trim(), 'payments'],
+        // Operação Angola · Negomil ERP & Pagamentos Kz (IBAN / Multicaixa)
+        ['angola_whatsapp', String(body.angola_whatsapp || '244935229296').replace(/\D+/g, ''), 'angola_erp'],
+        ['angola_email', String(body.angola_email || 'josegundja@hotmail.com').trim(), 'angola_erp'],
+        ['angola_location', String(body.angola_location || 'Cacuaco / Vidrul — Luanda, Angola').trim(), 'angola_erp'],
+        ['angola_notify_erp_leads', body.angola_notify_erp_leads ? '1' : '0', 'angola_erp'],
+        ['payment_aoa_bank_name', String(body.payment_aoa_bank_name || '').trim(), 'payments'],
+        ['payment_aoa_iban', String(body.payment_aoa_iban || '').trim(), 'payments'],
+        ['payment_aoa_holder', String(body.payment_aoa_holder || 'GUNDJATECH').trim(), 'payments'],
+        ['payment_aoa_multicaixa', String(body.payment_aoa_multicaixa || '').trim(), 'payments']
     );
 
     const manualReels: Array<{ permalink: string; imageUrl: string; caption: string; platform: string }> = [];

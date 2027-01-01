@@ -16,6 +16,12 @@ import { hashPassword, validatePasswordPolicy } from '../lib/password';
 import { logActivity, getRequestAuditMeta } from '../lib/audit';
 import { getAdminDashboardStats, sanitizeDashboardPeriod } from '../lib/admin';
 import { validateUploadMagicBytes } from '../lib/storage';
+import {
+    getProjectStagesForContext,
+    isNegomilErpContext,
+    normalizeCurrency,
+    parseErpSummaryFromText
+} from '../lib/erp';
 
 const ROLE_HIERARCHY_RANK: Record<string, number> = {
     superadmin: 100,
@@ -1188,14 +1194,7 @@ async function autoRevokeIdlePortalUser(
     return { revoked: true, userId: uid };
 }
 
-const DEFAULT_PROJECT_STAGES = [
-    '1. Levantamento Técnico & Arquitetura',
-    '2. Desenvolvimento & Implementação',
-    '3. Testes & Homologação com Cliente',
-    '4. Deploy & Entrega Final'
-];
-
-async function seedDefaultProjectStages(db: any, projectId?: number | null): Promise<void> {
+async function seedDefaultProjectStages(db: any, projectId?: number | null, isErp = false): Promise<void> {
     if (!projectId) return;
     try {
         const existingStages = await db.prepare(
@@ -1203,11 +1202,12 @@ async function seedDefaultProjectStages(db: any, projectId?: number | null): Pro
         ).bind(projectId).all();
         if ((existingStages?.results || []).length > 0) return;
 
-        for (let i = 0; i < DEFAULT_PROJECT_STAGES.length; i++) {
+        const stages = getProjectStagesForContext(isErp);
+        for (let i = 0; i < stages.length; i++) {
             await db.prepare(
                 `INSERT INTO project_stages (project_id, title, status, sort_order, created_at, updated_at)
                  VALUES (?, ?, 'pending', ?, datetime('now'), datetime('now'))`
-            ).bind(projectId, DEFAULT_PROJECT_STAGES[i], i + 1).run();
+            ).bind(projectId, stages[i], i + 1).run();
         }
     } catch { }
 }
@@ -1255,10 +1255,19 @@ async function ensurePendingReceivableOnApproval(
         const dueDate = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
         const linkedProjectId = options.projectId ? Number(options.projectId) : null;
         const linkedQuotationId = options.quotation?.id ? Number(options.quotation.id) : null;
-        await db.prepare(
-            `INSERT INTO financial_transactions (client_id, project_id, quotation_id, type, category, description, amount, status, due_date, payment_method, invoice_number, created_at, updated_at)
-             VALUES (?, ?, ?, 'income', 'contract', ?, ?, 'pending', ?, ?, ?, datetime('now'), datetime('now'))`
-        ).bind(clientId, linkedProjectId, linkedQuotationId, description, amount, dueDate, 'PIX', invoiceRef).run();
+        const currency = normalizeCurrency(options.quotation?.currency);
+        const payMethod = currency === 'AOA' ? 'Transferência IBAN (Angola)' : 'PIX';
+        try {
+            await db.prepare(
+                `INSERT INTO financial_transactions (client_id, project_id, quotation_id, type, category, description, amount, currency, status, due_date, payment_method, invoice_number, created_at, updated_at)
+                 VALUES (?, ?, ?, 'income', 'contract', ?, ?, ?, 'pending', ?, ?, ?, datetime('now'), datetime('now'))`
+            ).bind(clientId, linkedProjectId, linkedQuotationId, description, amount, currency, dueDate, payMethod, invoiceRef).run();
+        } catch {
+            await db.prepare(
+                `INSERT INTO financial_transactions (client_id, project_id, quotation_id, type, category, description, amount, status, due_date, payment_method, invoice_number, created_at, updated_at)
+                 VALUES (?, ?, ?, 'income', 'contract', ?, ?, 'pending', ?, ?, ?, datetime('now'), datetime('now'))`
+            ).bind(clientId, linkedProjectId, linkedQuotationId, description, amount, dueDate, payMethod, invoiceRef).run();
+        }
     } catch { }
 }
 
@@ -1370,8 +1379,14 @@ async function autoStartProjectFromApprovedRequest(
         }
     }
 
-    // Popula automaticamente as 4 etapas obrigatórias do cronograma e lança a fatura A RECEBER
-    await seedDefaultProjectStages(db, newProjectId);
+    // Popula automaticamente as etapas do cronograma (ERP ou Web) e lança a fatura A RECEBER
+    const isErpProject = isNegomilErpContext({
+        title: projectName,
+        serviceTitle: req?.service_title,
+        description: req?.description || req?.briefing,
+        notes: quotation?.notes
+    });
+    await seedDefaultProjectStages(db, newProjectId, isErpProject);
     await ensurePendingReceivableOnApproval(db, {
         clientId,
         projectTitle: projectName,
@@ -2165,12 +2180,42 @@ adminRoutes.post('/solicitacoes/:id/gerar-orcamento', async (c) => {
     const qTitle = String(req.service_title || req.title || `Proposta • ${req.protocol || id}`).trim();
     const qNotes = String(req.description || req.briefing || '').trim() || null;
     const defaultExpiry = new Date(Date.now() + 15 * 86400000).toISOString().slice(0, 10);
+    const erpInfo = parseErpSummaryFromText(qNotes, qTitle);
+    const quoteCurrency = erpInfo.isErp ? 'AOA' : 'BRL';
 
-    const insQuote = await db.prepare(
-        `INSERT INTO quotations (reference_code, client_id, service_request_id, title, total_amount, discount_amount, final_amount, status, expires_at, notes, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, 0, ?, 'draft', ?, ?, datetime('now'), datetime('now'))`
-    ).bind(refCode, clientId, id, qTitle, amount, amount, defaultExpiry, qNotes).run();
+    let insQuote: any;
+    try {
+        insQuote = await db.prepare(
+            `INSERT INTO quotations (reference_code, client_id, service_request_id, title, total_amount, discount_amount, final_amount, currency, status, expires_at, notes, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, 0, ?, ?, 'draft', ?, ?, datetime('now'), datetime('now'))`
+        ).bind(refCode, clientId, id, qTitle, amount, amount, quoteCurrency, defaultExpiry, qNotes).run();
+    } catch {
+        insQuote = await db.prepare(
+            `INSERT INTO quotations (reference_code, client_id, service_request_id, title, total_amount, discount_amount, final_amount, status, expires_at, notes, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, 0, ?, 'draft', ?, ?, datetime('now'), datetime('now'))`
+        ).bind(refCode, clientId, id, qTitle, amount, amount, defaultExpiry, qNotes).run();
+    }
     const newQuoteId = Number(insQuote.meta?.last_row_id || 0);
+
+    if (erpInfo.isErp && newQuoteId > 0) {
+        try {
+            const suggestedItems: string[] = [
+                'Instalação, Ativação & Faturação Eletrónica Negomil ERP V7.1 (Ref. FE/9/AGT/2025)'
+            ];
+            for (const modName of erpInfo.modules) {
+                suggestedItems.push(`Módulo Negomil ERP — ${modName}`);
+            }
+            if (erpInfo.modality) {
+                suggestedItems.push(`Modalidade: ${erpInfo.modality}${erpInfo.usersCount ? ` (${erpInfo.usersCount})` : ''}`);
+            }
+            for (const itemDesc of suggestedItems) {
+                await db.prepare(
+                    `INSERT INTO quotation_items (quotation_id, description, quantity, unit_price, total_price, created_at, updated_at)
+                     VALUES (?, ?, 1, 0, 0, datetime('now'), datetime('now'))`
+                ).bind(newQuoteId, itemDesc).run();
+            }
+        } catch { }
+    }
 
     if (req.status === 'new') {
         await db.prepare(
@@ -4011,6 +4056,7 @@ adminRoutes.post('/orcamentos', async (c) => {
     const totalAmount = Math.max(0, Number(body['total_amount'] || 0));
     const discountAmount = Math.max(0, Number(body['discount_amount'] || 0));
     const finalAmount = Math.max(0, totalAmount - discountAmount);
+    const currency = normalizeCurrency(String(body['currency'] || 'BRL'));
     const statusRaw = String(body['status'] || 'draft').trim();
     const allowedStatuses = ['draft', 'sent', 'approved', 'rejected', 'expired'];
     const status = allowedStatuses.includes(statusRaw) ? statusRaw : 'draft';
@@ -4044,10 +4090,18 @@ adminRoutes.post('/orcamentos', async (c) => {
     const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
     const referenceCode = `ORC-${ymd}-${rand}`;
 
-    const result = await db.prepare(
-        `INSERT INTO quotations (client_id, title, reference_code, total_amount, discount_amount, final_amount, status, expires_at, notes, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`
-    ).bind(clientId, title, referenceCode, totalAmount, discountAmount, finalAmount, status, expiresAt, notes).run();
+    let result: any;
+    try {
+        result = await db.prepare(
+            `INSERT INTO quotations (client_id, title, reference_code, total_amount, discount_amount, final_amount, currency, status, expires_at, notes, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`
+        ).bind(clientId, title, referenceCode, totalAmount, discountAmount, finalAmount, currency, status, expiresAt, notes).run();
+    } catch {
+        result = await db.prepare(
+            `INSERT INTO quotations (client_id, title, reference_code, total_amount, discount_amount, final_amount, status, expires_at, notes, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`
+        ).bind(clientId, title, referenceCode, totalAmount, discountAmount, finalAmount, status, expiresAt, notes).run();
+    }
 
     const newId = Number(result.meta?.last_row_id || 0);
     const createdQuoteObj = {
@@ -4059,6 +4113,7 @@ adminRoutes.post('/orcamentos', async (c) => {
         total_amount: totalAmount,
         discount_amount: discountAmount,
         final_amount: finalAmount,
+        currency,
         status,
         notes
     };
@@ -4283,11 +4338,20 @@ adminRoutes.post('/orcamentos/:id', async (c) => {
         } catch { }
     }
 
-    await db.prepare(
-        `UPDATE quotations
-         SET title = ?, total_amount = ?, discount_amount = ?, final_amount = ?, status = ?, expires_at = ?, notes = ?, updated_at = CURRENT_TIMESTAMP
-         WHERE id = ?`
-    ).bind(title, totalAmount, discountAmount, finalAmount, status, expiresAt, notes, id).run();
+    const currency = normalizeCurrency(String(body['currency'] || prevQuote?.currency || 'BRL'));
+    try {
+        await db.prepare(
+            `UPDATE quotations
+             SET title = ?, total_amount = ?, discount_amount = ?, final_amount = ?, currency = ?, status = ?, expires_at = ?, notes = ?, updated_at = CURRENT_TIMESTAMP
+             WHERE id = ?`
+        ).bind(title, totalAmount, discountAmount, finalAmount, currency, status, expiresAt, notes, id).run();
+    } catch {
+        await db.prepare(
+            `UPDATE quotations
+             SET title = ?, total_amount = ?, discount_amount = ?, final_amount = ?, status = ?, expires_at = ?, notes = ?, updated_at = CURRENT_TIMESTAMP
+             WHERE id = ?`
+        ).bind(title, totalAmount, discountAmount, finalAmount, status, expiresAt, notes, id).run();
+    }
 
     // Provisionamento ou Revogação Automática do Usuário do Portal conforme a fase do orçamento
     if (prevQuote?.client_id) {
@@ -4315,6 +4379,7 @@ adminRoutes.post('/orcamentos/:id', async (c) => {
         total_amount: totalAmount,
         discount_amount: discountAmount,
         final_amount: finalAmount,
+        currency,
         status,
         expires_at: expiresAt,
         notes

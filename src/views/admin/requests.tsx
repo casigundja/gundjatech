@@ -1,5 +1,6 @@
 import type { FC } from 'hono/jsx';
 import { AdminLayout } from './layout';
+import { formatMoney, isNegomilErpContext } from '../../lib/erp';
 
 interface AdminRequestsProps {
     currentUser: any;
@@ -139,7 +140,14 @@ export const AdminRequestsView: FC<AdminRequestsProps> = ({
             (isQuotationSent || isQuotationApproved || isQuotationDraftOrRejected || !hasQuotation);
         const canApproveQuotation = isQuotationSent || isQuotationApproved;
         const currentStepIndex = PIPELINE_STEPS.findIndex((s) => s.key === requestDetail.status);
-        const formattedBudget = formatCurrencyBrl(quoteFinalValue || requestDetail.estimated_budget);
+        const quoteCurrency = linkedQuotation?.currency || 'BRL';
+        const rawBudgetNum = Number(quoteFinalValue || requestDetail.estimated_budget || 0);
+        const formattedBudget = rawBudgetNum > 0 ? formatMoney(rawBudgetNum, quoteCurrency) : null;
+        const isErpDetail = isNegomilErpContext({
+            title: requestDetail.title,
+            serviceTitle: requestDetail.service_title,
+            description: requestDetail.description || requestDetail.briefing
+        });
         const structuredDesc = parseStructuredDescription(requestDetail.description || requestDetail.briefing);
         const phoneDigits = String(requestDetail.phone || '').replace(/\D/g, '');
         const whatsappUrl = phoneDigits ? `https://wa.me/${phoneDigits}` : null;
@@ -252,6 +260,9 @@ export const AdminRequestsView: FC<AdminRequestsProps> = ({
                                     <div class="flex items-center gap-2 flex-wrap">
                                         <span class="gt-req-pill-neutral font-mono">{requestDetail.protocol}</span>
                                         <span class={`gt-badge ${meta.badgeClass}`}>{meta.label}</span>
+                                        {isErpDetail && (
+                                            <span class="gt-badge gt-badge-warning">Negomil ERP</span>
+                                        )}
                                         {isConvertedToProject && (
                                             <span class="gt-req-pill-neutral">Projeto Vinculado</span>
                                         )}
@@ -898,6 +909,12 @@ export const AdminRequestsView: FC<AdminRequestsProps> = ({
                         </select>
                     </div>
                     <button type="submit" class="gt-btn-outline gt-btn-sm">Filtrar</button>
+                    <a
+                        href={search.toLowerCase() === 'negomil' ? '/admin/solicitacoes' : '/admin/solicitacoes?search=Negomil'}
+                        class={search.toLowerCase() === 'negomil' ? 'gt-btn-primary gt-btn-sm' : 'gt-btn-outline gt-btn-sm'}
+                    >
+                        Negomil ERP
+                    </a>
                     {(search || statusFilter) && (
                         <a href="/admin/solicitacoes" class="text-xs font-bold text-[#F2C230] underline">Limpar</a>
                     )}
@@ -923,6 +940,11 @@ export const AdminRequestsView: FC<AdminRequestsProps> = ({
                             <tbody class="divide-y divide-white/5">
                                 {requests.map((r: any) => {
                                     const meta = STATUS_META[r.status] || { label: r.status || 'Novo', badgeClass: 'gt-badge-warning' };
+                                    const isErpRow = isNegomilErpContext({
+                                        title: r.title,
+                                        serviceTitle: r.service_title,
+                                        description: r.description || r.briefing
+                                    });
                                     return (
                                         <tr class="hover:bg-white/[0.02] transition">
                                             <td class="py-3.5 px-5 font-mono font-bold text-[#F2C230] whitespace-nowrap">
@@ -931,14 +953,19 @@ export const AdminRequestsView: FC<AdminRequestsProps> = ({
                                                 </a>
                                             </td>
                                             <td class="py-3.5 px-5 font-bold text-white">
-                                                <a
-                                                    href={`/admin/solicitacoes/${r.id}`}
-                                                    title={r.service_title || r.title}
-                                                    class="text-inherit no-underline hover:text-[#F2C230] block"
-                                                    style="max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"
-                                                >
-                                                    {r.service_title || r.title}
-                                                </a>
+                                                <div class="flex items-center gap-2 min-w-0">
+                                                    <a
+                                                        href={`/admin/solicitacoes/${r.id}`}
+                                                        title={r.service_title || r.title}
+                                                        class="text-inherit no-underline hover:text-[#F2C230] block"
+                                                        style="max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"
+                                                    >
+                                                        {r.service_title || r.title}
+                                                    </a>
+                                                    {isErpRow && (
+                                                        <span class="gt-badge gt-badge-warning shrink-0" style="font-size: 9.5px; padding: 2px 7px;">ERP</span>
+                                                    )}
+                                                </div>
                                             </td>
                                             <td class="py-3.5 px-5">
                                                 <div
