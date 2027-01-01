@@ -51,12 +51,27 @@ describe('Fase 4 - Módulo 1: Website Público & Landing Pages (Estrutura Origin
         expect(html).toContain('GundjaTech');
     });
 
-    it('deve renderizar a página de Contato (GET /contato)', async () => {
+    it('deve renderizar a página de Contato (GET /contato) na Paleta 3 com canais Angola + Brasil, assunto e FAQ', async () => {
         const res = await app.request('/contato');
         expect(res.status).toBe(200);
         const html = await res.text();
         expect(html).toContain('GundjaTech');
+        expect(html).toContain('pg-contato-gt');
         expect(html).toContain('95324-8420');
+        expect(html).toContain('+244 935 229 296');
+        expect(html).toContain('josegundja@hotmail.com');
+        expect(html).toContain('Cacuaco / Vidrul');
+        expect(html).toContain('name="assunto"');
+        expect(html).toContain('Negomil ERP');
+        expect(html).toContain('/acompanhar-solicitacao');
+        expect(html).toContain('id="faq-contato"');
+        expect(html).not.toContain('20 de novembro de 2026');
+
+        const sentRes = await app.request('/contato?status=sent&protocol=GT-20270101-TEST1234');
+        expect(sentRes.status).toBe(200);
+        const sentHtml = await sentRes.text();
+        expect(sentHtml).toContain('GT-20270101-TEST1234');
+        expect(sentHtml).toContain('/acompanhar-solicitacao?protocol=GT-20270101-TEST1234');
     });
 
     it('deve renderizar landing page Sinnapse SEO (GET /criacao-de-sites)', async () => {

@@ -13,6 +13,7 @@ import {
 } from '../lib/public-services';
 import { renderFacebookServiceRequestHtml, type ServiceOption } from '../views/facebook-service-request';
 import { renderNegomilErpPageHtml } from '../views/negomil-erp';
+import { renderContactPageHtml } from '../views/contact';
 
 export const publicRoutes = new Hono<{ Bindings: Env; Variables: AppVariables }>();
 
@@ -1183,35 +1184,68 @@ publicRoutes.get('/portfolio/:slug', (c) => {
 publicRoutes.get('/blog', (c) => c.html(renderPublicBladePage('blog', c.get('user'))));
 publicRoutes.get('/blog/:slug', (c) => c.html(renderPublicBladePage('blog-sample', c.get('user'))));
 
-publicRoutes.get('/contato', (c) => c.html(renderPublicBladePage('contact', c.get('user'))));
+publicRoutes.get('/contato', (c) => {
+    const reqUrl = new URL(c.req.url);
+    const appUrl = (c.env?.APP_URL || reqUrl.origin || 'https://gundjatech.com').replace(/\/+$/, '');
+    const status = (c.req.query('status') || '').trim();
+    const rawProto = (c.req.query('protocol') || '').trim().toUpperCase();
+    const submittedProtocol =
+        status === 'sent' && /^(GT|GNDJ)-[A-Z0-9-]{6,24}$/.test(rawProto) ? rawProto : null;
+    const errorMessage = (c.req.query('error') || '').trim() || null;
+    return c.html(
+        renderContactPageHtml({
+            appUrl,
+            user: c.get('user'),
+            submittedProtocol,
+            errorMessage
+        })
+    );
+});
 
 publicRoutes.post('/contato', rateLimit({ keyPrefix: 'public_contact', maxRequests: 10, windowSeconds: 600 }), async (c) => {
     const body = await getRequestBody(c);
-    const name = String(body.name || body.nome || '').trim();
-    const email = String(body.email || '').trim().toLowerCase();
-    const phone = String(body.phone || body.telefone || '').trim();
-    const message = String(body.message || body.mensagem || '').trim();
+    const wantsJson = Boolean(c.req.header('accept')?.includes('application/json'));
+    const name = String(body.name || body.nome || '').trim().slice(0, 120);
+    const email = String(body.email || '').trim().toLowerCase().slice(0, 160);
+    const phone = String(body.phone || body.telefone || '').trim().slice(0, 32);
+    const company = String(body.company || body.empresa || '').trim().slice(0, 120);
+    const site = String(body.site || '').trim().slice(0, 160);
+    const subject = String(body.assunto || body.subject || '').trim().slice(0, 120);
+    const message = String(body.message || body.mensagem || '').trim().slice(0, 3000);
 
     if (!name || !email || !message) {
-        return c.json({ error: 'Preencha todos os campos obrigatórios.' }, 422);
+        if (wantsJson) {
+            return c.json({ error: 'Preencha todos os campos obrigatórios.' }, 422);
+        }
+        return c.redirect('/contato?error=' + encodeURIComponent('Preencha seu nome, e-mail e mensagem.'), 303);
     }
 
+    const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+    const trackingCode = `GT-${dateStr}-${generateCryptoCode(8)}`;
+
     try {
-        const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-        const trackingCode = `GT-${dateStr}-${generateCryptoCode(8)}`;
         if (c.env?.DB) {
+            const titleText = subject ? `${subject} — ${name}` : `Contato via Site: ${name}`;
+            const fullDesc = [
+                subject ? `Assunto: ${sanitizePipeSegment(subject)}` : '',
+                company ? `Empresa: ${sanitizePipeSegment(company)}` : '',
+                site ? `Site: ${sanitizePipeSegment(site)}` : '',
+                `Mensagem: ${sanitizePipeSegment(message)}`
+            ].filter(Boolean).join(' | ');
+
             const contactRes = await c.env.DB.prepare(
-                `INSERT INTO service_requests (protocol, tracking_code, name, email, phone, title, service_title, description, status, internal_notes, created_at, updated_at)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'new', 'Origem: Formulário de Contato Web', datetime('now'), datetime('now'))`
+                `INSERT INTO service_requests (protocol, tracking_code, name, company, email, phone, title, service_title, description, status, internal_notes, created_at, updated_at)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', 'Origem: Formulário de Contato Web', datetime('now'), datetime('now'))`
             ).bind(
                 trackingCode,
                 trackingCode,
                 name,
+                company || null,
                 email,
                 phone || null,
-                `Contato via Site: ${name}`,
-                `Contato via Site: ${name}`,
-                message
+                titleText,
+                titleText,
+                fullDesc
             ).run();
             const contactReqId = Number(contactRes?.meta?.last_row_id || 0);
             if (contactReqId > 0) {
@@ -1227,7 +1261,10 @@ publicRoutes.post('/contato', rateLimit({ keyPrefix: 'public_contact', maxReques
         }
     } catch {}
 
-    return c.redirect('/contato?status=sent');
+    if (wantsJson) {
+        return c.json({ ok: true, protocol: trackingCode, track_url: `/acompanhar-solicitacao?protocol=${trackingCode}` }, 200);
+    }
+    return c.redirect(`/contato?status=sent&protocol=${encodeURIComponent(trackingCode)}`, 303);
 });
 
 publicRoutes.get('/criacao-de-sites', (c) => c.html(renderPublicBladePage('criacao-de-sites', c.get('user'))));

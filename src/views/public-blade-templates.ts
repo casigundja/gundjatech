@@ -171,3 +171,53 @@ export function renderCiberStyleLayoutShell(opts: {
 
   return html;
 }
+
+export function renderContactLayoutShell(opts: {
+  title: string;
+  description: string;
+  url: string;
+  user?: PublicAuthUser | null;
+  mainHtml: string;
+  extraHeadHtml?: string;
+  extraBodyEndHtml?: string;
+  jsonLd?: Record<string, unknown>;
+}): string {
+  let html = PUBLIC_BLADE_TEMPLATES['contact'];
+  const safeTitle = escapeHtml(opts.title);
+  const safeDesc = escapeHtml(opts.description);
+  const safeUrl = escapeHtml(opts.url);
+
+  html = html.replace(/<title>[\s\S]*?<\/title>/, `<title>${safeTitle}</title>`);
+  html = html.replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${safeDesc}">`);
+  html = html.replace(/<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="${safeTitle}">`);
+  html = html.replace(/<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${safeDesc}">`);
+  html = html.replace(/<meta property="og:url" content="[^"]*">/, `<meta property="og:url" content="${safeUrl}">`);
+  html = html.replace(/<meta name="twitter:title" content="[^"]*">/, `<meta name="twitter:title" content="${safeTitle}">`);
+  html = html.replace(/<meta name="twitter:description" content="[^"]*">/, `<meta name="twitter:description" content="${safeDesc}">`);
+  html = html.replace('<body class="pg-int pg-sobre">', '<body class="pg-int pg-sobre pg-contato-gt">');
+
+  if (opts.jsonLd) {
+    const safeJsonLd = JSON.stringify(opts.jsonLd).replace(/</g, '\\u003c');
+    html = html.replace(
+      /<script type="application\/ld\+json">[\s\S]*?<\/script>/,
+      `<script type="application/ld+json">${safeJsonLd}</script>`
+    );
+  }
+
+  if (opts.extraHeadHtml) {
+    html = html.replace('</head>', `${opts.extraHeadHtml}\n</head>`);
+  }
+
+  html = html.replace('<!--__GT_AUTH_SLOT__-->', renderPublicAuthSlot(opts.user));
+  html = html.replace(/<main id="topo">[\s\S]*?<\/main>/, `<main id="topo">\n${opts.mainHtml}\n</main>`);
+  html = html.replace(
+    '<div class="menu-mais" id="menu-mais"><a href="/">Início</a><a href="/servicos">Serviços</a><a href="/servicos/criacao-de-sites">Criação de sites</a><a href="/operacao">Operação de sites</a><a href="/ciberseguranca">Cibersegurança</a><a href="/blog">Blog</a></div>',
+    '<div class="menu-mais" id="menu-mais"><a href="/">Início</a><a href="/negomil-erp">Negomil ERP</a><a href="/servicos">Serviços</a><a href="/solicitar-servico">Solicitar serviço</a><a href="/acompanhar-solicitacao">Acompanhar protocolo</a><a href="/ciberseguranca">Cibersegurança</a></div>'
+  );
+
+  if (opts.extraBodyEndHtml) {
+    html = html.replace('</body>', `${opts.extraBodyEndHtml}\n</body>`);
+  }
+
+  return html;
+}
