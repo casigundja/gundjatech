@@ -195,6 +195,11 @@ describe('Auditoria Sprint 3 (P2/P3) — Site Público, Dashboard Real, Responsi
             const css = fs.readFileSync(rel, 'utf8');
             expect(css, `${rel} não deve conter azul elétrico legado #121AFF`).not.toMatch(/#121AFF|#0B10C9/i);
             expect(css, `${rel} não deve conter azul petróleo #063B5C/#16749A`).not.toMatch(/#063B5C|#16749A/i);
+            if (rel.includes('sinnapse')) {
+                expect(css, `${rel} não deve deixar .menu-mais a clicável quando fechado`).not.toContain('.menu-mais a{display:block!important;pointer-events:auto!important');
+                expect(css, `${rel} deve bloquear cliques no .menu-mais fechado`).toContain('.menu-mais a{display:block!important;pointer-events:none!important');
+                expect(css, `${rel} deve liberar cliques apenas no .menu-mais.on a`).toContain('.menu-mais.on a{pointer-events:auto!important}');
+            }
         }
 
         const homeRes = await app.request('https://gundjatech.com/');
