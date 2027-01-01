@@ -126,7 +126,7 @@ describe('Fase 4 - Módulo 1: Website Público & Landing Pages (Estrutura Origin
         expect(await rachi.text()).toContain('RACHI');
     });
 
-    it('deve sincronizar serviços ativos do banco D1 na Home (/) e em /servicos', async () => {
+    it('deve manter o bento grid editorial original na Home (/) e sincronizar serviços ativos do banco D1 em /servicos', async () => {
         const mockDb = {
             prepare: (sql: string) => ({
                 all: async () => ({
@@ -152,9 +152,8 @@ describe('Fase 4 - Módulo 1: Website Público & Landing Pages (Estrutura Origin
         const homeRes = await app.request('/', { method: 'GET' }, { DB: mockDb } as any);
         expect(homeRes.status).toBe(200);
         const homeHtml = await homeRes.text();
-        expect(homeHtml).toContain('Loja Virtual &amp; E-commerce Pro');
-        expect(homeHtml).toContain('Checkout transparente e gestão de estoque sincronizados.');
-        expect(homeHtml).toContain('/solicitar-servico?servico=loja-virtual-pro');
+        expect(homeHtml).toContain('class="s2 js-sv"');
+        expect(homeHtml).not.toContain('gt-dyn-sv-grid');
 
         const servRes = await app.request('/servicos', { method: 'GET' }, { DB: mockDb } as any);
         expect(servRes.status).toBe(200);

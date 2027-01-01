@@ -9,7 +9,6 @@ import { rateLimit } from '../middleware/security';
 import { getSocialFeed, renderSocialFeedCardsHtml, renderSocialCarouselControlsHtml } from '../services/social-feed';
 import {
     getActivePublicServices,
-    renderHomeServicesSectionHtml,
     renderServicesCatalogSectionHtml
 } from '../lib/public-services';
 import { renderFacebookServiceRequestHtml, type ServiceOption } from '../views/facebook-service-request';
@@ -1096,15 +1095,6 @@ publicRoutes.post('/api/whatsapp', rateLimit({ keyPrefix: 'public_whatsapp', max
 // ----------------------------------------------------
 publicRoutes.get('/', async (c) => {
     let html = renderPublicBladePage('home', c.get('user'));
-    try {
-        const activeServices = await getActivePublicServices(c.env?.DB);
-        if (activeServices.length > 0) {
-            html = html.replace(
-                /<section class="sv" id="servicos"[\s\S]*?<\/section>/,
-                renderHomeServicesSectionHtml(activeServices)
-            );
-        }
-    } catch { }
     try {
         const feed = await getSocialFeed(c.env);
         const liveCards = renderSocialFeedCardsHtml(feed.items);
