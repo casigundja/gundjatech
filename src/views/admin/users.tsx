@@ -372,39 +372,43 @@ export const AdminUsersView: FC<AdminUsersProps> = ({
                             </div>
                         </div>
 
-                        <div class="pt-3 border-t border-white/10">
-                            <div class="flex items-center justify-between gap-2 mb-1.5">
-                                <label class="block text-[10.5px] font-extrabold uppercase tracking-wider text-[#8C95AA]">
+                        <div class="gtb-surface-box rounded-xl p-3.5 space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <label for="edit-usr-password" class="text-[10.5px] font-extrabold uppercase tracking-wider text-[#8C95AA] whitespace-nowrap">
                                     Nova Senha (opcional)
                                 </label>
-                                <div class="inline-flex items-center gap-2">
-                                    <button
-                                        type="button"
-                                        onclick="window.gtGenerateStrongPwd('edit-usr-password', 'edit-usr-pwd-hint')"
-                                        class="text-[11px] font-bold text-[#16749A] hover:underline bg-transparent border-0 p-0 cursor-pointer"
-                                    >
-                                        Gerar forte
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onclick="window.gtTogglePwdVis('edit-usr-password', this)"
-                                        class="text-[11px] font-bold text-[#8C95AA] hover:underline bg-transparent border-0 p-0 cursor-pointer"
-                                    >
-                                        Mostrar
-                                    </button>
-                                </div>
+                                <button
+                                    type="button"
+                                    onclick="window.gtGenerateStrongPwd('edit-usr-password', 'edit-usr-pwd-hint', 'edit-usr-pwd-toggle')"
+                                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold text-[#16749A] whitespace-nowrap cursor-pointer transition"
+                                    style="background: rgba(22, 116, 154, 0.10); border: 1px solid rgba(22, 116, 154, 0.24);"
+                                >
+                                    <span>Gerar senha forte</span>
+                                </button>
                             </div>
-                            <input
-                                type="password"
-                                id="edit-usr-password"
-                                name="new_password"
-                                minLength={8}
-                                autocomplete="new-password"
-                                oninput="window.gtUpdatePwdHint(this.value, 'edit-usr-pwd-hint', true)"
-                                placeholder="Deixe vazio para manter a senha atual"
-                                class="gt-modal-input"
-                            />
-                            <p id="edit-usr-pwd-hint" class="text-[11px] text-[#8C95AA] mt-1">
+                            <div style="position: relative;">
+                                <input
+                                    type="password"
+                                    id="edit-usr-password"
+                                    name="new_password"
+                                    minLength={8}
+                                    autocomplete="new-password"
+                                    oninput="window.gtUpdatePwdHint(this.value, 'edit-usr-pwd-hint', true)"
+                                    placeholder="Deixe vazio para manter a senha atual"
+                                    class="gt-modal-input"
+                                    style="padding-right: 78px;"
+                                />
+                                <button
+                                    type="button"
+                                    id="edit-usr-pwd-toggle"
+                                    onclick="window.gtTogglePwdVis('edit-usr-password', this)"
+                                    class="text-[11px] font-bold text-[#8C95AA] hover:text-[#16749A] bg-transparent border-0 cursor-pointer whitespace-nowrap"
+                                    style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); padding: 4px 6px;"
+                                >
+                                    Mostrar
+                                </button>
+                            </div>
+                            <p id="edit-usr-pwd-hint" class="text-[11px] text-[#8C95AA] m-0">
                                 Se preencher, use no mínimo 8 caracteres com letras e números.
                             </p>
                         </div>
@@ -519,9 +523,19 @@ export const AdminUsersView: FC<AdminUsersProps> = ({
             >
                 <div class="gtb-card gt-modal-card max-w-lg !p-0 overflow-hidden">
                     <div class="flex items-start justify-between gap-4 px-6 pt-5 pb-4 border-b border-white/10">
-                        <div>
-                            <h2 class="gt-font-display text-[15px] font-extrabold text-white">Cadastrar Novo Usuário</h2>
-                            <p class="text-xs text-[#8C95AA] mt-0.5">Defina as credenciais iniciais e o papel de acesso.</p>
+                        <div class="flex items-center gap-3 min-w-0">
+                            <span class="gtb-icon-box !w-10 !h-10 !rounded-xl shrink-0" aria-hidden="true">
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                                    <circle cx="9" cy="7" r="4" />
+                                    <line x1="19" x2="19" y1="8" y2="14" />
+                                    <line x1="22" x2="16" y1="11" y2="11" />
+                                </svg>
+                            </span>
+                            <div class="min-w-0">
+                                <h2 class="gt-font-display text-[15px] font-extrabold text-white">Cadastrar Novo Usuário</h2>
+                                <p class="text-xs text-[#8C95AA] mt-0.5">Defina as credenciais iniciais e o papel de acesso.</p>
+                            </div>
                         </div>
                         <button
                             type="button"
@@ -533,63 +547,59 @@ export const AdminUsersView: FC<AdminUsersProps> = ({
                         </button>
                     </div>
 
-                    <form id="form-novo-usuario" action="/admin/usuarios" method="post" autocomplete="off" class="px-6 py-5 space-y-4">
+                    <form id="form-novo-usuario" action="/admin/usuarios" method="post" autocomplete="off" class="px-6 py-5 space-y-3.5">
                         <div id="gt-new-usr-error" role="alert" class="hidden rounded-xl px-3.5 py-2.5 border border-red-500/35 bg-red-500/10 text-xs font-bold text-red-500"></div>
 
-                        <div>
-                            <label class="block text-[10.5px] font-extrabold uppercase tracking-wider text-[#8C95AA] mb-1.5">Nome Completo *</label>
-                            <input type="text" id="new-usr-name" name="name" required autocomplete="off" placeholder="Ex: Carlos Silva" class="gt-modal-input" />
-                        </div>
-
-                        <div>
-                            <label class="block text-[10.5px] font-extrabold uppercase tracking-wider text-[#8C95AA] mb-1.5">E-mail Corporativo *</label>
-                            <input type="email" id="new-usr-email" name="email" required autocomplete="off" placeholder="carlos@empresa.com" class="gt-modal-input" />
+                        <div class="gt-grid-2">
+                            <div>
+                                <label for="new-usr-name" class="block text-[10.5px] font-extrabold uppercase tracking-wider text-[#8C95AA] mb-1.5">Nome Completo *</label>
+                                <input type="text" id="new-usr-name" name="name" required autocomplete="off" placeholder="Ex: Carlos Silva" class="gt-modal-input" />
+                            </div>
+                            <div>
+                                <label for="new-usr-email" class="block text-[10.5px] font-extrabold uppercase tracking-wider text-[#8C95AA] mb-1.5">E-mail Corporativo *</label>
+                                <input type="email" id="new-usr-email" name="email" required autocomplete="off" placeholder="carlos@empresa.com" class="gt-modal-input" />
+                            </div>
                         </div>
 
                         <div class="gt-grid-2">
                             <div>
-                                <label class="block text-[10.5px] font-extrabold uppercase tracking-wider text-[#8C95AA] mb-1.5">Telefone / WhatsApp</label>
+                                <label for="new-usr-phone" class="block text-[10.5px] font-extrabold uppercase tracking-wider text-[#8C95AA] mb-1.5">Telefone / WhatsApp</label>
                                 <input type="text" id="new-usr-phone" name="phone" autocomplete="off" placeholder="+244 / +55" class="gt-modal-input" />
                             </div>
                             <div>
-                                <label class="block text-[10.5px] font-extrabold uppercase tracking-wider text-[#8C95AA] mb-1.5">Empresa / Organização</label>
+                                <label for="new-usr-company" class="block text-[10.5px] font-extrabold uppercase tracking-wider text-[#8C95AA] mb-1.5">Empresa / Organização</label>
                                 <input type="text" id="new-usr-company" name="company" autocomplete="off" placeholder="GundjaTech ou Cliente" class="gt-modal-input" />
                             </div>
                         </div>
 
-                        <div class="gt-grid-2">
-                            <div>
-                                <label class="block text-[10.5px] font-extrabold uppercase tracking-wider text-[#8C95AA] mb-1.5">Papel / Permissão *</label>
-                                <select id="new-usr-role" name="role" required class="gt-modal-input">
-                                    <option value="admin">Administrador Geral</option>
-                                    <option value="manager">Gerente Operações</option>
-                                    <option value="attendant">Atendente CRM</option>
-                                    <option value="developer">Desenvolvedor / Técnico</option>
-                                    <option value="financial">Financeiro</option>
-                                    <option value="client">Cliente</option>
-                                    {currentUser.role === 'superadmin' && <option value="superadmin">Super Admin</option>}
-                                </select>
+                        <div>
+                            <label for="new-usr-role" class="block text-[10.5px] font-extrabold uppercase tracking-wider text-[#8C95AA] mb-1.5">Papel / Permissão *</label>
+                            <select id="new-usr-role" name="role" required class="gt-modal-input">
+                                <option value="admin">Administrador Geral</option>
+                                <option value="manager">Gerente Operações</option>
+                                <option value="attendant">Atendente CRM</option>
+                                <option value="developer">Desenvolvedor / Técnico</option>
+                                <option value="financial">Financeiro</option>
+                                <option value="client">Cliente</option>
+                                {currentUser.role === 'superadmin' && <option value="superadmin">Super Admin</option>}
+                            </select>
+                        </div>
+
+                        <div class="gtb-surface-box rounded-xl p-3.5 space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <label for="new-usr-password" class="text-[10.5px] font-extrabold uppercase tracking-wider text-[#8C95AA] whitespace-nowrap">
+                                    Senha Provisória *
+                                </label>
+                                <button
+                                    type="button"
+                                    onclick="window.gtGenerateStrongPwd('new-usr-password', 'new-usr-pwd-hint', 'new-usr-pwd-toggle')"
+                                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold text-[#16749A] whitespace-nowrap cursor-pointer transition"
+                                    style="background: rgba(22, 116, 154, 0.10); border: 1px solid rgba(22, 116, 154, 0.24);"
+                                >
+                                    <span>Gerar senha forte</span>
+                                </button>
                             </div>
-                            <div>
-                                <div class="flex items-center justify-between gap-2 mb-1.5">
-                                    <label class="block text-[10.5px] font-extrabold uppercase tracking-wider text-[#8C95AA]">Senha Provisória *</label>
-                                    <div class="inline-flex items-center gap-2">
-                                        <button
-                                            type="button"
-                                            onclick="window.gtGenerateStrongPwd('new-usr-password', 'new-usr-pwd-hint')"
-                                            class="text-[11px] font-bold text-[#16749A] hover:underline bg-transparent border-0 p-0 cursor-pointer"
-                                        >
-                                            Gerar forte
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onclick="window.gtTogglePwdVis('new-usr-password', this)"
-                                            class="text-[11px] font-bold text-[#8C95AA] hover:underline bg-transparent border-0 p-0 cursor-pointer"
-                                        >
-                                            Mostrar
-                                        </button>
-                                    </div>
-                                </div>
+                            <div style="position: relative;">
                                 <input
                                     type="password"
                                     id="new-usr-password"
@@ -598,16 +608,26 @@ export const AdminUsersView: FC<AdminUsersProps> = ({
                                     minLength={8}
                                     autocomplete="new-password"
                                     oninput="window.gtUpdatePwdHint(this.value, 'new-usr-pwd-hint', false)"
-                                    placeholder="Mín. 8 chars (letras + números)"
+                                    placeholder="Mínimo 8 caracteres (letras e números)"
                                     class="gt-modal-input"
+                                    style="padding-right: 78px;"
                                 />
-                                <p id="new-usr-pwd-hint" class="text-[11px] text-[#8C95AA] mt-1">
-                                    Use no mínimo 8 caracteres com letras e números.
-                                </p>
+                                <button
+                                    type="button"
+                                    id="new-usr-pwd-toggle"
+                                    onclick="window.gtTogglePwdVis('new-usr-password', this)"
+                                    class="text-[11px] font-bold text-[#8C95AA] hover:text-[#16749A] bg-transparent border-0 cursor-pointer whitespace-nowrap"
+                                    style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); padding: 4px 6px;"
+                                >
+                                    Mostrar
+                                </button>
                             </div>
+                            <p id="new-usr-pwd-hint" class="text-[11px] text-[#8C95AA] m-0">
+                                Use no mínimo 8 caracteres com letras e números.
+                            </p>
                         </div>
 
-                        <div class="flex items-center justify-end gap-2 pt-4 border-t border-white/10">
+                        <div class="flex items-center justify-end gap-2 pt-3 border-t border-white/10">
                             <button
                                 type="button"
                                 onclick="document.getElementById('modal-novo-usuario').classList.add('hidden')"
@@ -694,7 +714,7 @@ export const AdminUsersView: FC<AdminUsersProps> = ({
                                 if (btn) btn.textContent = show ? 'Ocultar' : 'Mostrar';
                             };
 
-                            window.gtGenerateStrongPwd = function(inputId, hintId) {
+                            window.gtGenerateStrongPwd = function(inputId, hintId, toggleBtnId) {
                                 var inp = document.getElementById(inputId);
                                 if (!inp) return;
                                 var upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -717,6 +737,10 @@ export const AdminUsersView: FC<AdminUsersProps> = ({
                                 for (var i = 4; i < 12; i++) chars.push(all[arr[i] % all.length]);
                                 inp.value = chars.join('');
                                 inp.type = 'text';
+                                if (toggleBtnId) {
+                                    var tBtn = document.getElementById(toggleBtnId);
+                                    if (tBtn) tBtn.textContent = 'Ocultar';
+                                }
                                 inp.dispatchEvent(new Event('input', { bubbles: true }));
                                 window.gtUpdatePwdHint(inp.value, hintId, false);
                                 inp.focus();
