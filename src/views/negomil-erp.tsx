@@ -89,182 +89,56 @@ const ANGOLA_WA_DISPLAY = '+244 935 229 296';
 const ERP_CONTACT_EMAIL = 'josegundja@hotmail.com';
 const ERP_LOCATION = 'Cacuaco / Vidrul — Luanda, Angola';
 
-// Adaptação 100% alinhada à Identidade Visual Oficial da GundjaTech (Paleta 3: #063B5C, #16749A, #F2C230, #E7F0F5, #FFFFFF)
+// Identidade oficial do site GundjaTech (mesma paleta de /servicos/criacao-de-sites e /ciberseguranca: #000/#05060F + #E4A318/#F5CA5C/#5C3D04 + #FFF/#F6F7FB/#FDF4DA)
 const NEGOMIL_CIBER_ADDON_CSS = `<style>
-body[data-tema="erp"]{
-  --azul:#F2C230;
-  --eletrico:#E0B020;
-  --marinho:#063B5C;
-  --ciano:#16749A;
-  --roxo-fundo:#042840;
-  --preto:#031E30;
-  --cinza:#E7F0F5;
-  --texto:#063B5C;
-  --suave:#2E5168;
-  --borda:#CFE0EA;
-  --lilas:#E7F0F5;
-  --vm:#16749A;
-  --rx:#F2C230;
-  --ok:#25D366;
-  background:#E7F0F5;
-  color:#063B5C;
-}
-
-/* Cabeçalho rolado & Dock na Paleta 3 */
-body[data-tema="erp"] .topo-fixo.rolou{background:rgba(6,59,92,.96)!important;border-bottom:1px solid rgba(242,194,48,.22)!important;backdrop-filter:blur(14px)}
-body[data-tema="erp"] .dock{background:rgba(6,59,92,.94)!important;border:1px solid rgba(242,194,48,.24)!important;box-shadow:0 18px 40px rgba(3,30,48,.38)!important}
-body[data-tema="erp"] .dock .destaque{background:#F2C230!important;color:#063B5C!important;font-weight:800!important}
-body[data-tema="erp"] .dock .destaque:hover{background:#E0B020!important}
-body[data-tema="erp"] .menu-mais{background:#063B5C!important;border:1px solid rgba(242,194,48,.28)!important}
-body[data-tema="erp"] .rodape{background:#042840!important}
-
-/* Hero corporativo em Azul Petróleo Escuro #063B5C + acentos #16749A e #F2C230 */
-body[data-tema="erp"] .cs-hero{background:radial-gradient(68% 60% at 78% 24%,rgba(22,116,154,.44) 0%,rgba(22,116,154,0) 70%),radial-gradient(50% 50% at 15% 85%,rgba(242,194,48,.14) 0%,transparent 70%),linear-gradient(160deg,#031E30 0%,#063B5C 58%,#042840 100%)!important;color:#FFFFFF!important}
-body[data-tema="erp"] .cs-hero .mancha.m1{background:radial-gradient(circle,rgba(22,116,154,.55),transparent 65%)!important}
-body[data-tema="erp"] .cs-hero .mancha.m2{background:radial-gradient(circle,rgba(242,194,48,.26),transparent 65%)!important}
-body[data-tema="erp"] .cs-hero .mancha.m3{background:radial-gradient(circle,rgba(22,116,154,.35),transparent 65%)!important}
-body[data-tema="erp"] .cs-hero h1{color:#F2C230!important}
-body[data-tema="erp"] .cs-hero h2 em{color:#F2C230!important}
-body[data-tema="erp"] .cs-hero-sub{color:#E7F0F5!important}
-body[data-tema="erp"] .cs-hero .curva{background:#E7F0F5!important}
-body[data-tema="erp"] .cs-scan{background:rgba(3,30,48,.58)!important;border:1px solid rgba(242,194,48,.32)!important}
-body[data-tema="erp"] .cs-scan-campo{background:rgba(6,59,92,.72)!important;border:1px solid rgba(231,240,245,.14)}
-body[data-tema="erp"] .cs-scan-campo svg{color:#F2C230!important}
-body[data-tema="erp"] .cs-scan input::placeholder{color:#B8D2E2!important}
-body[data-tema="erp"] .cs-scan .btn{background:#F2C230!important;color:#063B5C!important;font-weight:800!important;box-shadow:0 10px 26px rgba(242,194,48,.32)!important}
-body[data-tema="erp"] .cs-scan .btn:hover{background:#E0B020!important}
-body[data-tema="erp"] .cs-anel{stroke:rgba(242,194,48,.24)!important}
-body[data-tema="erp"] .cs-anel.a1{stroke:rgba(242,194,48,.58)!important}
-
 .erp-seal-wrap{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
-.erp-seal-nucleo{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:166px;height:166px;border-radius:50%;background:#FFFFFF;padding:12px;box-shadow:0 0 0 4px rgba(242,194,48,.55),0 22px 54px rgba(3,30,48,.65);display:flex;align-items:center;justify-content:center;overflow:hidden;z-index:2}
+.erp-seal-nucleo{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:166px;height:166px;border-radius:50%;background:#FFFFFF;padding:12px;box-shadow:0 0 0 4px rgba(228,163,24,.48),0 22px 54px rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;overflow:hidden;z-index:2}
 .erp-seal-nucleo img{width:100%;height:100%;object-fit:contain;border-radius:50%}
-.erp-seal-caption{margin-top:8px;display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;background:transparent;border:1px solid rgba(242,194,48,.52);color:#F2C230;font-size:12px;font-weight:800;letter-spacing:.04em}
-.erp-seal-caption small{color:#E7F0F5;font-weight:600}
+.erp-seal-caption{margin-top:8px;display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;background:transparent;border:1px solid rgba(228,163,24,.48);color:#F5CA5C;font-size:12px;font-weight:800;letter-spacing:.04em}
+.erp-seal-caption small{color:#E4E8F2;font-weight:600}
 .erp-hero-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
-.erp-hero-meta span,.erp-hero-meta a{display:inline-flex;align-items:center;gap:6px;padding:6px 13px;border-radius:999px;background:rgba(231,240,245,.08);border:1px solid rgba(231,240,245,.2);color:#E7F0F5;font-size:12px;font-weight:700;text-decoration:none;transition:border-color .18s,background .18s}
-.erp-hero-meta b{color:#F2C230}
-.erp-hero-meta a:hover{border-color:#F2C230;background:rgba(242,194,48,.16)}
+.erp-hero-meta span,.erp-hero-meta a{display:inline-flex;align-items:center;gap:6px;padding:6px 13px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);color:#E4E8F2;font-size:12px;font-weight:700;text-decoration:none;transition:border-color .18s,background .18s}
+.erp-hero-meta b{color:#F5CA5C}
+.erp-hero-meta a:hover{border-color:#E4A318;background:rgba(228,163,24,.15)}
 .erp-hero-meta a svg{width:14px;height:14px;color:#25D366}
 
-/* Seção 9 Módulos em Gelo #E7F0F5 + cards #FFFFFF + destaques #063B5C / #16749A / #F2C230 */
-body[data-tema="erp"] .cs-riscos{background:#E7F0F5!important}
-body[data-tema="erp"] .cs-cab h2{color:#063B5C!important}
-body[data-tema="erp"] .cs-cab h2 em{color:#16749A!important}
-body[data-tema="erp"] .cs-cab p{color:#2E5168!important}
-body[data-tema="erp"] .cs-riscos-grade{background:#CFE0EA!important;border-color:#CFE0EA!important;box-shadow:0 16px 40px rgba(6,59,92,.08)}
-body[data-tema="erp"] .cs-risco{background:#FFFFFF!important}
-body[data-tema="erp"] .cs-risco::before{background:linear-gradient(90deg,#16749A,#F2C230)!important}
-body[data-tema="erp"] .cs-risco:hover{background:#F8FBFD!important}
-body[data-tema="erp"] .cs-risco-n{color:#16749A!important;margin-bottom:0!important}
-body[data-tema="erp"] .cs-risco h3{color:#063B5C!important}
-body[data-tema="erp"] .cs-risco p{color:#2E5168!important}
-
 .erp-combos{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 22px}
-.erp-combos-lbl{font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#16749A;margin-right:4px}
-.erp-combo-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;background:#FFFFFF;border:1px solid #C6DAE6;color:#063B5C;font-size:12.5px;font-weight:700;cursor:pointer;transition:all .18s ease}
-.erp-combo-btn:hover{border-color:#16749A;color:#063B5C;background:#F4F9FC}
-.erp-combo-btn.ativo{background:#063B5C;border-color:#063B5C;color:#F2C230}
+.erp-combos-lbl{font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#5A6175;margin-right:4px}
+.erp-combo-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;background:#FFFFFF;border:1px solid #E4E8F2;color:#0B1020;font-size:12.5px;font-weight:700;cursor:pointer;transition:all .18s ease}
+.erp-combo-btn:hover{border-color:#E4A318;color:#0B1020;background:#FDF4DA}
+.erp-combo-btn.ativo{background:#05060F;border-color:#05060F;color:#F5CA5C}
 
 .erp-mod-card{cursor:pointer;position:relative;user-select:none;transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
 .erp-mod-card input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
 .erp-mod-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
 .erp-mod-head-l{display:inline-flex;align-items:center;gap:10px}
-.erp-mod-ic{width:36px;height:36px;border-radius:10px;background:#E7F0F5;color:#063B5C;display:inline-flex;align-items:center;justify-content:center;transition:background .18s,color .18s}
+.erp-mod-ic{width:36px;height:36px;border-radius:10px;background:#FDF4DA;color:#B87A0B;display:inline-flex;align-items:center;justify-content:center;transition:background .18s,color .18s}
 .erp-mod-ic svg{width:19px;height:19px}
-.erp-mod-card.is-selected .erp-mod-ic{background:#F2C230;color:#063B5C}
-.erp-mod-badge{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;background:#E7F0F5;color:#063B5C;font-size:11px;font-weight:800;letter-spacing:.03em;transition:background .18s,color .18s}
-.erp-mod-card.is-selected{background:#FFFDF6!important;box-shadow:inset 0 0 0 2px #F2C230,0 16px 34px rgba(6,59,92,.12)!important}
-.erp-mod-card.is-selected .erp-mod-badge{background:#063B5C;color:#F2C230}
-.erp-mod-tag{display:block;font-size:12px;font-weight:700;color:#16749A;margin:4px 0 8px}
+.erp-mod-card.is-selected .erp-mod-ic{background:#E4A318;color:#05060F}
+.erp-mod-badge{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;background:#F6F7FB;color:#0B1020;font-size:11px;font-weight:800;letter-spacing:.03em;transition:background .18s,color .18s}
+.erp-mod-card.is-selected{background:#FFFDF6!important;box-shadow:inset 0 0 0 2px #E4A318,0 16px 34px rgba(5,6,15,.10)!important}
+.erp-mod-card.is-selected .erp-mod-badge{background:#05060F;color:#F5CA5C}
+.erp-mod-tag{display:block;font-size:12px;font-weight:700;color:#B87A0B;margin:4px 0 8px}
+.erp-mod-card .cs-risco-n{margin-bottom:0!important;color:#B87A0B!important}
 
-.erp-mod-bar{margin-top:28px;padding:22px 26px;border-radius:20px;background:linear-gradient(135deg,#063B5C 0%,#0A4D75 100%);color:#FFFFFF;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px;border:1px solid rgba(242,194,48,.42);box-shadow:0 20px 44px rgba(6,59,92,.22)}
-.erp-mod-bar-txt{font-size:14px;line-height:1.55;color:#E7F0F5;max-width:560px}
-.erp-mod-bar-txt strong{color:#F2C230}
+.erp-mod-bar{margin-top:28px;padding:22px 26px;border-radius:20px;background:linear-gradient(135deg,#05060F 0%,#2C1D02 100%);color:#FFFFFF;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px;border:1px solid rgba(228,163,24,.38);box-shadow:0 20px 44px rgba(5,6,15,.22)}
+.erp-mod-bar-txt{font-size:14px;line-height:1.55;color:#E4E8F2;max-width:560px}
+.erp-mod-bar-txt strong{color:#F5CA5C}
 .erp-mod-bar-acoes{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.erp-mod-bar .btn-erp-pri{background:#F2C230!important;color:#063B5C!important;font-weight:800!important}
-.erp-mod-bar .btn-erp-pri:hover{background:#E0B020!important}
-.erp-mod-bar .btn-erp-wa{background:rgba(37,211,102,.16);border:1px solid rgba(37,211,102,.52);color:#FFFFFF!important;box-shadow:none}
-.erp-mod-bar .btn-erp-wa:hover{background:rgba(37,211,102,.28);border-color:#25D366}
-
-/* Radar 5 Pilares em Azul Petróleo Escuro #063B5C */
-body[data-tema="erp"] .cs-camadas.escuro{background:radial-gradient(60% 60% at 25% 50%,rgba(22,116,154,.35),transparent 68%),linear-gradient(160deg,#031E30 0%,#063B5C 60%,#042840 100%)!important;color:#FFFFFF!important}
-body[data-tema="erp"] .cs-cab-escuro h2{color:#FFFFFF!important}
-body[data-tema="erp"] .cs-cab-escuro h2 em{color:#F2C230!important}
-body[data-tema="erp"] .cs-cab-escuro p{color:#E7F0F5!important}
-body[data-tema="erp"] .cs-cam-alvo .cam{border-color:rgba(22,116,154,.45)!important}
-body[data-tema="erp"] .cs-cam-alvo .cam.on{border-color:#F2C230!important;box-shadow:0 0 28px rgba(242,194,48,.35)!important}
-body[data-tema="erp"] .cs-cam-alvo .cam.c1{background:#16749A!important;border-color:#F2C230!important}
-body[data-tema="erp"] .cs-cam-item{background:rgba(3,30,48,.52)!important;border-color:rgba(231,240,245,.14)!important}
-body[data-tema="erp"] .cs-cam-item.ativo,body[data-tema="erp"] .cs-cam-item:hover{background:rgba(22,116,154,.28)!important;border-color:#F2C230!important}
-body[data-tema="erp"] .cs-cam-ic{background:rgba(242,194,48,.14)!important;color:#F2C230!important}
-body[data-tema="erp"] .cs-cam-det em{color:#F2C230!important}
-
-/* Seção Consultoria & Órbita, Linha do Tempo e Abas na Paleta 3 */
-body[data-tema="erp"] .cs-livre,body[data-tema="erp"] .cs-passos,body[data-tema="erp"] .cs-quem,body[data-tema="erp"] .duvida{background:#E7F0F5!important}
-body[data-tema="erp"] .cs-livre-caixa{background:#FFFFFF!important;border:1px solid #CFE0EA!important;box-shadow:0 18px 42px rgba(6,59,92,.09)!important}
-body[data-tema="erp"] .cs-livre-txt h2{color:#063B5C!important}
-body[data-tema="erp"] .cs-livre-txt h2 em{color:#16749A!important}
-body[data-tema="erp"] .cs-livre-txt p{color:#2E5168!important}
-body[data-tema="erp"] .cs-orb-centro{background:#063B5C!important;color:#FFFFFF!important;border:2px solid #F2C230!important}
-body[data-tema="erp"] .cs-orb-centro svg{color:#F2C230!important}
-body[data-tema="erp"] .cs-orb-anel{border-color:rgba(22,116,154,.35)!important}
-body[data-tema="erp"] .cs-orb-anel span{background:#FFFFFF!important;border:1px solid #CFE0EA!important;color:#063B5C!important}
-body[data-tema="erp"] .cs-orb-anel span svg{color:#16749A!important}
-body[data-tema="erp"] .cs-orb-escudo{background:#063B5C!important;color:#F2C230!important;border:1px solid rgba(242,194,48,.45)!important}
-
-body[data-tema="erp"] .cs-linha::after{background:linear-gradient(90deg,#16749A,#F2C230)!important}
-body[data-tema="erp"] .cs-linha li span{background:#FFFFFF!important;border:2px solid #16749A!important;color:#063B5C!important}
-body[data-tema="erp"] .cs-linha li.on span{background:#063B5C!important;border-color:#F2C230!important;color:#F2C230!important;box-shadow:0 0 0 6px rgba(242,194,48,.22)!important}
-body[data-tema="erp"] .cs-linha li h3{color:#063B5C!important}
-body[data-tema="erp"] .cs-linha li p{color:#2E5168!important}
-
-body[data-tema="erp"] .cs-quem-abas button{background:#FFFFFF!important;border:1px solid #CFE0EA!important;color:#063B5C!important}
-body[data-tema="erp"] .cs-quem-abas button.ativo,body[data-tema="erp"] .cs-quem-abas button:hover{background:#063B5C!important;border-color:#063B5C!important;color:#F2C230!important}
-body[data-tema="erp"] .cs-quem-painel{background:#FFFFFF!important;border:1px solid #CFE0EA!important;color:#063B5C!important}
-body[data-tema="erp"] .cs-quem-painel h3{color:#063B5C!important}
-body[data-tema="erp"] .cs-quem-painel .bullets li::before{background:#F2C230!important}
-
-/* Caixa de Diagnóstico / Proposta em Azul Petróleo Escuro #063B5C + CTA #F2C230 */
-body[data-tema="erp"] .diag.cs-diag{background:#E7F0F5!important}
-body[data-tema="erp"] .diag-caixa{background:linear-gradient(145deg,#063B5C 0%,#0E547A 100%)!important;border:1px solid rgba(242,194,48,.38)!important;box-shadow:0 24px 56px rgba(6,59,92,.24)!important}
-body[data-tema="erp"] .diag-txt h2{color:#FFFFFF!important}
-body[data-tema="erp"] .diag-txt h2 em{color:#F2C230!important}
-body[data-tema="erp"] .diag-txt p,body[data-tema="erp"] .diag-itens li{color:#E7F0F5!important}
-body[data-tema="erp"] .diag-itens li::before{background:#F2C230!important;color:#063B5C!important}
-body[data-tema="erp"] .diag-form .btn{background:#F2C230!important;color:#063B5C!important;font-weight:800!important}
-body[data-tema="erp"] .diag-form .btn:hover{background:#E0B020!important}
-
-/* Caixa Contacto Angola & FAQ na Paleta 3 */
-body[data-tema="erp"] .duvida-caixa{background:#FFFFFF!important;border:1px solid #CFE0EA!important;box-shadow:0 18px 42px rgba(6,59,92,.09)!important}
-body[data-tema="erp"] .duvida-caixa h2{color:#063B5C!important}
-body[data-tema="erp"] .duvida-caixa h2 em{color:#16749A!important}
-body[data-tema="erp"] .duvida-caixa p{color:#2E5168!important}
-body[data-tema="erp"] .duvida-caixa .btn-vermelho{background:#F2C230!important;color:#063B5C!important;font-weight:800!important;box-shadow:0 10px 24px rgba(242,194,48,.32)!important}
-body[data-tema="erp"] .duvida-caixa .btn-vermelho:hover{background:#E0B020!important}
-
-body[data-tema="erp"] .secao.centro{background:#FFFFFF!important}
-body[data-tema="erp"] .secao.centro h2{color:#063B5C!important}
-body[data-tema="erp"] .secao.centro h2 em{color:#16749A!important}
-body[data-tema="erp"] .faq-lista details{background:#F6FAFC!important;border:1px solid #CFE0EA!important}
-body[data-tema="erp"] .faq-lista summary{color:#063B5C!important}
-body[data-tema="erp"] .faq-lista details p{color:#2E5168!important}
-
-/* Modais #cadastro e #janela na Paleta 3 */
-body[data-tema="erp"] dialog.janela{background:#063B5C!important;border:1px solid rgba(242,194,48,.35)!important}
-body[data-tema="erp"] dialog.janela .cad-lado{background:linear-gradient(160deg,#031E30 0%,#063B5C 100%)!important}
-body[data-tema="erp"] dialog.janela .cad-selo,body[data-tema="erp"] dialog.janela .btn{background:#F2C230!important;color:#063B5C!important;font-weight:800!important}
-body[data-tema="erp"] dialog.janela .cad-tag,body[data-tema="erp"] dialog.janela h2 em{color:#F2C230!important}
+.erp-mod-bar .btn-erp-pri{background:#E4A318!important;color:#05060F!important;font-weight:800!important}
+.erp-mod-bar .btn-erp-pri:hover{background:#F5CA5C!important}
+.erp-mod-bar .btn-erp-wa{background:rgba(37,211,102,.15);border:1px solid rgba(37,211,102,.48);color:#FFFFFF!important;box-shadow:none}
+.erp-mod-bar .btn-erp-wa:hover{background:rgba(37,211,102,.26);border-color:#25D366}
 
 .erp-angola-contacts{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:20px}
-.erp-angola-pill{display:inline-flex;align-items:center;gap:8px;padding:9px 18px;border-radius:999px;background:#E7F0F5;border:1px solid #C6DAE6;color:#063B5C!important;font-size:13px;font-weight:700;text-decoration:none!important;transition:border-color .18s,background .18s,transform .18s}
-.erp-angola-pill b{color:#16749A}
-.erp-angola-pill:hover{border-color:#F2C230;background:#FFFFFF;transform:translateY(-1px)}
+.erp-angola-pill{display:inline-flex;align-items:center;gap:8px;padding:9px 18px;border-radius:999px;background:#FFFFFF;border:1px solid #E4E8F2;color:#0B1020!important;font-size:13px;font-weight:700;text-decoration:none!important;box-shadow:0 4px 14px rgba(11,16,32,.05);transition:border-color .18s,background .18s,transform .18s}
+.erp-angola-pill b{color:#B87A0B}
+.erp-angola-pill:hover{border-color:#E4A318;background:#FDF4DA;transform:translateY(-1px)}
 
 .erp-srv-pills{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px}
-.erp-srv-pill{padding:12px 14px;border-radius:12px;background:#E7F0F5;border:1px solid #CFE0EA}
-.erp-srv-pill strong{display:block;font-size:13.5px;color:#063B5C;margin-bottom:3px}
-.erp-srv-pill small{display:block;font-size:12px;color:#16749A;font-weight:700}
+.erp-srv-pill{padding:12px 14px;border-radius:12px;background:#FDF4DA;border:1px solid rgba(228,163,24,.32)}
+.erp-srv-pill strong{display:block;font-size:13.5px;color:#0B1020;margin-bottom:3px}
+.erp-srv-pill small{display:block;font-size:12px;color:#5C3D04;font-weight:700}
 
 @media (max-width:640px){
   .erp-seal-nucleo{width:136px;height:136px;padding:10px}
@@ -405,8 +279,8 @@ export function renderNegomilErpPageHtml(opts: {
       <div class="cs-escudo" aria-label="Selo Negomil ERP Certificado a Emitir Faturas Eletrónicas FE/9/AGT/2025">
         <svg viewBox="0 0 400 400" class="cs-aneis" aria-hidden="true">
           <defs>
-            <radialGradient id="csNucleo" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#F2C230"/><stop offset=".6" stop-color="#16749A"/><stop offset="1" stop-color="#063B5C" stop-opacity="0"/></radialGradient>
-            <linearGradient id="csArco" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F2C230"/><stop offset="1" stop-color="#16749A"/></linearGradient>
+            <radialGradient id="csNucleo" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#E4A318"/><stop offset=".6" stop-color="#E4A318"/><stop offset="1" stop-color="#E4A318" stop-opacity="0"/></radialGradient>
+            <linearGradient id="csArco" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F5CA5C"/><stop offset="1" stop-color="#E4A318"/></linearGradient>
           </defs>
           <circle cx="200" cy="200" r="186" class="cs-anel a5"/>
           <circle cx="200" cy="200" r="152" class="cs-anel a4"/>
