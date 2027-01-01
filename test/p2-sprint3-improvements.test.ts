@@ -16,9 +16,14 @@ describe('Auditoria Sprint 3 (P2/P3) — Site Público, Dashboard Real, Responsi
         expect(res.status).toBe(200);
         const html = await res.text();
 
-        // Fotos corretas de Lourenço e José Gundja (não mais trocadas)
-        expect(html).toContain('src="/img/time/LourencoGundja.webp?v=1" alt="Lourenço Gundja');
-        expect(html).toContain('src="/img/time/JoseGundja.webp?v=1" alt="José Gundja');
+        // Fotos corretas de Lourenço e José Gundja na Home e em /sobre (arquivos reais alinhados + cache-buster v=2)
+        expect(html).toContain('src="/img/time/LourencoGundja.webp?v=2" alt="Lourenço Gundja');
+        expect(html).toContain('src="/img/time/JoseGundja.webp?v=2" alt="José Gundja');
+        const aboutRes = await app.request('https://gundjatech.com/sobre');
+        expect(aboutRes.status).toBe(200);
+        const aboutHtml = await aboutRes.text();
+        expect(aboutHtml).toContain('src="/img/time/LourencoGundja.webp?v=2" alt="Lourenço Gundja');
+        expect(aboutHtml).toContain('src="/img/time/JoseGundja.webp?v=2" alt="José Gundja');
 
         // Links corrigidos de Cibersegurança e Operação de sites
         expect(html).toContain('href="/ciberseguranca"><b>Cibersegurança</b>');
