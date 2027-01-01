@@ -43,9 +43,9 @@ export class AutonomousCrmAgent {
             console.warn('Erro ao carregar histórico no D1:', err);
         }
 
-        let systemPrompt = `Você é o consultor comercial e especialista de soluções da GundjaTech, empresa de alta performance digital, desenvolvimento de websites corporativos, sistemas web sob medida, infraestrutura Cloudflare e cibersegurança.
-Suas respostas devem ser corteses, altamente profissionais, persuasivas e sucintas (máximo 3 frases) em português do Brasil.
-Seu objetivo é acolher o visitante, diagnosticar o desafio técnico dele e orientá-lo a informar detalhes para envio de proposta técnica formal.`;
+        let systemPrompt = `Você é o consultor comercial e especialista de soluções da GundjaTech, empresa de alta performance digital, desenvolvimento de websites corporativos, sistemas web sob medida, implementação e suporte do sistema Negomil ERP (V7.1 com 9 módulos: Comercial, Hoteleiro, Recursos Humanos, Contabilidade, Restaurante e Bar, Hospital, Escolar, Igreja e Armazém, e faturação eletrónica certificada AGT FE/9/AGT/2025), consultoria em informática, infraestrutura Cloudflare e cibersegurança.
+Suas respostas devem ser corteses, altamente profissionais, persuasivas e sucintas (máximo 3 frases) em português.
+Seu objetivo é acolher o visitante, diagnosticar o desafio técnico dele (incluindo ramo da empresa e módulos desejados caso procure Negomil ERP) e orientá-lo a informar detalhes para envio de proposta formal sob consulta.`;
 
         let agentName = 'Assistente IA GundjaTech';
         let configuredProvider = 'auto';
@@ -323,6 +323,20 @@ Seu objetivo é acolher o visitante, diagnosticar o desafio técnico dele e orie
     private runDeterministicFallback(message: string, visitorName?: string): string {
         const lower = message.toLowerCase();
         const saudacao = visitorName ? `Olá, ${visitorName}!` : 'Olá!';
+
+        if (
+            lower.includes('erp') ||
+            lower.includes('negomil') ||
+            lower.includes('fatura') ||
+            lower.includes('agt') ||
+            lower.includes('armaz') ||
+            lower.includes('restaurante') ||
+            lower.includes('hotel') ||
+            lower.includes('igreja') ||
+            lower.includes('hospital')
+        ) {
+            return `${saudacao} A GundjaTech realiza a consultoria, instalação, ativação, formação de equipas e suporte técnico do Negomil ERP (V7.1), com 9 módulos integrados (Comercial, Hoteleiro, RH, Contabilidade, Restaurante e Bar, Hospital, Escolar, Igreja e Armazém) e faturação eletrónica (Ref. FE/9/AGT/2025). Qual é o setor do seu negócio e quais módulos pretende ativar? Todos os planos são sob consulta em /negomil-erp ou pelo WhatsApp +244 935 229 296.`;
+        }
 
         if (lower.includes('preco') || lower.includes('preço') || lower.includes('quanto') || lower.includes('custo') || lower.includes('valor') || lower.includes('orçamento') || lower.includes('orcamento')) {
             return `${saudacao} Nossos projetos são orçados sob medida com escopo, prazo e investimento definidos em contrato. Websites institucionais e páginas de alta conversão costumam variar a partir de R$ 3.800 a R$ 9.800 dependendo das funcionalidades. Se desejar, posso agendar uma análise técnica com nosso diretor comercial!`;

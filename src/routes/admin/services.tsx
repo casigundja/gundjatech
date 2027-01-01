@@ -8,6 +8,8 @@ const DEFAULT_CATEGORIES = [
     { id: 'sites', name: 'Websites & Portais' },
     { id: 'ecommerce', name: 'E-commerce B2B/B2C' },
     { id: 'software', name: 'Software & SaaS Edge' },
+    { id: 'erp', name: 'Sistemas ERP & Faturação' },
+    { id: 'suporte', name: 'Consultoria & Suporte TI' },
     { id: 'infra', name: 'Infra & Cloudflare' }
 ];
 

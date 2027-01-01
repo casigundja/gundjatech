@@ -1,4 +1,5 @@
 import { renderPublicLayoutShell, type PublicAuthUser } from './public-blade-templates';
+import { NEGOMIL_ERP_MODULES } from './negomil-erp';
 
 export interface ServiceOption {
     id: number | null;
@@ -23,6 +24,7 @@ export interface FacebookServiceRequestProps {
     services: ServiceOption[];
     selectedSlug?: string | null;
     selectedServiceId?: number | null;
+    selectedErpModules?: string[];
     whatsappDigits: string;
     whatsappDisplay: string;
     companyEmail: string;
@@ -46,6 +48,9 @@ function escapeHtml(str: unknown): string {
 
 function getCategoryIconSvg(category?: string | null, slug?: string): string {
     const raw = `${category || ''} ${slug || ''}`.toLowerCase();
+    if (raw.includes('erp') || raw.includes('negomil') || raw.includes('fatur') || raw.includes('suporte')) {
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>';
+    }
     if (raw.includes('loja') || raw.includes('ecommerce') || raw.includes('commerce')) {
         return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>';
     }
@@ -89,6 +94,13 @@ const SCOPED_LP_STYLES = `<style>
 .gt-fb-urg-pill input{position:absolute;opacity:0;width:1px;height:1px}
 .gt-fb-urg-pill:hover{border-color:rgba(242,194,48,.55)}
 .gt-fb-urg-pill:has(input:checked),.gt-fb-urg-pill.is-selected{background:#F2C230;border-color:#F2C230;color:#063B5C;font-weight:800}
+.gt-fb-erp-box{padding:14px;border-radius:14px;background:rgba(22,116,154,.14);border:1px solid rgba(242,194,48,.38);display:grid;gap:12px}
+.gt-fb-erp-mods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.gt-fb-erp-chip{position:relative;display:flex;align-items:center;gap:6px;padding:7px 9px;border-radius:9px;border:1px solid rgba(255,255,255,.16);background:rgba(6,59,92,.55);color:#E7F0F5;font-size:11.5px;font-weight:600;cursor:pointer;user-select:none}
+.gt-fb-erp-chip input{accent-color:#F2C230;width:14px;height:14px;margin:0}
+.gt-fb-erp-chip:has(input:checked){border-color:#F2C230;background:rgba(242,194,48,.18);color:#FFFFFF;font-weight:700}
+.gt-fb-erp-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (max-width:600px){.gt-fb-erp-mods,.gt-fb-erp-row{grid-template-columns:1fr 1fr}}
 .gt-fb-copy-btn{border:1px solid rgba(242,194,48,.5);background:rgba(242,194,48,.12);color:#F2C230;font-size:11.5px;font-weight:700;padding:5px 11px;border-radius:999px;cursor:pointer;transition:background .16s,color .16s}
 .gt-fb-copy-btn:hover{background:#F2C230;color:#063B5C}
 .gt-fb-receipt-actions{margin-top:18px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
@@ -115,6 +127,7 @@ const CLIENT_ENHANCEMENT_SCRIPT = `<script>
     var srvName=document.getElementById('gt-service-name');
     var customWrap=document.getElementById('gt-custom-service-wrap');
     var customInput=document.getElementById('gt-custom-service-input');
+    var erpWrap=document.getElementById('gt-erp-options-wrap');
     function syncService(){
       var checked=form.querySelector('input[name="service_choice"]:checked');
       form.querySelectorAll('.gt-fb-srv-opt').forEach(function(el){
@@ -126,6 +139,10 @@ const CLIENT_ENHANCEMENT_SCRIPT = `<script>
       var isOther=checked.value==='outro-servico';
       if(customWrap)customWrap.classList.toggle('gt-fb-hidden',!isOther);
       if(customInput)customInput.required=isOther;
+      var valLow=(checked.value||'').toLowerCase();
+      var catLow=(checked.getAttribute('data-category')||'').toLowerCase();
+      var isErp=catLow==='erp'||valLow.indexOf('negomil')!==-1||valLow.indexOf('erp')!==-1;
+      if(erpWrap)erpWrap.classList.toggle('gt-fb-hidden',!isErp);
     }
     srvRadios.forEach(function(r){r.addEventListener('change',syncService);});
     syncService();
@@ -184,6 +201,7 @@ export function renderFacebookServiceRequestHtml(props: FacebookServiceRequestPr
         services,
         selectedSlug,
         selectedServiceId,
+        selectedErpModules = [],
         whatsappDigits,
         whatsappDisplay,
         companyEmail,
@@ -238,7 +256,7 @@ export function renderFacebookServiceRequestHtml(props: FacebookServiceRequestPr
             const iconSvg = getCategoryIconSvg(srv.category, srv.slug);
             return `
             <label class="gt-fb-srv-opt ${isChecked ? 'is-selected' : ''}">
-              <input type="radio" name="service_choice" value="${escapeHtml(srv.slug)}" data-id="${srv.id ?? ''}" data-name="${escapeHtml(srv.name)}" ${isChecked ? 'checked' : ''} required>
+              <input type="radio" name="service_choice" value="${escapeHtml(srv.slug)}" data-id="${srv.id ?? ''}" data-name="${escapeHtml(srv.name)}" data-category="${escapeHtml(srv.category || '')}" ${isChecked ? 'checked' : ''} required>
               <span class="gt-fb-srv-ic">${iconSvg}</span>
               <span class="gt-fb-srv-txt">
                 <span class="gt-fb-srv-title">${escapeHtml(srv.name)}</span>
@@ -315,6 +333,39 @@ export function renderFacebookServiceRequestHtml(props: FacebookServiceRequestPr
              <label id="gt-custom-service-wrap" class="campo cheio ${defaultOption?.slug === 'outro-servico' ? '' : 'gt-fb-hidden'}">Qual serviço ou solução você precisa?*
                <input id="gt-custom-service-input" type="text" name="custom_service_title" maxlength="140" placeholder="Ex.: Integração de WhatsApp, equipamentos de informática, automação...">
              </label>
+
+             <div id="gt-erp-options-wrap" class="cheio gt-fb-erp-box ${
+                 defaultOption && (String(defaultOption.category || '').toLowerCase() === 'erp' || String(defaultOption.slug || '').toLowerCase().includes('erp') || selectedErpModules.length > 0)
+                     ? ''
+                     : 'gt-fb-hidden'
+             }">
+               <div class="gt-fb-label-row" style="margin-bottom:0">
+                 <span>Módulos Negomil ERP desejados (opcional)</span>
+                 <small>Sob consulta</small>
+               </div>
+               <div class="gt-fb-erp-mods">
+                 ${NEGOMIL_ERP_MODULES.map((m) => {
+                     const checked = selectedErpModules.includes(m.slug);
+                     return `<label class="gt-fb-erp-chip">
+                       <input type="checkbox" name="erp_modules" value="${escapeHtml(m.name)}" ${checked ? 'checked' : ''}>
+                       <span>${escapeHtml(m.name)}</span>
+                     </label>`;
+                 }).join('')}
+               </div>
+               <div class="gt-fb-erp-row">
+                 <label class="campo" style="margin:0">Modalidade desejada
+                   <select name="erp_service_type" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:#04263D;color:#fff;font-size:13px">
+                     <option value="Implementação completa (Instalação + Ativação)">Implementação completa</option>
+                     <option value="Formação de equipa / utilizadores">Formação de equipa</option>
+                     <option value="Suporte técnico contínuo / manutenção">Suporte contínuo</option>
+                     <option value="Consultoria em informática + ERP">Consultoria TI + ERP</option>
+                   </select>
+                 </label>
+                 <label class="campo" style="margin:0">Nº de postos / utilizadores
+                   <input type="text" name="erp_users_count" maxlength="30" placeholder="Ex.: 1 a 5 postos">
+                 </label>
+               </div>
+             </div>
 
              <label class="campo">Nome completo*
                <input type="text" name="contact_name" autocomplete="name" maxlength="120" value="${escapeHtml(user?.name || '')}" placeholder="Ex.: Maria Silva" required>

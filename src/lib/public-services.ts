@@ -48,6 +48,9 @@ function pickServiceVideo(service: PublicServiceRecord, index: number): string {
 }
 
 function buildServiceRequestUrl(service: PublicServiceRecord): string {
+    if (String(service.slug || '').trim().toLowerCase() === 'negomil-erp') {
+        return '/negomil-erp';
+    }
     const param = encodeURIComponent(service.slug || service.name || String(service.id));
     return `/solicitar-servico?servico=${param}`;
 }

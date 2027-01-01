@@ -13,10 +13,18 @@ import {
     renderServicesCatalogSectionHtml
 } from '../lib/public-services';
 import { renderFacebookServiceRequestHtml, type ServiceOption } from '../views/facebook-service-request';
+import { renderNegomilErpPageHtml } from '../views/negomil-erp';
 
 export const publicRoutes = new Hono<{ Bindings: Env; Variables: AppVariables }>();
 
 const DEFAULT_FACEBOOK_SERVICES: ServiceOption[] = [
+    {
+        id: null,
+        name: 'Implementação & Ativação Negomil ERP',
+        slug: 'negomil-erp',
+        category: 'erp',
+        summary: 'Instalação, ativação de 9 módulos, faturação eletrónica AGT (V7.1), formação e suporte técnico.'
+    },
     {
         id: null,
         name: 'Site Institucional Corporativo',
@@ -184,6 +192,10 @@ publicRoutes.get('/solicitar-servico', async (c) => {
     const appUrl = (c.env?.APP_URL || reqUrl.origin || 'https://gundjatech.com').replace(/\/+$/, '');
 
     const selectedSlug = (c.req.query('servico') || c.req.query('service') || '').trim() || null;
+    const rawModulesParam = (c.req.query('modulos') || c.req.query('modules') || '').trim();
+    const selectedErpModules = rawModulesParam
+        ? rawModulesParam.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean).slice(0, 12)
+        : [];
     const serviceIdParam = c.req.query('service_id');
     const parsedServiceId = serviceIdParam ? parseInt(serviceIdParam, 10) : NaN;
     const selectedServiceId = Number.isFinite(parsedServiceId) && parsedServiceId > 0 ? parsedServiceId : null;
@@ -227,6 +239,7 @@ publicRoutes.get('/solicitar-servico', async (c) => {
             services: ctx.services,
             selectedSlug,
             selectedServiceId,
+            selectedErpModules,
             whatsappDigits: ctx.whatsappDigits,
             whatsappDisplay: ctx.whatsappDisplay,
             companyEmail: ctx.companyEmail,
@@ -250,7 +263,7 @@ publicRoutes.post(
     '/solicitar-servico',
     rateLimit({ keyPrefix: 'public_fb_service_request', maxRequests: 10, windowSeconds: 600 }),
     async (c) => {
-        const body = await getRequestBody(c);
+        const body = await getRequestBody(c, { all: true });
         const wantsJson = Boolean(c.req.header('accept')?.includes('application/json'));
 
         // Honeypot silencioso contra bots/spam
@@ -274,6 +287,14 @@ publicRoutes.post(
         const urgencyKey = String(body.urgency || '30_dias').trim();
         const urgencyLabel = URGENCY_LABELS[urgencyKey] || URGENCY_LABELS['30_dias'];
         const description = String(body.description || '').trim().slice(0, 3000);
+        const rawErpModules = body.erp_modules;
+        const erpModulesList = Array.isArray(rawErpModules)
+            ? rawErpModules.map((m) => String(m || '').trim()).filter(Boolean).slice(0, 12)
+            : typeof rawErpModules === 'string' && rawErpModules.trim()
+              ? rawErpModules.split(',').map((m) => m.trim()).filter(Boolean).slice(0, 12)
+              : [];
+        const erpServiceType = String(body.erp_service_type || '').trim().slice(0, 120);
+        const erpUsersCount = String(body.erp_users_count || '').trim().slice(0, 40);
 
         const origemRaw = String(body.origem || 'Facebook').trim().slice(0, 60) || 'Facebook';
         const utmSource = String(body.utm_source || '').trim().slice(0, 80);
@@ -362,9 +383,16 @@ publicRoutes.post(
                     ? `${resolvedServiceName} — ${companyName}`
                     : resolvedServiceName;
 
+                const isErpRequest =
+                    serviceChoice.toLowerCase().includes('erp') ||
+                    serviceChoice.toLowerCase().includes('negomil') ||
+                    erpModulesList.length > 0;
                 const descSegments = [
                     `Canal: ${sanitizePipeSegment(channelLabel)}`,
                     `Serviço: ${sanitizePipeSegment(resolvedServiceName)}`,
+                    erpModulesList.length ? `Módulos ERP: ${sanitizePipeSegment(erpModulesList.join(', '))}` : '',
+                    isErpRequest && erpServiceType ? `Modalidade ERP: ${sanitizePipeSegment(erpServiceType)}` : '',
+                    isErpRequest && erpUsersCount ? `Postos/Utilizadores: ${sanitizePipeSegment(erpUsersCount)}` : '',
                     `Urgência: ${sanitizePipeSegment(urgencyLabel)}`,
                     utmCampaign ? `Campanha: ${sanitizePipeSegment(utmCampaign)}` : '',
                     `Descrição: ${sanitizePipeSegment(description)}`
@@ -1118,8 +1146,17 @@ const sinnapseServiceMap: Record<string, string> = {
     'quanto-custa-um-site': 'quanto-custa-um-site'
 };
 
+const renderNegomilErpHandler = (c: any) => {
+    const reqUrl = new URL(c.req.url);
+    const appUrl = (c.env?.APP_URL || reqUrl.origin || 'https://gundjatech.com').replace(/\/+$/, '');
+    return c.html(renderNegomilErpPageHtml({ appUrl, user: c.get('user') }));
+};
+
 publicRoutes.get('/servicos/:slug', (c) => {
     const slug = c.req.param('slug');
+    if (slug === 'negomil-erp') {
+        return renderNegomilErpHandler(c);
+    }
     const viewKey = sinnapseServiceMap[slug] || 'services';
     return c.html(renderPublicBladePage(viewKey, c.get('user')));
 });
@@ -1210,6 +1247,9 @@ publicRoutes.get('/desenvolvimento-de-sites', (c) => c.html(renderPublicBladePag
 publicRoutes.get('/quanto-custa-um-site', (c) => c.html(renderPublicBladePage('quanto-custa-um-site', c.get('user'))));
 publicRoutes.get('/ciberseguranca', (c) => c.html(renderPublicBladePage('ciberseguranca', c.get('user'))));
 publicRoutes.get('/operacao', (c) => c.html(renderPublicBladePage('operacao', c.get('user'))));
+
+publicRoutes.get('/negomil-erp', renderNegomilErpHandler);
+publicRoutes.get('/erp', renderNegomilErpHandler);
 publicRoutes.get('/politica-de-privacidade', (c) => c.html(renderPublicBladePage('politica-de-privacidade', c.get('user'))));
 publicRoutes.get('/autor-casimiro-gundja', (c) => c.html(renderPublicBladePage('autor-casimiro-gundja', c.get('user'))));
 
@@ -1224,6 +1264,7 @@ publicRoutes.get('/sitemap.xml', (c) => {
     const urls = [
         'https://gundjatech.com/',
         'https://gundjatech.com/servicos',
+        'https://gundjatech.com/negomil-erp',
         'https://gundjatech.com/portfolio',
         'https://gundjatech.com/sobre',
         'https://gundjatech.com/contato',

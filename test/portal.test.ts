@@ -26,7 +26,7 @@ function createMockEnv() {
             { id: 1, project_id: 1, file_name: 'especificacao-tecnica.pdf', is_client_visible: 1 }
         ],
         quotations: [
-            { id: 1, client_id: 1, service_request_id: 1, reference_code: 'ORC-2026-001', title: 'Infraestrutura Cloudflare Workers', total_amount: 8500, final_amount: 8500, discount_amount: 0, status: 'sent', expires_at: '2026-12-31' }
+            { id: 1, client_id: 1, service_request_id: 1, reference_code: 'ORC-2026-001', title: 'Infraestrutura Cloudflare Workers', total_amount: 8500, final_amount: 8500, discount_amount: 0, status: 'sent', expires_at: new Date(Date.now() + 30 * 86400 * 1000).toISOString().slice(0, 10) }
         ],
         quotation_items: [
             { id: 1, quotation_id: 1, description: 'Migração Fullstack TypeScript & Hono', quantity: 1, unit_price: 8500, total_price: 8500 }

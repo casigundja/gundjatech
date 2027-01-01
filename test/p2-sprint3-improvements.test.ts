@@ -24,11 +24,13 @@ describe('Auditoria Sprint 3 (P2/P3) — Site Público, Dashboard Real, Responsi
         expect(html).toContain('href="/ciberseguranca"><b>Cibersegurança</b>');
         expect(html).toContain('href="/operacao"><b>Operação de sites</b>');
 
-        // Logotipo oficial GundjaTech no cabeçalho e JSON-LD (sem logo-sinnapse-*)
-        expect(html).toContain('/images/logo/logo-horizontal-fundo-escuro.svg');
+        // Logotipo oficial GundjaTech no cabeçalho (SVG transparente compatível com filter: brightness(0)) e JSON-LD (sem logo-sinnapse-*)
+        expect(html).toContain('/img/logo-gundjatech-branco.svg');
         expect(html).toContain('/images/logo/logo-horizontal-fundo-claro.svg');
         expect(html).not.toContain('/img/logo-sinnapse-branco.svg');
         expect(html).not.toContain('/img/logo-sinnapse-azul.svg');
+        const headerLogoSvg = fs.readFileSync('public/img/logo-gundjatech-branco.svg', 'utf8');
+        expect(headerLogoSvg).not.toContain('<rect');
     });
 
     it('Redirects & 404: redireciona artigo legado do blog (301) e inclui viewport na página 404', async () => {
