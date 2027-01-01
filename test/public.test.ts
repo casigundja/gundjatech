@@ -51,7 +51,7 @@ describe('Fase 4 - Módulo 1: Website Público & Landing Pages (Estrutura Origin
         expect(html).toContain('GundjaTech');
     });
 
-    it('deve renderizar a página de Contato (GET /contato) na Paleta 3 com canais Angola + Brasil, assunto e FAQ', async () => {
+    it('deve renderizar a página de Contato (GET /contato) limpa com canais Angola + Brasil, assunto e protocolo', async () => {
         const res = await app.request('/contato');
         expect(res.status).toBe(200);
         const html = await res.text();
@@ -64,7 +64,6 @@ describe('Fase 4 - Módulo 1: Website Público & Landing Pages (Estrutura Origin
         expect(html).toContain('name="assunto"');
         expect(html).toContain('Negomil ERP');
         expect(html).toContain('/acompanhar-solicitacao');
-        expect(html).toContain('id="faq-contato"');
         expect(html).not.toContain('20 de novembro de 2026');
 
         const sentRes = await app.request('/contato?status=sent&protocol=GT-20270101-TEST1234');
