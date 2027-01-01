@@ -94,7 +94,7 @@ const NEGOMIL_CIBER_ADDON_CSS = `<style>
 .erp-seal-wrap{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
 .erp-seal-nucleo{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:158px;height:158px;border-radius:50%;background:#FFFFFF;padding:7px;box-shadow:0 0 0 4px rgba(242,194,48,.45),0 20px 50px rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;overflow:hidden;z-index:2}
 .erp-seal-nucleo img{width:100%;height:100%;object-fit:contain;border-radius:50%}
-.erp-seal-caption{margin-top:8px;display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;background:rgba(6,59,92,.86);border:1px solid rgba(242,194,48,.45);color:#F2C230;font-size:12px;font-weight:800;letter-spacing:.04em}
+.erp-seal-caption{margin-top:8px;display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;background:transparent;border:1px solid rgba(242,194,48,.45);color:#F2C230;font-size:12px;font-weight:800;letter-spacing:.04em}
 .erp-seal-caption small{color:#E7F0F5;font-weight:600}
 .erp-hero-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .erp-hero-meta span{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);color:#E7F0F5;font-size:12px;font-weight:700}
@@ -114,10 +114,10 @@ const NEGOMIL_CIBER_ADDON_CSS = `<style>
 .erp-mod-bar .btn{background:#F2C230;color:#063B5C!important;font-weight:800}
 .erp-mod-bar .btn:hover{background:#E0B020}
 
-.erp-angola-contacts{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:18px}
-.erp-angola-pill{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);color:#FFFFFF!important;font-size:13px;font-weight:700;text-decoration:none!important}
-.erp-angola-pill b{color:#F2C230}
-.erp-angola-pill:hover{border-color:#F2C230}
+.erp-angola-contacts{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:20px}
+.erp-angola-pill{display:inline-flex;align-items:center;gap:8px;padding:9px 18px;border-radius:999px;background:#FFFFFF;border:1px solid #D8E0EC;color:#0B1020!important;font-size:13px;font-weight:700;text-decoration:none!important;box-shadow:0 4px 14px rgba(11,16,32,.05);transition:border-color .18s,color .18s,transform .18s}
+.erp-angola-pill b{color:#B87A0B}
+.erp-angola-pill:hover{border-color:#E4A318;transform:translateY(-1px)}
 
 .erp-srv-pills{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px}
 .erp-srv-pill{padding:12px 14px;border-radius:12px;background:#F4F8FB;border:1px solid #D9E6EF}
