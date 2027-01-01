@@ -139,6 +139,8 @@ authRoutes.post('/login', rateLimit({ keyPrefix: 'auth_login', maxRequests: 15, 
         id: user.id,
         name: user.name,
         email: user.email,
+        phone: user.phone || null,
+        company: user.company || null,
         role: user.role,
         is_active: Boolean(user.is_active)
     };

@@ -6,6 +6,7 @@ export interface PublicAuthUser {
   name: string;
   email?: string;
   phone?: string | null;
+  company?: string | null;
   role: string;
 }
 
@@ -36,10 +37,11 @@ export function renderPublicAuthSlot(user?: PublicAuthUser | null): string {
   const name = escapeHtml(user.name || 'Usuário');
   const email = escapeHtml(user.email || '');
   const phone = escapeHtml(user.phone || '');
+  const company = escapeHtml(user.company || '');
   const isStaff = user.role !== 'client';
   const isAdmin = user.role === 'superadmin' || user.role === 'admin' || user.role === 'manager';
   const canPortal = !isStaff || isAdmin || hasPermission(user.role as any, 'portal.access');
-  return `<div class="gt-pub-user" data-user-name="${name}" data-user-email="${email}" data-user-phone="${phone}">
+  return `<div class="gt-pub-user" data-user-name="${name}" data-user-email="${email}" data-user-phone="${phone}" data-user-company="${company}">
     <button type="button" class="gt-pub-user-btn" aria-haspopup="true" aria-expanded="false" onclick="var w=this.closest('.gt-pub-user');w.classList.toggle('is-open');this.setAttribute('aria-expanded',w.classList.contains('is-open'));event.stopPropagation();">
       <span class="gt-pub-user-meta">
         <span class="gt-pub-user-name">${name}</span>
@@ -59,7 +61,7 @@ export function renderPublicAuthSlot(user?: PublicAuthUser | null): string {
     </div>
   </div>
   <script>
-    window.GT_AUTH_USER = ${safeJsonForScript({ name: user.name, email: user.email || '', phone: user.phone || '' })};
+    window.GT_AUTH_USER = ${safeJsonForScript({ name: user.name, email: user.email || '', phone: user.phone || '', company: user.company || '' })};
     if(!window.__gtPubUserInit){window.__gtPubUserInit=1;document.addEventListener('click',function(e){document.querySelectorAll('.gt-pub-user.is-open').forEach(function(el){if(!el.contains(e.target)){el.classList.remove('is-open');var b=el.querySelector('.gt-pub-user-btn');if(b)b.setAttribute('aria-expanded','false');}});});document.addEventListener('keydown',function(e){if(e.key==='Escape'){document.querySelectorAll('.gt-pub-user.is-open').forEach(function(el){el.classList.remove('is-open');var b=el.querySelector('.gt-pub-user-btn');if(b)b.setAttribute('aria-expanded','false');});}});}
   </script>`;
 }

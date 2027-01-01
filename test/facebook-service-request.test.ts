@@ -333,4 +333,64 @@ describe('Landing Page de Solicitação de Serviço para Facebook (/solicitar-se
         expect(trackRes.status).toBe(200);
         expect(await trackRes.text()).toContain('Nenhuma solicitação encontrada');
     });
+
+    it('deve preencher nome, e-mail, telefone e empresa do usuário logado em /solicitar-servico a partir do D1', async () => {
+        const { hmacSign } = await import('../src/lib/crypto');
+        const secret = 'test_session_secret_prefill_123456';
+        const sessionId = 'sess_prefill_user_1';
+        const sig = await hmacSign(sessionId, secret);
+        const cookie = `gt_session=${sessionId}.${sig}`;
+
+        const sessionPayload = JSON.stringify({
+            id: 77,
+            name: 'Casimiro Gundja',
+            email: 'casimirogundja@outlook.com',
+            role: 'client',
+            is_active: true
+        });
+
+        const env: any = {
+            SESSION_SECRET: secret,
+            APP_URL: 'https://gundjatech.com',
+            KV_SESSIONS: {
+                get: async (key: string) => (key === `session:${sessionId}` ? sessionPayload : null)
+            },
+            DB: {
+                prepare(sql: string) {
+                    const q = sql.toLowerCase();
+                    return {
+                        bind(..._args: any[]) {
+                            return {
+                                first: async () => {
+                                    if (q.includes('from users where id =')) {
+                                        return {
+                                            name: 'Casimiro Gundja',
+                                            email: 'casimirogundja@outlook.com',
+                                            phone: '+244 935 229 296',
+                                            company: 'GundjaTech Angola'
+                                        };
+                                    }
+                                    return null;
+                                },
+                                all: async () => ({ results: [] })
+                            };
+                        },
+                        first: async () => null,
+                        all: async () => ({ results: [] })
+                    };
+                }
+            }
+        };
+
+        const res = await app.request('https://gundjatech.com/solicitar-servico?servico=negomil-erp', {
+            headers: { Cookie: cookie }
+        }, env);
+        expect(res.status).toBe(200);
+        const html = await res.text();
+        expect(html).toContain('value="Casimiro Gundja"');
+        expect(html).toContain('value="casimirogundja@outlook.com"');
+        expect(html).toContain('value="+244 935 229 296"');
+        expect(html).toContain('value="GundjaTech Angola"');
+        expect(html).toContain('isSelectedServiceErp()');
+    });
 });

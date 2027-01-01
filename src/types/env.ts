@@ -47,6 +47,8 @@ export interface UserSessionPayload {
     email: string;
     role: UserRole;
     is_active: boolean;
+    phone?: string | null;
+    company?: string | null;
     client_id?: number | null;
     effectivePermissions?: string[];
 }

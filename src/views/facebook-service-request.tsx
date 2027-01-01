@@ -268,13 +268,21 @@ const CLIENT_ENHANCEMENT_SCRIPT = `<script>
       cb.addEventListener('change',function(){syncSummarySub(true);});
     });
 
+    function isSelectedServiceErp(){
+      var checked=form.querySelector('input[name="service_choice"]:checked');
+      if(!checked)return false;
+      var valLow=(checked.value||'').toLowerCase();
+      var catLow=(checked.getAttribute('data-category')||'').toLowerCase();
+      return catLow==='erp'||valLow.indexOf('negomil')!==-1||valLow.indexOf('erp')!==-1;
+    }
+
     var urgRadios=form.querySelectorAll('input[name="urgency"]');
     function syncUrgency(){
       var checked=form.querySelector('input[name="urgency"]:checked');
       form.querySelectorAll('.gt-fb-urg-pill').forEach(function(el){
         el.classList.toggle('is-selected',Boolean(checked&&el.contains(checked)));
       });
-      syncSummarySub(false);
+      syncSummarySub(isSelectedServiceErp());
     }
     urgRadios.forEach(function(r){r.addEventListener('change',syncUrgency);});
 
@@ -646,7 +654,7 @@ export function renderFacebookServiceRequestHtml(props: FacebookServiceRequestPr
                    </label>
 
                    <label class="campo">Empresa ou negócio
-                     <input type="text" name="company_name" autocomplete="organization" maxlength="120" placeholder="Opcional">
+                     <input type="text" name="company_name" autocomplete="organization" maxlength="120" value="${escapeHtml(user?.company || '')}" placeholder="Opcional">
                    </label>
                  </div>
 
@@ -670,15 +678,13 @@ export function renderFacebookServiceRequestHtml(props: FacebookServiceRequestPr
               ? 'Solicitação recebida — <em>protocolo gerado</em>'
               : 'Solicite seu serviço — <em>proposta sob medida</em>'
       }</h1>
-      <p>${
+      ${
           submitted
-              ? 'Seu pedido já foi registrado no sistema da GundjaTech. Acompanhe o andamento online ou agilize direto pelo WhatsApp.'
-              : 'Em 3 passos rápidos você escolhe a solução, detalha o essencial e recebe seu protocolo na hora. Retornamos em até 4 horas úteis.'
-      }</p>
+              ? '<p>Seu pedido já foi registrado no sistema da GundjaTech. Acompanhe o andamento online ou agilize direto pelo WhatsApp.</p>'
+              : ''
+      }
 
-      <p class="ct-prova"><span>★★★★★</span> <b>5.0</b> no Google · 500+ projetos entregues · 15 anos de experiência</p>
-
-      <ul class="hm-contato-canais">
+      <ul class="hm-contato-canais" style="${submitted ? '' : 'margin-top:26px'}">
         <li>
           <a class="ct-whats-destaque" href="${directWaHref}" target="_blank" rel="noopener noreferrer">
             <svg><use href="#i-whats"/></svg>

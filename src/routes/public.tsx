@@ -186,8 +186,52 @@ const redirectToFacebookLp = (c: any) => {
 publicRoutes.get('/fb', redirectToFacebookLp);
 publicRoutes.get('/facebook', redirectToFacebookLp);
 
+async function hydratePublicAuthUser(
+    db: D1Database | undefined,
+    sessionUser: any
+): Promise<any> {
+    if (!sessionUser) return null;
+    const hydrated: any = {
+        ...sessionUser,
+        phone: sessionUser.phone || null,
+        company: sessionUser.company || null
+    };
+    if (!db) return hydrated;
+
+    try {
+        if (hydrated.id) {
+            const uRow = await db
+                .prepare(`SELECT name, email, phone, company FROM users WHERE id = ? LIMIT 1`)
+                .bind(hydrated.id)
+                .first<{ name?: string | null; email?: string | null; phone?: string | null; company?: string | null }>();
+            if (uRow) {
+                if (uRow.name) hydrated.name = uRow.name;
+                if (uRow.email) hydrated.email = uRow.email;
+                if (uRow.phone) hydrated.phone = uRow.phone;
+                if (uRow.company) hydrated.company = uRow.company;
+            }
+        }
+        if ((!hydrated.phone || !hydrated.company) && (hydrated.id || hydrated.email)) {
+            const cRow = await db
+                .prepare(
+                    `SELECT phone, company FROM clients
+                     WHERE (? IS NOT NULL AND user_id = ?) OR (? IS NOT NULL AND lower(email) = lower(?))
+                     ORDER BY id DESC LIMIT 1`
+                )
+                .bind(hydrated.id || null, hydrated.id || null, hydrated.email || null, hydrated.email || null)
+                .first<{ phone?: string | null; company?: string | null }>();
+            if (cRow) {
+                if (!hydrated.phone && cRow.phone) hydrated.phone = cRow.phone;
+                if (!hydrated.company && cRow.company) hydrated.company = cRow.company;
+            }
+        }
+    } catch {}
+
+    return hydrated;
+}
+
 publicRoutes.get('/solicitar-servico', async (c) => {
-    const user = c.get('user');
+    const user = await hydratePublicAuthUser(c.env?.DB, c.get('user'));
     const ctx = await loadFacebookLpContext(c.env);
     const reqUrl = new URL(c.req.url);
     const appUrl = (c.env?.APP_URL || reqUrl.origin || 'https://gundjatech.com').replace(/\/+$/, '');
@@ -524,7 +568,7 @@ publicRoutes.post(
 // SOLICITAR ORÇAMENTO (Estrutura idêntica a resources/views/public/request-quote.blade.php)
 // ----------------------------------------------------
 publicRoutes.get('/solicitar-orcamento', async (c) => {
-    const user = c.get('user');
+    const user = await hydratePublicAuthUser(c.env?.DB, c.get('user'));
     const serviceIdParam = c.req.query('service_id');
     const selectedServiceId = serviceIdParam ? parseInt(serviceIdParam, 10) : null;
     const errorMsg = c.req.query('error');
@@ -597,7 +641,7 @@ publicRoutes.get('/solicitar-orcamento', async (c) => {
       </label>
 
       <label class="campo">Empresa
-        <input type="text" name="company_name" autocomplete="organization" value="">
+        <input type="text" name="company_name" autocomplete="organization" value="${escapeHtml(user?.company || '')}">
       </label>
 
       <label class="campo">E-mail corporativo*
@@ -605,7 +649,7 @@ publicRoutes.get('/solicitar-orcamento', async (c) => {
       </label>
 
       <label class="campo">Telefone / WhatsApp*
-        <input type="tel" name="phone" autocomplete="tel" placeholder="(11) 90000-0000" value="" required>
+        <input type="tel" name="phone" autocomplete="tel" placeholder="+244 / +55" value="${escapeHtml(user?.phone || '')}" required>
       </label>
 
       <label class="campo cheio">Serviço desejado*
