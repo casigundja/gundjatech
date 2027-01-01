@@ -124,6 +124,12 @@ describe('Centralização Negomil ERP & Consultoria TI (Fase 1)', () => {
             expect(html).toContain('class="cs-livre"');
             expect(html).toContain('class="cs-passos"');
             expect(html).toContain('class="cs-quem"');
+            expect(html).toContain('erp-combos');
+            expect(html).toContain('erp-mod-ic');
+            expect(html).toContain('id="gt-erp-mod-wa"');
+            expect(html).toContain('Solicite sua proposta <em>Negomil ERP</em>');
+            expect(html).not.toContain('O site da sua empresa está <em>seguro</em>?');
+            expect(html).not.toContain('Quer saber se o site da sua empresa está seguro?');
             expect(html).toContain('Negomil ERP');
             expect(html).toContain('/img/erp/selo-negomil-agt.jpg');
             expect(html).toContain('FE/9/AGT/2025');
@@ -146,6 +152,7 @@ describe('Centralização Negomil ERP & Consultoria TI (Fase 1)', () => {
         expect(homeRes.status).toBe(200);
         const homeHtml = await homeRes.text();
         expect(homeHtml).toContain('href="/negomil-erp"');
+        expect(homeHtml).toContain('s2-prova s2-erp');
         expect(homeHtml).toContain('Negomil ERP');
 
         const sitemapRes = await app.request('https://gundjatech.com/sitemap.xml');

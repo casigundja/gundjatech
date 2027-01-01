@@ -89,30 +89,45 @@ const ANGOLA_WA_DISPLAY = '+244 935 229 296';
 const ERP_CONTACT_EMAIL = 'josegundja@hotmail.com';
 const ERP_LOCATION = 'Cacuaco / Vidrul — Luanda, Angola';
 
-// Pequenos refinamentos adicionais para integrar o selo AGT e o seletor de 9 módulos ao design oficial de /ciberseguranca
+// Refinamentos visuais 100% harmonizados ao design oficial de /ciberseguranca (grafite/preto + dourado + branco)
 const NEGOMIL_CIBER_ADDON_CSS = `<style>
 .erp-seal-wrap{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
-.erp-seal-nucleo{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:158px;height:158px;border-radius:50%;background:#FFFFFF;padding:7px;box-shadow:0 0 0 4px rgba(242,194,48,.45),0 20px 50px rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;overflow:hidden;z-index:2}
+.erp-seal-nucleo{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:166px;height:166px;border-radius:50%;background:#FFFFFF;padding:12px;box-shadow:0 0 0 4px rgba(242,194,48,.42),0 22px 54px rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;overflow:hidden;z-index:2}
 .erp-seal-nucleo img{width:100%;height:100%;object-fit:contain;border-radius:50%}
 .erp-seal-caption{margin-top:8px;display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;background:transparent;border:1px solid rgba(242,194,48,.45);color:#F2C230;font-size:12px;font-weight:800;letter-spacing:.04em}
 .erp-seal-caption small{color:#E7F0F5;font-weight:600}
 .erp-hero-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
-.erp-hero-meta span{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);color:#E7F0F5;font-size:12px;font-weight:700}
-.erp-hero-meta span b{color:#F2C230}
+.erp-hero-meta span,.erp-hero-meta a{display:inline-flex;align-items:center;gap:6px;padding:6px 13px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);color:#E7F0F5;font-size:12px;font-weight:700;text-decoration:none;transition:border-color .18s,background .18s}
+.erp-hero-meta b{color:#F2C230}
+.erp-hero-meta a:hover{border-color:#F2C230;background:rgba(242,194,48,.14)}
+.erp-hero-meta a svg{width:14px;height:14px;color:#25D366}
+
+.erp-combos{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 22px}
+.erp-combos-lbl{font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#5A6175;margin-right:4px}
+.erp-combo-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;background:#FFFFFF;border:1px solid #DDE3EE;color:#0B1020;font-size:12.5px;font-weight:700;cursor:pointer;transition:all .18s ease}
+.erp-combo-btn:hover{border-color:#E4A318;color:#0B1020;background:#FFFDF5}
+.erp-combo-btn.ativo{background:#0B1020;border-color:#0B1020;color:#F2C230}
 
 .erp-mod-card{cursor:pointer;position:relative;user-select:none;transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
 .erp-mod-card input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
-.erp-mod-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
-.erp-mod-badge{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;background:rgba(6,59,92,.08);color:#063B5C;font-size:11px;font-weight:800;letter-spacing:.03em;transition:background .18s,color .18s}
-.erp-mod-card.is-selected{border-color:#F2C230!important;box-shadow:0 16px 36px rgba(6,59,92,.14)!important;transform:translateY(-3px)}
-.erp-mod-card.is-selected .erp-mod-badge{background:#063B5C;color:#F2C230}
-.erp-mod-tag{display:block;font-size:12px;font-weight:700;color:#16749A;margin:4px 0 8px}
+.erp-mod-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.erp-mod-head-l{display:inline-flex;align-items:center;gap:10px}
+.erp-mod-ic{width:36px;height:36px;border-radius:10px;background:#FDF4DA;color:#B87A0B;display:inline-flex;align-items:center;justify-content:center;transition:background .18s,color .18s}
+.erp-mod-ic svg{width:19px;height:19px}
+.erp-mod-card.is-selected .erp-mod-ic{background:#F2C230;color:#0B1020}
+.erp-mod-badge{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;background:rgba(11,16,32,.06);color:#0B1020;font-size:11px;font-weight:800;letter-spacing:.03em;transition:background .18s,color .18s}
+.erp-mod-card.is-selected{border-color:#E4A318!important;box-shadow:0 16px 36px rgba(11,16,32,.12)!important;transform:translateY(-3px)}
+.erp-mod-card.is-selected .erp-mod-badge{background:#0B1020;color:#F2C230}
+.erp-mod-tag{display:block;font-size:12px;font-weight:700;color:#B87A0B;margin:4px 0 8px}
 
-.erp-mod-bar{margin-top:28px;padding:22px 26px;border-radius:20px;background:#063B5C;color:#FFFFFF;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px;border:1px solid rgba(242,194,48,.35);box-shadow:0 18px 40px rgba(6,59,92,.16)}
-.erp-mod-bar-txt{font-size:14px;line-height:1.55;color:#E7F0F5;max-width:680px}
+.erp-mod-bar{margin-top:28px;padding:22px 26px;border-radius:20px;background:linear-gradient(135deg,#0B1020 0%,#181409 100%);color:#FFFFFF;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px;border:1px solid rgba(242,194,48,.35);box-shadow:0 18px 40px rgba(5,6,15,.22)}
+.erp-mod-bar-txt{font-size:14px;line-height:1.55;color:#E7F0F5;max-width:560px}
 .erp-mod-bar-txt strong{color:#F2C230}
-.erp-mod-bar .btn{background:#F2C230;color:#063B5C!important;font-weight:800}
-.erp-mod-bar .btn:hover{background:#E0B020}
+.erp-mod-bar-acoes{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.erp-mod-bar .btn-erp-pri{background:#F2C230;color:#063B5C!important;font-weight:800}
+.erp-mod-bar .btn-erp-pri:hover{background:#E0B020}
+.erp-mod-bar .btn-erp-wa{background:rgba(37,211,102,.14);border:1px solid rgba(37,211,102,.48);color:#FFFFFF!important;box-shadow:none}
+.erp-mod-bar .btn-erp-wa:hover{background:rgba(37,211,102,.24);border-color:#25D366}
 
 .erp-angola-contacts{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:20px}
 .erp-angola-pill{display:inline-flex;align-items:center;gap:8px;padding:9px 18px;border-radius:999px;background:#FFFFFF;border:1px solid #D8E0EC;color:#0B1020!important;font-size:13px;font-weight:700;text-decoration:none!important;box-shadow:0 4px 14px rgba(11,16,32,.05);transition:border-color .18s,color .18s,transform .18s}
@@ -120,23 +135,27 @@ const NEGOMIL_CIBER_ADDON_CSS = `<style>
 .erp-angola-pill:hover{border-color:#E4A318;transform:translateY(-1px)}
 
 .erp-srv-pills{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px}
-.erp-srv-pill{padding:12px 14px;border-radius:12px;background:#F4F8FB;border:1px solid #D9E6EF}
-.erp-srv-pill strong{display:block;font-size:13.5px;color:#063B5C;margin-bottom:3px}
-.erp-srv-pill small{display:block;font-size:12px;color:#16749A;font-weight:700}
+.erp-srv-pill{padding:12px 14px;border-radius:12px;background:#FAF8F2;border:1px solid #EFE4C4}
+.erp-srv-pill strong{display:block;font-size:13.5px;color:#0B1020;margin-bottom:3px}
+.erp-srv-pill small{display:block;font-size:12px;color:#B87A0B;font-weight:700}
 
 @media (max-width:640px){
-  .erp-seal-nucleo{width:128px;height:128px}
+  .erp-seal-nucleo{width:136px;height:136px;padding:10px}
   .erp-srv-pills{grid-template-columns:1fr}
   .erp-mod-bar{padding:18px}
+  .erp-mod-bar-acoes{width:100%}
+  .erp-mod-bar-acoes .btn{width:100%;justify-content:center}
 }
 </style>`;
 
 const NEGOMIL_INTERACTIVE_SCRIPT = `<script>
 (function(){
   var cards=document.querySelectorAll('.erp-mod-card');
+  var comboBtns=document.querySelectorAll('.erp-combo-btn');
   var countEl=document.getElementById('gt-erp-mod-count');
   var listEl=document.getElementById('gt-erp-mod-list');
   var ctaEl=document.getElementById('gt-erp-mod-cta');
+  var waEl=document.getElementById('gt-erp-mod-wa');
   if(!cards.length||!ctaEl)return;
 
   function syncModules(){
@@ -159,12 +178,39 @@ const NEGOMIL_INTERACTIVE_SCRIPT = `<script>
     }
     var baseUrl='/solicitar-servico?servico=negomil-erp&origem=Negomil+ERP';
     ctaEl.setAttribute('href',slugs.length?(baseUrl+'&modulos='+encodeURIComponent(slugs.join(','))):baseUrl);
+    if(waEl){
+      var waMsg=names.length
+        ? ('Olá equipe GundjaTech! Tenho interesse no Negomil ERP (Sob consulta) para os módulos: '+names.join(', ')+'.')
+        : 'Olá equipe GundjaTech! Gostaria de solicitar uma proposta (Sob consulta) para o Negomil ERP.';
+      waEl.setAttribute('href','https://wa.me/${ANGOLA_WA_DIGITS}?text='+encodeURIComponent(waMsg));
+    }
   }
 
   cards.forEach(function(card){
     var input=card.querySelector('input[type="checkbox"]');
-    if(input)input.addEventListener('change',syncModules);
+    if(input){
+      input.addEventListener('change',function(){
+        comboBtns.forEach(function(b){b.classList.remove('ativo');});
+        syncModules();
+      });
+    }
   });
+
+  comboBtns.forEach(function(btn){
+    btn.addEventListener('click',function(){
+      var raw=(btn.getAttribute('data-combo')||'').trim();
+      var targets=raw==='all'
+        ? Array.prototype.map.call(cards,function(c){var i=c.querySelector('input');return i?i.value:'';})
+        : raw.split(',').map(function(s){return s.trim();}).filter(Boolean);
+      cards.forEach(function(card){
+        var input=card.querySelector('input[type="checkbox"]');
+        if(input)input.checked=targets.indexOf(input.value)!==-1;
+      });
+      comboBtns.forEach(function(b){b.classList.toggle('ativo',b===btn);});
+      syncModules();
+    });
+  });
+
   syncModules();
 })();
 </script>`;
@@ -177,6 +223,9 @@ export function renderNegomilErpPageHtml(opts: {
     const waHref = `https://wa.me/${ANGOLA_WA_DIGITS}?text=${encodeURIComponent(
         'Olá equipe GundjaTech! Gostaria de solicitar informações e proposta (Sob consulta) para o Negomil ERP.'
     )}`;
+    const waDefaultModHref = `https://wa.me/${ANGOLA_WA_DIGITS}?text=${encodeURIComponent(
+        'Olá equipe GundjaTech! Tenho interesse no Negomil ERP (Sob consulta) para os módulos: Comercial.'
+    )}`;
 
     const modulesHtml = NEGOMIL_ERP_MODULES.map((m, idx) => {
         const num = String(idx + 1).padStart(2, '0');
@@ -184,7 +233,10 @@ export function renderNegomilErpPageHtml(opts: {
         return `<label class="cs-risco erp-mod-card ${isFirst ? 'is-selected' : ''}">
         <input type="checkbox" value="${m.slug}" data-name="${m.name}" ${isFirst ? 'checked' : ''}>
         <div class="erp-mod-card-head">
-          <span class="cs-risco-n">${num}</span>
+          <span class="erp-mod-head-l">
+            <span class="erp-mod-ic">${m.iconSvg}</span>
+            <span class="cs-risco-n">${num}</span>
+          </span>
           <span class="erp-mod-badge">${isFirst ? 'Selecionado ✓' : 'Selecionar'}</span>
         </div>
         <h3>${m.name}</h3>
@@ -209,16 +261,16 @@ export function renderNegomilErpPageHtml(opts: {
       <form class="hp cs-scan js-form" novalidate>
         <label class="sr-only" for="erp-hero-empresa">Nome da sua empresa</label>
         <div class="cs-scan-campo"><svg><use href="#c-lupa"/></svg><input id="erp-hero-empresa" type="text" name="site" placeholder="Nome da sua empresa" required></div>
-        <label class="sr-only" for="erp-hero-email">Seu e-mail ou WhatsApp</label>
-        <div class="cs-scan-campo"><input id="erp-hero-email" type="email" name="email" placeholder="Seu e-mail" autocomplete="email" required></div>
+        <label class="sr-only" for="erp-hero-whats">Seu WhatsApp</label>
+        <div class="cs-scan-campo"><input id="erp-hero-whats" type="tel" name="telefone" placeholder="WhatsApp (+244 9xx xxx xxx)" autocomplete="tel" required></div>
         <input type="hidden" name="origem" value="negomil-erp-hero">
         <button type="submit" class="btn btn-brilho btn-ima">Solicitar proposta sob consulta <svg><use href="#i-seta"/></svg></button>
-        <div class="ok" role="status"><h3>Pedido recebido!</h3><p>Um especialista da GundjaTech analisa os módulos ideais para a sua empresa e entra em contacto rapidamente.</p></div>
+        <div class="ok" role="status"><h3>Pedido recebido!</h3><p>Um especialista da GundjaTech analisa os módulos ideais para a sua empresa e entra em contacto pelo WhatsApp.</p></div>
       </form>
       <div class="hp erp-hero-meta">
         <span><b>V7.1</b> · Ref. FE/9/AGT/2025</span>
         <span><b>9 Módulos</b> Setoriais</span>
-        <span>WhatsApp Angola: <b>${ANGOLA_WA_DISPLAY}</b></span>
+        <a href="${waHref}" target="_blank" rel="noopener noreferrer"><svg><use href="#i-whats"/></svg> WhatsApp Angola: <b>${ANGOLA_WA_DISPLAY}</b></a>
       </div>
     </div>
 
@@ -227,7 +279,7 @@ export function renderNegomilErpPageHtml(opts: {
         <svg viewBox="0 0 400 400" class="cs-aneis" aria-hidden="true">
           <defs>
             <radialGradient id="csNucleo" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#F2C230"/><stop offset=".6" stop-color="#E4A318"/><stop offset="1" stop-color="#E4A318" stop-opacity="0"/></radialGradient>
-            <linearGradient id="csArco" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F2C230"/><stop offset="1" stop-color="#16749A"/></linearGradient>
+            <linearGradient id="csArco" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F2C230"/><stop offset="1" stop-color="#B87A0B"/></linearGradient>
           </defs>
           <circle cx="200" cy="200" r="186" class="cs-anel a5"/>
           <circle cx="200" cy="200" r="152" class="cs-anel a4"/>
@@ -239,7 +291,7 @@ export function renderNegomilErpPageHtml(opts: {
           <circle cx="200" cy="200" r="50" fill="url(#csNucleo)"/>
         </svg>
         <div class="erp-seal-nucleo">
-          <img width="158" height="158" src="/img/erp/selo-negomil-agt.jpg" alt="Selo Negomil ERP Certificado a Emitir Faturas Eletrónicas — FE/9/AGT/2025">
+          <img width="166" height="166" src="/img/erp/selo-negomil-agt.jpg" alt="Selo Negomil ERP Certificado a Emitir Faturas Eletrónicas — FE/9/AGT/2025">
         </div>
       </div>
       <div class="erp-seal-caption">FE/9/AGT/2025 <small>· Negomil ERP V7.1</small></div>
@@ -253,8 +305,20 @@ export function renderNegomilErpPageHtml(opts: {
   <div class="container">
     <div class="cs-cab">
       <h2 id="modulos-titulo" class="js-palavras">Uma plataforma completa. <em>9 módulos integrados.</em></h2>
-      <p>Em vez de usar um programa para vendas, outro para armazém e outro para contabilidade, o Negomil ERP centraliza toda a empresa. Toque nos módulos desejados para montar a sua proposta <strong>Sob consulta</strong>.</p>
+      <p>Em vez de usar um programa para vendas, outro para armazém e outro para contabilidade, o Negomil ERP centraliza toda a empresa. Escolha um combo rápido ou marque os módulos desejados para receber proposta <strong>Sob consulta</strong>.</p>
     </div>
+
+    <div class="erp-combos" role="group" aria-label="Combos rápidos por ramo de negócio">
+      <span class="erp-combos-lbl">Combos rápidos:</span>
+      <button type="button" class="erp-combo-btn" data-combo="comercial,armazem,contabilidade">Comércio &amp; Loja</button>
+      <button type="button" class="erp-combo-btn" data-combo="restaurante-bar,armazem,contabilidade">Restaurante &amp; Bar</button>
+      <button type="button" class="erp-combo-btn" data-combo="hoteleiro,restaurante-bar,recursos-humanos,contabilidade">Hotelaria</button>
+      <button type="button" class="erp-combo-btn" data-combo="hospital,recursos-humanos,contabilidade">Clínica / Hospital</button>
+      <button type="button" class="erp-combo-btn" data-combo="escolar,recursos-humanos,contabilidade">Escola / Colégio</button>
+      <button type="button" class="erp-combo-btn" data-combo="igreja,contabilidade">Igreja</button>
+      <button type="button" class="erp-combo-btn" data-combo="all">Todos (9)</button>
+    </div>
+
     <div class="cs-riscos-grade" role="group" aria-label="9 Módulos do Negomil ERP">
       ${modulesHtml}
     </div>
@@ -263,7 +327,10 @@ export function renderNegomilErpPageHtml(opts: {
         <div><strong id="gt-erp-mod-count">1</strong> módulo(s) selecionado(s): <span id="gt-erp-mod-list">Comercial</span></div>
         <small style="opacity:.85">Instalação, ativação, formação de equipas e suporte técnico — investimento <strong>Sob consulta</strong> conforme módulos e utilizadores.</small>
       </div>
-      <a id="gt-erp-mod-cta" class="btn" href="/solicitar-servico?servico=negomil-erp&amp;origem=Negomil+ERP&amp;modulos=comercial">Montar proposta sob consulta <svg><use href="#i-seta"/></svg></a>
+      <div class="erp-mod-bar-acoes">
+        <a id="gt-erp-mod-cta" class="btn btn-erp-pri" href="/solicitar-servico?servico=negomil-erp&amp;origem=Negomil+ERP&amp;modulos=comercial">Montar proposta sob consulta <svg><use href="#i-seta"/></svg></a>
+        <a id="gt-erp-mod-wa" class="btn btn-erp-wa" href="${waDefaultModHref}" target="_blank" rel="noopener noreferrer"><svg><use href="#i-whats"/></svg> Enviar no WhatsApp</a>
+      </div>
     </div>
   </div>
 </section>
@@ -421,11 +488,56 @@ export function renderNegomilErpPageHtml(opts: {
     const dockHtml = `<nav class="dock" aria-label="Navegação">
   <a href="#modulos" class="esconde">9 Módulos</a>
   <a href="#camadas" class="esconde">Pilares</a>
-  <a href="/solicitar-servico?servico=negomil-erp&amp;origem=Negomil+ERP" class="destaque">Pedir proposta <svg><use href="#i-seta"/></svg></a>
+  <button type="button" class="destaque js-abrir">Pedir proposta <svg><use href="#i-seta"/></svg></button>
   <a href="#faq-titulo" class="esconde">Perguntas</a>
   <button type="button" class="js-mais" aria-expanded="false" aria-controls="menu-mais">Mais</button>
 </nav>
 <div class="menu-mais" id="menu-mais"><a href="#modulos">9 Módulos</a><a href="#camadas">5 Pilares</a><a href="#etapas">Implementação</a><a href="#contactos-angola">Contacto Angola</a><a href="/servicos">Todos os serviços</a></div>`;
+
+    const cadastroModalHtml = `<dialog class="janela cadastro" id="cadastro" aria-labelledby="cadastro-titulo">
+  <button type="button" class="fechar js-fechar-cadastro" aria-label="Fechar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  <div class="cad-grid">
+    <aside class="cad-lado">
+      <div class="cadastro-topo cs-cad-topo" aria-hidden="true">
+        <div class="cs-cad-score"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" class="cs-score-fundo"/><circle cx="60" cy="60" r="50" class="cs-cad-anel"/></svg><b><svg style="width:36px;height:36px"><use href="#c-dados"/></svg></b></div>
+        <span class="cad-selo">Sob consulta</span>
+      </div>
+      <div class="cad-texto">
+        <span class="cad-tag">Negomil ERP V7.1</span>
+        <h2 id="cadastro-titulo">Solicite sua proposta <em>Negomil ERP</em></h2>
+        <p class="cad-sub">Indique o ramo da sua empresa e os módulos desejados. A equipa GundjaTech em Angola responde com orientação técnica e proposta sob consulta.</p>
+        <div class="cad-nota"><span class="est">★★★★★</span><b>FE/9/AGT/2025</b></div>
+      </div>
+    </aside>
+    <div class="cad-direita js-cad-direita">
+      <form class="form js-form cad-form" novalidate>
+        <label class="campo cheio">Nome*<input type="text" name="nome" autocomplete="name" required></label>
+        <label class="campo cheio">Empresa / Setor*<input type="text" name="site" placeholder="Ex.: Comercial, Restaurante, Hotel, Escola..." required></label>
+        <label class="campo cheio">WhatsApp*<input type="tel" name="telefone" autocomplete="tel" placeholder="+244 900 000 000" required></label>
+        <label class="campo cheio">E-mail*<input type="email" name="email" autocomplete="email" placeholder="voce@empresa.co.ao" required></label>
+        <label class="campo cheio">Módulos ou necessidade (opcional)<textarea name="mensagem" rows="3" placeholder="Ex.: Comercial + Armazém, formação de utilizadores, suporte mensal..."></textarea></label>
+        <input type="hidden" name="campanha" value="negomil-erp">
+        <div class="cheio"><button type="submit" class="btn btn-brilho cad-enviar">Quero proposta Negomil ERP <svg><use href="#i-seta"/></svg></button></div>
+        <div class="ok" role="status"><h3>Pedido feito!</h3><p>A nossa coordenação técnica de Negomil ERP vai falar consigo em breve.</p></div>
+      </form>
+    </div>
+  </div>
+</dialog>`;
+
+    const janelaModalHtml = `<dialog class="janela" id="janela" aria-labelledby="janela-titulo">
+  <button type="button" class="fechar js-fechar" aria-label="Fechar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  <form class="form js-form" novalidate>
+    <div class="cheio"><h2 id="janela-titulo">Proposta <em>Negomil ERP</em></h2><p style="color:#A9B1CC;font-size:13px;margin-top:8px">Instalação, ativação, formação e suporte técnico sob consulta.</p></div>
+    <label class="campo cheio">Nome*<input type="text" name="nome" autocomplete="name" required></label>
+    <label class="campo">WhatsApp*<input type="tel" name="telefone" autocomplete="tel" placeholder="+244 900 000 000" required></label>
+    <label class="campo">E-mail*<input type="email" name="email" autocomplete="email" required></label>
+    <label class="campo cheio">Empresa / Setor<input type="text" name="site" placeholder="Ex.: Loja, Restaurante, Clínica..."></label>
+    <label class="campo cheio">Módulos desejados (opcional)<textarea name="mensagem" rows="3" placeholder="Ex.: Comercial, Armazém, Contabilidade..."></textarea></label>
+    <input type="hidden" name="campanha" value="negomil-erp">
+    <div class="cheio"><button type="submit" class="btn">Solicitar proposta sob consulta <svg><use href="#i-seta"/></svg></button></div>
+    <div class="ok" role="status"><h3>Recebido!</h3><p>A equipa GundjaTech ERP entrará em contacto em breve.</p></div>
+  </form>
+</dialog>`;
 
     return renderCiberStyleLayoutShell({
         title: 'Negomil ERP & Faturação Eletrónica | GundjaTech',
@@ -436,6 +548,11 @@ export function renderNegomilErpPageHtml(opts: {
         user: opts.user,
         mainHtml,
         dockHtml,
+        chatInviteText: 'Quer ativar o Negomil ERP ou tirar dúvidas sobre os 9 módulos?',
+        mobileWaHref: waHref,
+        mobileWaLabel: `WhatsApp Angola ${ANGOLA_WA_DISPLAY}`,
+        cadastroModalHtml,
+        janelaModalHtml,
         extraHeadHtml: NEGOMIL_CIBER_ADDON_CSS,
         extraBodyEndHtml: NEGOMIL_INTERACTIVE_SCRIPT,
         jsonLd: {
