@@ -1,50 +1,58 @@
 ---
 name: gundjatech-brand-guidelines
 description: >-
-  MANDATORY skill for creating ANY visual, digital, frontend, design, marketing, or code asset for GundjaTech.
-  Use whenever creating, editing, or generating websites, landing pages, e-commerce stores, ad creatives,
-  social media banners, UI components, print materials, documents, or branding for GundjaTech.
-  Enforces the official G-Nexus symbol, color tokens (Golden Yellow #F2C230, Deep Petrol Blue #063B5C,
-  Pure White #FFFFFF, Medium Petrol Blue #16749A, Soft Ice #E7F0F5), typography, and conversion UI patterns.
+  MANDATORY brand reference skill for GundjaTech digital, marketing, and frontend assets.
+  Aligned with the official GundjaTech website identity (https://gundjatech.com/servicos/criacao-de-sites):
+  Deep Black #000000/#05060F, Golden Yellow #E4A318/#F5CA5C, Warm Bronze #5C3D04/#2C1D02,
+  Pure White #FFFFFF, Neutral Gray #F6F7FB, and Soft Gold Cream #FDF4DA. For building or editing
+  website layouts, pages, and components, also load gundjatech-site-design.
 ---
 
-# GundjaTech • Diretrizes Obrigatórias de Identidade Visual (Paleta 3)
+# GundjaTech • Diretrizes Oficiais de Identidade Visual
 
-Este runbook define os padrões visuais, tokens de design, arquivos de logotipo e componentes de interface para **qualquer criação realizada para a GundjaTech**.
+Este runbook define a identidade visual oficial da **GundjaTech** alinhada ao site em produção (`https://gundjatech.com/servicos/criacao-de-sites`).
+
+Para procedimentos práticos de criação de páginas, shells HTML, chatbox e checklist de CSS no repositório, consulte também a skill **`gundjatech-site-design`** (`../gundjatech-site-design/SKILL.md`).
 
 ---
 
 ## 1. Pilares da Empresa e Posicionamento
 
-A **GundjaTech** atua em áreas essenciais de tecnologia:
-1. **Venda de produtos de informática** (hardware corporativo, componentes, notebooks e periféricos).
-2. **Desenvolvimento de sites profissionais** (código limpo, ultra-rápido, SEO e alta disponibilidade).
-3. **Criação de lojas virtuais** (e-commerce de alta conversão, checkout otimizado).
-4. **Gestão de tráfego pago & domínios** (campanhas de performance em Meta Ads, Google Ads e infraestrutura web).
+A **GundjaTech** atua em tecnologia e engenharia digital para empresas em Angola, Brasil, Portugal e África do Sul:
+1. **Criação de sites & plataformas sob medida** (alta performance, SEO técnico e conversão).
+2. **Negomil ERP & Faturação Eletrónica (V7.1)** (consultoria, instalação, ativação de 9 módulos, formação e suporte técnico em Angola e remoto).
+3. **Cibersegurança & Operação contínua** (GundjaTech Web Security, WAF, backups, hospedagem e domínios).
+4. **Consultoria TI, Design & Tráfego Pago**.
 
-**Conceito Visual**: Sofisticado, tecnológico e profissional (Amarelo Ouro + Azul Petróleo + Branco).
+**Conceito Visual**: Sofisticado, tecnológico e de alto contraste (**Preto Profundo + Dourado Ouro + Branco/Cinza Neutro**).
 
 ---
 
-## 2. Tokens Oficiais de Cores (Paleta 3: Amarelo Ouro + Azul Petróleo + Branco)
+## 2. Tokens Oficiais de Cores (Site Público)
 
-| Cor | Nome Técnico | HEX | RGB | Função de Uso |
-| :--- | :--- | :--- | :--- | :--- |
-| ![#F2C230](https://via.placeholder.com/15/F2C230/F2C230.png) | **Amarelo Ouro** | `#F2C230` | `242, 194, 48` | **Cor de Ação / CTA**: Botões principais, palavra "Tech", trilha e nó do circuito, estrelas e destaques |
-| ![#063B5C](https://via.placeholder.com/15/063B5C/063B5C.png) | **Azul Petróleo Escuro** | `#063B5C` | `6, 59, 92` | **Fundo Principal (Dark)**: Fundo escuro corporativo, seções institucionais, cabeçalho e rodapé |
-| ![#FFFFFF](https://via.placeholder.com/15/FFFFFF/FFFFFF.png) | **Branco Puro** | `#FFFFFF` | `255, 255, 255` | **Alto Contraste**: Títulos sobre fundo escuro, fundos claros principais e palavra "Gundja" (dark mode) |
-| ![#16749A](https://via.placeholder.com/15/16749A/16749A.png) | **Azul Petróleo Médio** | `#16749A` | `22, 116, 154` | **Base Tecnológica**: Corpo principal do "G", gradientes secundários, bordas e elementos interativos |
-| ![#E7F0F5](https://via.placeholder.com/15/E7F0F5/E7F0F5.png) | **Gelo / Petróleo Claro** | `#E7F0F5` | `231, 240, 245` | **Fundo Suave (Light)**: Seções claras secundárias, cards editoriais e textos de apoio sobre fundo escuro |
+| Cor | Nome Técnico | HEX | Função de Uso |
+| :--- | :--- | :--- | :--- |
+| **Preto Profundo** | Deep Black | `#000000` / `#05060F` | Fundos escuros, Heros, cabeçalho rolado, seções `.escuro`, rodapé `#020311` |
+| **Dourado Ouro** | Brand Gold | `#E4A318` | **Cor de Ação / CTA**: botões principais, destaques `<em>`, bordas ativas e acentos |
+| **Dourado Brilho** | Light Gold | `#F5CA5C` | Hover de CTAs dourados, destaques luminosos sobre fundo escuro |
+| **Bronze / Ouro Escuro** | Deep Gold | `#B87A0B` / `#5C3D04` / `#2C1D02` | Gradientes quentes no Hero, rótulos/tags sobre fundo claro |
+| **Branco Puro** | Pure White | `#FFFFFF` | Textos sobre fundo escuro e cards claros |
+| **Cinza Neutro** | Surface Light | `#F6F7FB` | Seções claras editoriais e fundo de listas (bordas `#E4E8F2`, texto `#0B1020` / `#5A6175`) |
+| **Creme Dourado** | Soft Gold | `#FDF4DA` | Realce suave de badges e fundos de ícones |
 
-### Snippet CSS (:root)
 ```css
 :root {
-  --gt-gold: #F2C230;
-  --gt-gold-hover: #E0B020;
-  --gt-petrol-dark: #063B5C;
-  --gt-petrol-mid: #16749A;
-  --gt-ice: #E7F0F5;
-  --gt-white: #FFFFFF;
+  --azul: #E4A318;
+  --eletrico: #E4A318;
+  --marinho: #5C3D04;
+  --ciano: #F5CA5C;
+  --roxo-fundo: #2C1D02;
+  --preto: #05060F;
+  --cinza: #F6F7FB;
+  --texto: #0B1020;
+  --suave: #5A6175;
+  --borda: #E4E8F2;
+  --lilas: #FDF4DA;
 }
 ```
 
@@ -52,16 +60,8 @@ A **GundjaTech** atua em áreas essenciais de tecnologia:
 
 ## 3. Logotipos Oficiais e Regras de Aplicação
 
-O símbolo oficial da marca é o **"G-Nexus"** (corpo do G em Azul Petróleo `#16749A` &rarr; `#063B5C` e trilha de circuito + nó central em Amarelo Ouro `#F2C230`).
+O símbolo oficial da marca é o **"G-Nexus"** (`public/img/simbolo-branco.svg`, `public/img/favicon.svg`).
 
-### Arquivos Vetoriais Oficiais:
-- **Fundo Escuro (`#063B5C`)**:
-  - Logotipo Principal: `logo-principal-fundo-escuro.svg`
-  - Logotipo Horizontal: `logo-horizontal-fundo-escuro.svg`
-  - Símbolo Isolado: `simbolo-escuro.svg`
-- **Fundo Claro (`#FFFFFF` / `#E7F0F5`)**:
-  - Logotipo Principal: `logo-principal-fundo-claro.svg`
-  - Logotipo Horizontal: `logo-horizontal-fundo-claro.svg`
-  - Símbolo Isolado: `simbolo-claro.svg`
-- **Ícone de Navegador**:
-  - Favicon: `favicon.svg`
+- **Cabeçalho do site público (`.topo-logo`):** usar **SEMPRE** `/img/logo-gundjatech-branco.svg?v=4` (SVG transparente, **sem `<rect>` de fundo sólido**), compatível com o `filter: brightness(0)` do cabeçalho claro.
+- **Ícone de navegador / PWA:** `/img/favicon.svg?v=gt-icon4`.
+- **Painel Admin & Portal (`/admin/*`, `/portal/*`):** mantêm seu design system dedicado em `public/css/gt-admin.css` e `public/css/gt-tailwind.css` (versionados em `src/lib/assets.ts`).

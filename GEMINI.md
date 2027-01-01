@@ -5,28 +5,30 @@ Esta é uma regra **sempre ativa** para qualquer criação ou edição realizada
 ---
 
 ## ⚡ Diretiva Principal
-Sempre que você criar, editar ou gerar qualquer código, página web, componente de interface, landing page, anúncio, arte, documento ou material para a **GundjaTech**, você **DEVE seguir estritamente a identidade visual aprovada (Paleta 3: Amarelo Ouro + Azul Petróleo + Branco)**:
+Sempre que você criar, editar ou gerar qualquer layout, página web, landing page, componente de interface, CSS ou alteração visual no site da **GundjaTech**, você **DEVE seguir estritamente a identidade visual oficial do site** (referência oficial: **`https://gundjatech.com/servicos/criacao-de-sites`** / `public/css/sinnapse-criacao.css`) e consultar a skill **`gundjatech-site-design`**:
 
-1. **Símbolo Oficial**:
-   - Utilize sempre o símbolo **"G-Nexus"** (trilha de circuito em Amarelo Ouro `#F2C230`, corpo tecnológico em Azul Petróleo `#16749A` &rarr; `#063B5C`, garra orbital em crescente e corte chanfrado a 45°).
-   - O símbolo está definido nos arquivos vetoriais `simbolo-escuro.svg`, `simbolo-claro.svg`, `logo-principal-fundo-escuro.svg`, `logo-horizontal-fundo-escuro.svg` e `favicon.svg`.
+1. **Símbolo & Logotipo Oficial**:
+   - Utilize sempre o símbolo **"G-Nexus"** (`public/img/simbolo-branco.svg`, `public/img/favicon.svg`).
+   - **No cabeçalho público (`.topo-logo`), use SEMPRE `/img/logo-gundjatech-branco.svg?v=4`** (SVG **sem `<rect>` de fundo sólido**, para funcionar corretamente com `filter: brightness(0)` no cabeçalho claro e branco no cabeçalho escuro rolado).
 
-2. **Cores Oficiais Obrigatórias (Paleta 3 — Amarelo Ouro + Azul Petróleo + Branco)**:
-   - **Amarelo Ouro**: `#F2C230` (Cor de ação, botões de CTA, trilha de circuito, palavra "Tech", badges e destaques).
-   - **Azul Petróleo Escuro**: `#063B5C` (Fundo escuro corporativo principal, seções institucionais escuras, cabeçalho rolado e rodapé).
-   - **Branco Puro**: `#FFFFFF` (Textos de alto contraste sobre fundo escuro e fundos claros limpos).
-   - **Azul Petróleo Médio**: `#16749A` (Corpo principal do "G", gradientes tecnológicos, cards secundários e acentos).
-   - **Gelo / Azul Petróleo Claro**: `#E7F0F5` (Fundo claro suave para seções editoriais, bordas sutis e superfícies claras).
+2. **Paleta Oficial do Site Público (Preto Profundo + Dourado Ouro + Branco/Cinza Neutro)**:
+   - **Preto Profundo**: `#000000` / `#05060F` (Heros escuros, cabeçalho rolado, seções `.escuro`, cabeçalho do chatbox e rodapé `#020311`).
+   - **Dourado Ouro**: `#E4A318` (hover `#F5CA5C`) — Cor de ação, botões de CTA, destaques `<em>`, bordas ativas e acentos da marca.
+   - **Bronze / Ouro Escuro**: `#B87A0B` / `#5C3D04` / `#2C1D02` — Gradientes quentes, rótulos sobre fundo claro e profundidade.
+   - **Branco Puro & Cinza Neutro**: `#FFFFFF` e `#F6F7FB` — Fundos claros limpos, cards e superfícies editoriais (bordas `#E4E8F2`, realce suave `#FDF4DA`, texto `#0B1020` / `#5A6175`).
+   - **Não aplicar azul petróleo (`#063B5C` / `#16749A` / `#E7F0F5`)** em páginas públicas do site, pois isso quebra a harmonia visual com `/servicos/criacao-de-sites` e a Home.
 
 3. **Tipografia Padrão**:
-   - Fonte display / institucional: **`Zalando Sans Expanded`** e **`Plus Jakarta Sans`**.
-   - Destaque do nome: **Gundja** (ExtraBold 800/900 em `#FFFFFF` no fundo escuro ou `#063B5C` no fundo claro) + **Tech** (Bold/ExtraBold em Amarelo Ouro `#F2C230`).
+   - Títulos / Display: **`Zalando Sans Expanded`** (`"ZSE"`).
+   - Leitura densa, formulários e Chatbox: **`Plus Jakarta Sans`**, `system-ui, sans-serif`.
 
-4. **Botões de Ação (CTAs)**:
-   - Botões principais de conversão devem usar `#F2C230` (hover `#E0B020`) com texto em `#063B5C` e peso 800.
+4. **Botões de Ação (CTAs) e Contraste**:
+   - Botões principais dourados (`#E4A318` / `#F5CA5C`) devem usar texto escuro **`#05060F`** com peso `700`/`800` para contraste máximo.
+   - Nunca usar texto branco sobre superfícies claras (`#FFFFFF` / `#F6F7FB`).
 
-5. **Skill de Referência Técnica**:
-   - Para tokens CSS completos, snippets Tailwind, templates de cards e layouts prontos, consulte a skill `gundjatech-brand-guidelines`.
+5. **Skills de Referência Técnica**:
+   - Para criação/edição de layouts, páginas, componentes, shells e tokens CSS do site: consulte **`gundjatech-site-design`** (`.agents/skills/gundjatech-site-design/SKILL.md`).
+   - Para diretrizes gerais de marca: **`gundjatech-brand-guidelines`**.
 
 ---
 
