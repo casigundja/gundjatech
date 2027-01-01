@@ -244,6 +244,15 @@ export const PortalLayout: FC<PropsWithChildren<PortalLayoutProps>> = ({
                                     <span>Chat ao Vivo</span>
                                 </div>
                             </a>
+
+                            <div class="pt-2 mt-2 border-t border-white/10">
+                                <a href="/" class="gtb-nav-item" title="Voltar para o site">
+                                    <div class="flex items-center gap-3">
+                                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
+                                        <span>Voltar para o site</span>
+                                    </div>
+                                </a>
+                            </div>
                         </nav>
                     </div>
 
