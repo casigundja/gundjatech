@@ -16,6 +16,7 @@ import { hashPassword, validatePasswordPolicy } from '../lib/password';
 import { logActivity, getRequestAuditMeta } from '../lib/audit';
 import { getAdminDashboardStats, sanitizeDashboardPeriod } from '../lib/admin';
 import { validateUploadMagicBytes } from '../lib/storage';
+import { dispatchRequestProtocolNotifications } from '../lib/protocol-notify';
 import {
     getProjectStagesForContext,
     isNegomilErpContext,
@@ -3432,6 +3433,15 @@ adminRoutes.post('/atendimento/:id/gerar-solicitacao', async (c) => {
             toStatus: 'analyzing',
             notes: `Solicitação formalizada a partir do atendimento #${convId} (${conv.channel === 'whatsapp' ? 'WhatsApp Oficial' : 'Chat do Site'})`
         });
+        try {
+            await dispatchRequestProtocolNotifications(c.env, {
+                name: visitorName,
+                email: visitorEmail,
+                phone: visitorPhone,
+                protocol,
+                serviceTitle: reqTitle
+            });
+        } catch {}
         return c.redirect(`/admin/solicitacoes/${newReqId}?success=${encodeURIComponent(`Solicitação ${protocol} gerada! Clique em "Elaborar Orçamento" para enviar a proposta.`)}`);
     }
 

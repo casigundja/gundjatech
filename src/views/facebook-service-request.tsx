@@ -34,6 +34,7 @@ export interface FacebookServiceRequestProps {
     submitted?: {
         protocol: string;
         serviceTitle?: string | null;
+        whatsappSent?: boolean;
     } | null;
 }
 
@@ -453,7 +454,11 @@ export function renderFacebookServiceRequestHtml(props: FacebookServiceRequestPr
              <div id="gt-fb-lead-meta" data-service="${escapeHtml(submitted.serviceTitle || 'Solicitação de Serviço')}" style="display:none"></div>
              <div class="ok" role="status" style="display:block">
                <h3>Solicitação enviada com sucesso!</h3>
-               <p>Recebemos o seu pedido e enviamos uma confirmação para o seu e-mail.${
+               <p>${
+                   submitted.whatsappSent
+                       ? 'Recebemos o seu pedido e enviamos o protocolo para o seu <strong>e-mail e WhatsApp</strong> cadastrados.'
+                       : 'Recebemos o seu pedido e enviamos uma confirmação para o seu e-mail.'
+               }${
                    submitted.serviceTitle
                        ? ` Serviço selecionado: <strong>${escapeHtml(submitted.serviceTitle)}</strong>.`
                        : ''

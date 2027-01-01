@@ -393,4 +393,86 @@ describe('Landing Page de Solicitação de Serviço para Facebook (/solicitar-se
         expect(html).toContain('value="GundjaTech Angola"');
         expect(html).toContain('isSelectedServiceErp()');
     });
+
+    it('deve enviar protocolo simultaneamente por E-mail e WhatsApp cadastrados na conta via dispatchRequestProtocolNotifications', async () => {
+        const { vi } = await import('vitest');
+        const { dispatchRequestProtocolNotifications } = await import('../src/lib/protocol-notify');
+
+        const fetchCalls: Array<{ url: string; body: any }> = [];
+        const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+            const url = String(input);
+            const body = init?.body ? JSON.parse(String(init.body)) : {};
+            fetchCalls.push({ url, body });
+            if (url.includes('api.resend.com')) {
+                return new Response(JSON.stringify({ id: 'em_proto_1' }), { status: 200 });
+            }
+            if (url.includes('graph.facebook.com')) {
+                return new Response(JSON.stringify({ messages: [{ id: 'wamid.proto.1' }] }), { status: 200 });
+            }
+            return new Response('{}', { status: 200 });
+        });
+
+        try {
+            const mockEnv: any = {
+                APP_URL: 'https://gundjatech.com',
+                EMAIL_FROM: 'GundjaTech <contato@gundjatech.com>',
+                RESEND_API_KEY: 're_test_key_123',
+                WHATSAPP_ACCESS_TOKEN: 'wa_test_token_123',
+                WHATSAPP_PHONE_NUMBER_ID: '1234567890',
+                WHATSAPP_API_VERSION: 'v21.0',
+                DB: {
+                    prepare(sql: string) {
+                        const q = sql.toLowerCase();
+                        return {
+                            bind(..._args: any[]) {
+                                return {
+                                    first: async () => {
+                                        if (q.includes('from users where id =')) {
+                                            return {
+                                                id: 77,
+                                                email: 'casimirogundja@outlook.com',
+                                                phone: '+244 935 229 296'
+                                            };
+                                        }
+                                        return null;
+                                    },
+                                    all: async () => ({ results: [] })
+                                };
+                            },
+                            first: async () => null,
+                            all: async () => ({ results: [] })
+                        };
+                    }
+                }
+            };
+
+            const res = await dispatchRequestProtocolNotifications(mockEnv, {
+                userId: 77,
+                name: 'Casimiro Gundja',
+                email: 'casimirogundja@outlook.com',
+                phone: null, // Mesmo sem informar no form, puxa o WhatsApp cadastrado na conta
+                protocol: 'GNDJ-20270101-GXCR',
+                serviceTitle: 'Implementação & Ativação Negomil ERP'
+            });
+
+            expect(res.emailSent).toBe(true);
+            expect(res.whatsappSent).toBe(true);
+            expect(res.emails).toEqual(['casimirogundja@outlook.com']);
+            expect(res.phones).toEqual(['244935229296']);
+
+            const emailCall = fetchCalls.find((c) => c.url.includes('api.resend.com'));
+            const waCall = fetchCalls.find((c) => c.url.includes('graph.facebook.com'));
+            expect(emailCall).toBeDefined();
+            expect(emailCall?.body?.to).toContain('casimirogundja@outlook.com');
+            expect(String(emailCall?.body?.subject || '')).toContain('GNDJ-20270101-GXCR');
+
+            expect(waCall).toBeDefined();
+            expect(waCall?.body?.to).toBe('244935229296');
+            expect(String(waCall?.body?.text?.body || '')).toContain('GNDJ-20270101-GXCR');
+            expect(String(waCall?.body?.text?.body || '')).toContain('Implementação & Ativação Negomil ERP');
+            expect(String(waCall?.body?.text?.body || '')).toContain('/acompanhar-solicitacao?protocol=GNDJ-20270101-GXCR');
+        } finally {
+            fetchSpy.mockRestore();
+        }
+    });
 });

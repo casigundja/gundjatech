@@ -464,6 +464,43 @@ export async function sendDirectorWhatsAppAlert(
     return result;
 }
 
+export async function sendProtocolWhatsAppNotification(
+    env: Env,
+    params: {
+        toPhone: string;
+        name: string;
+        protocol: string;
+        serviceTitle: string;
+    }
+): Promise<WhatsAppSendResult> {
+    const digits = normalizeWhatsAppPhone(params.toPhone);
+    if (!digits || digits.length < 8) {
+        return { ok: false, error: 'Número de WhatsApp inválido para envio de protocolo.' };
+    }
+
+    const appUrl = (env?.APP_URL || 'https://gundjatech.com').replace(/\/+$/, '');
+    const trackUrl = `${appUrl}/acompanhar-solicitacao?protocol=${encodeURIComponent(params.protocol)}`;
+    const firstName = String(params.name || 'Cliente').trim() || 'Cliente';
+
+    const message = [
+        '✅ *Solicitação Recebida — GundjaTech*',
+        '',
+        `Olá, *${firstName}*! Registramos o seu pedido com sucesso.`,
+        '',
+        `📋 *Protocolo:* ${params.protocol}`,
+        `🛠️ *Serviço:* ${params.serviceTitle || 'Solicitação GundjaTech'}`,
+        '',
+        '🔗 *Acompanhe o andamento online:*',
+        trackUrl,
+        '',
+        'Um especialista da GundjaTech analisará o seu pedido e retornará em breve.'
+    ].join('\n');
+
+    return sendWhatsAppTextMessage(env, digits, message, undefined, {
+        bypassSyncPause: true
+    });
+}
+
 export async function markWhatsAppMessageRead(env: Env, messageId: string): Promise<void> {
     if (!messageId) {
         return;

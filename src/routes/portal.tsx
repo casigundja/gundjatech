@@ -14,6 +14,7 @@ import {
     verifyGatewayPaymentPaid
 } from '../services/pix-gateway';
 import { sendEmail, renderEmailTemplate, escapeEmailHtml } from '../lib/email';
+import { dispatchRequestProtocolNotifications } from '../lib/protocol-notify';
 import { recordRequestTimeline } from '../lib/timeline';
 import { logActivity, getRequestAuditMeta } from '../lib/audit';
 import { AutonomousCrmAgent } from '../services/ai-crm-agent';
@@ -667,7 +668,7 @@ portalRoutes.post('/solicitacoes', async (c) => {
         user.name,
         client.company || user.name,
         user.email,
-        user.phone || null,
+        user.phone || client.phone || null,
         title,
         title,
         description,
@@ -687,6 +688,18 @@ portalRoutes.post('/solicitacoes', async (c) => {
             ? 'Solicitação Negomil ERP aberta diretamente pelo Portal do Cliente.'
             : 'Solicitação aberta diretamente pelo Portal do Cliente.'
     });
+
+    // Envia protocolo para o e-mail e WhatsApp cadastrados do cliente
+    try {
+        await dispatchRequestProtocolNotifications(c.env, {
+            userId: user.id,
+            name: user.name || client.name,
+            email: user.email || client.email,
+            phone: user.phone || client.phone || null,
+            protocol,
+            serviceTitle: title
+        });
+    } catch {}
 
     // Notifica equipe sobre nova solicitação aberta pelo Portal (+ cópia Angola se for Negomil ERP)
     try {

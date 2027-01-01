@@ -3,7 +3,8 @@ import { Env, AppVariables } from '../types/env';
 import { renderPublicBladePage, renderPublicLayoutShell } from '../views/public-blade-templates';
 import { getRequestBody } from '../lib/request';
 import { validateUploadMagicBytes } from '../lib/storage';
-import { sendQuoteConfirmationEmail, sendNewLeadStaffNotification } from '../lib/email';
+import { sendNewLeadStaffNotification } from '../lib/email';
+import { dispatchRequestProtocolNotifications } from '../lib/protocol-notify';
 import { recordRequestTimeline } from '../lib/timeline';
 import { rateLimit } from '../middleware/security';
 import { getSocialFeed, renderSocialFeedCardsHtml, renderSocialCarouselControlsHtml } from '../services/social-feed';
@@ -256,9 +257,10 @@ publicRoutes.get('/solicitar-servico', async (c) => {
 
     const errorMessage = (c.req.query('error') || '').trim() || null;
     const enviado = c.req.query('enviado') === '1';
+    const waSent = c.req.query('wa') === '1';
     const rawProtocol = (c.req.query('protocol') || '').trim().toUpperCase();
 
-    let submitted: { protocol: string; serviceTitle?: string | null } | null = null;
+    let submitted: { protocol: string; serviceTitle?: string | null; whatsappSent?: boolean } | null = null;
     if (enviado && /^GNDJ-\d{8}-[A-Z0-9]{4}$/.test(rawProtocol)) {
         let serviceTitle: string | null = null;
         if (c.env?.DB) {
@@ -274,7 +276,7 @@ publicRoutes.get('/solicitar-servico', async (c) => {
                 serviceTitle = found?.service_title || null;
             } catch {}
         }
-        submitted = { protocol: rawProtocol, serviceTitle };
+        submitted = { protocol: rawProtocol, serviceTitle, whatsappSent: waSent };
     }
 
     c.header('Cache-Control', 'private, no-cache, no-store, must-revalidate');
@@ -375,6 +377,7 @@ publicRoutes.post(
                 : serviceNameRaw || customServiceTitle || 'Solicitação de Serviço Digital';
 
         const priority = urgencyKey === 'urgente' ? 'high' : 'normal';
+        let protocolWhatsAppSent = false;
 
         try {
             if (c.env?.DB) {
@@ -531,7 +534,16 @@ publicRoutes.post(
                 const angolaCfg = isErpRequest ? await loadAngolaErpSettings(c.env.DB) : null;
                 const extraNotifyTo = angolaCfg?.notifyErpLeads && angolaCfg.email ? angolaCfg.email : null;
 
-                await sendQuoteConfirmationEmail(c.env, email, contactName, protocol, requestTitle);
+                const notifyRes = await dispatchRequestProtocolNotifications(c.env, {
+                    userId: c.get('user')?.id ?? null,
+                    name: contactName,
+                    email,
+                    phone,
+                    protocol,
+                    serviceTitle: requestTitle
+                });
+                protocolWhatsAppSent = notifyRes.whatsappSent;
+
                 await sendNewLeadStaffNotification(c.env, {
                     name: contactName,
                     email,
@@ -546,21 +558,23 @@ publicRoutes.post(
             console.error('Erro ao salvar solicitação via Landing Page Facebook:', err);
         }
 
+        const waQuery = protocolWhatsAppSent ? '&wa=1' : '';
         if (wantsJson) {
             return c.json(
                 {
                     ok: true,
                     protocol,
                     service_title: resolvedServiceName,
+                    whatsapp_sent: protocolWhatsAppSent,
                     track_url: `/acompanhar-solicitacao?protocol=${protocol}`,
-                    confirmation_url: `/solicitar-servico?enviado=1&protocol=${protocol}`,
+                    confirmation_url: `/solicitar-servico?enviado=1&protocol=${protocol}${waQuery}`,
                     message: 'Solicitação registrada com sucesso!'
                 },
                 201
             );
         }
 
-        return c.redirect(`/solicitar-servico?enviado=1&protocol=${encodeURIComponent(protocol)}`, 303);
+        return c.redirect(`/solicitar-servico?enviado=1&protocol=${encodeURIComponent(protocol)}${waQuery}`, 303);
     }
 );
 
@@ -806,7 +820,14 @@ publicRoutes.post('/solicitar-orcamento', rateLimit({ keyPrefix: 'public_quote',
                 }
             }
 
-            await sendQuoteConfirmationEmail(c.env, email, contactName, protocol, title);
+            await dispatchRequestProtocolNotifications(c.env, {
+                userId: c.get('user')?.id ?? null,
+                name: contactName,
+                email,
+                phone,
+                protocol,
+                serviceTitle: title
+            });
             await sendNewLeadStaffNotification(c.env, {
                 name: contactName,
                 email,
@@ -1115,9 +1136,14 @@ publicRoutes.post('/api/lead', rateLimit({ keyPrefix: 'public_lead', maxRequests
                     protocol,
                     extraTo: extraNotifyTo
                 });
-                if (rawEmail) {
-                    await sendQuoteConfirmationEmail(c.env, rawEmail, nome, protocol, reqTitle);
-                }
+                await dispatchRequestProtocolNotifications(c.env, {
+                    userId: c.get('user')?.id ?? null,
+                    name: nome,
+                    email: rawEmail || null,
+                    phone: telefone || null,
+                    protocol,
+                    serviceTitle: reqTitle
+                });
             } catch {}
         }
     } catch {}
