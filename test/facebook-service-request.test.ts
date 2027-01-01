@@ -140,6 +140,8 @@ describe('Landing Page de Solicitação de Serviço para Facebook (/solicitar-se
         expect(html).toContain('property="og:image"');
         expect(html).toContain('https://gundjatech.com/img/og-gundjatech.jpg?v=gt2');
         expect(html).toContain('Solicite seu serviço');
+        expect(html).toContain('data-initial-step="1"');
+        expect(html).toContain('gt-wiz-cats');
         expect(html).toContain('name="contact_name"');
         expect(html).toContain('name="phone"');
         expect(html).toContain('name="email"');
@@ -176,6 +178,8 @@ describe('Landing Page de Solicitação de Serviço para Facebook (/solicitar-se
         expect(html).toContain('name="utm_campaign" value="anuncio_ecommerce"');
         expect(html).toContain('name="fbclid" value="FB123456"');
         expect(html).toContain('name="service_id" value="11"');
+        expect(html).toContain('data-initial-step="2"');
+        expect(html).toContain('gt-wiz-change-btn');
     });
 
     it('deve retornar 422 via JSON ou redirecionar com erro via HTML quando faltar dados obrigatórios', async () => {

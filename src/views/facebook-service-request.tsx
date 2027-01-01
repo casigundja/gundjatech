@@ -46,6 +46,14 @@ function escapeHtml(str: unknown): string {
         .replace(/'/g, '&#39;');
 }
 
+function resolveServiceGroup(srv: ServiceOption): 'erp' | 'web' | 'mkt' | 'other' {
+    const raw = `${srv.category || ''} ${srv.slug || ''} ${srv.name || ''}`.toLowerCase();
+    if (srv.slug === 'outro-servico' || raw.includes('outro') || raw.includes('custom')) return 'other';
+    if (raw.includes('negomil') || raw.includes('erp') || raw.includes('suporte') || raw.includes('informática') || raw.includes('informatica')) return 'erp';
+    if (raw.includes('trafego') || raw.includes('tráfego') || raw.includes('ads') || raw.includes('meta') || raw.includes('google') || raw.includes('marketing') || raw.includes('seo')) return 'mkt';
+    return 'web';
+}
+
 function getCategoryIconSvg(category?: string | null, slug?: string): string {
     const raw = `${category || ''} ${slug || ''}`.toLowerCase();
     if (raw.includes('erp') || raw.includes('negomil') || raw.includes('fatur') || raw.includes('suporte')) {
@@ -75,32 +83,70 @@ function getCategoryIconSvg(category?: string | null, slug?: string): string {
 const SCOPED_LP_STYLES = `<style>
 .gt-fb-hp{position:absolute!important;left:-9999px!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important}
 .gt-fb-hidden{display:none!important}
-.gt-fb-label-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
-.gt-fb-label-row span{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#F6CD63}
-.gt-fb-label-row small{font-size:11.5px;color:#A9B1CC;font-weight:500}
-.gt-fb-srv-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.gt-fb-srv-opt{position:relative;display:flex;align-items:flex-start;gap:10px;padding:11px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#fff;cursor:pointer;transition:border-color .18s,background .18s,box-shadow .18s;user-select:none}
-.gt-fb-srv-opt:hover{border-color:rgba(228,163,24,.55);background:rgba(255,255,255,.08)}
+#solicitar-servico{padding-top:116px;padding-bottom:76px}
+#solicitar-servico .hm-contato-grid{align-items:start;gap:clamp(28px,4vw,56px)}
+#solicitar-servico .hm-form{font-family:"Plus Jakarta Sans",system-ui,-apple-system,sans-serif;display:block!important;padding:28px 26px!important;background:#0B0D18!important;border:1px solid rgba(228,163,24,.26)!important;border-radius:22px!important;box-shadow:0 24px 64px rgba(0,0,0,.48)!important}
+.gt-wiz-shell{display:flex;flex-direction:column;gap:20px}
+.gt-wiz-head{display:flex;flex-direction:column;gap:12px;padding-bottom:16px;border-bottom:1px solid rgba(255,255,255,.09)}
+.gt-wiz-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.gt-wiz-step-btn{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:11px;border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.025);color:#9DA5BE;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;text-align:left;transition:all .18s ease}
+.gt-wiz-step-btn:hover{border-color:rgba(228,163,24,.35);color:#FFFFFF}
+.gt-wiz-step-num{width:22px;height:22px;border-radius:999px;background:rgba(255,255,255,.08);color:#D4D8E8;font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.gt-wiz-step-btn.is-active{border-color:rgba(228,163,24,.65);background:rgba(228,163,24,.12);color:#FFFFFF}
+.gt-wiz-step-btn.is-active .gt-wiz-step-num{background:#E4A318;color:#05060F}
+.gt-wiz-step-btn.is-done{border-color:rgba(228,163,24,.28);color:#E4E8F2}
+.gt-wiz-step-btn.is-done .gt-wiz-step-num{background:rgba(228,163,24,.24);color:#F5CA5C}
+.gt-wiz-progress{width:100%;height:3px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden}
+.gt-wiz-progress-bar{height:100%;border-radius:999px;background:linear-gradient(90deg,#E4A318 0%,#F5CA5C 100%);transition:width .25s ease}
+.gt-wiz-panel{display:flex;flex-direction:column;gap:16px}
+.gt-wiz-panel.is-hidden{display:none!important}
+.gt-wiz-title-row{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.gt-wiz-title-row h2{margin:0;font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-size:16.5px;font-weight:800;color:#FFFFFF;letter-spacing:-.01em}
+.gt-wiz-title-row small{font-size:11.5px;color:#9DA5BE;font-weight:600}
+.gt-wiz-cats{display:flex;flex-wrap:wrap;gap:6px}
+.gt-wiz-cat-btn{padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03);color:#C5CBE0;font-family:inherit;font-size:11.5px;font-weight:700;cursor:pointer;transition:all .16s ease}
+.gt-wiz-cat-btn:hover{border-color:rgba(228,163,24,.5);color:#FFFFFF}
+.gt-wiz-cat-btn.is-active{background:#E4A318;border-color:#E4A318;color:#05060F}
+.gt-fb-srv-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:290px;overflow-y:auto;padding-right:2px}
+.gt-fb-srv-opt{position:relative;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03);color:#FFFFFF;cursor:pointer;transition:border-color .16s,background .16s,box-shadow .16s;user-select:none}
+.gt-fb-srv-opt:hover{border-color:rgba(228,163,24,.55);background:rgba(255,255,255,.06)}
 .gt-fb-srv-opt input[type=radio]{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
 .gt-fb-srv-opt:has(input:checked),.gt-fb-srv-opt.is-selected{border-color:#E4A318;background:rgba(228,163,24,.14);box-shadow:0 0 0 1px rgba(228,163,24,.45)}
-.gt-fb-srv-ic{width:32px;height:32px;border-radius:9px;background:rgba(255,255,255,.08);color:#F5CA5C;display:inline-flex;align-items:center;justify-content:center;flex:none;transition:background .18s,color .18s}
-.gt-fb-srv-ic svg{width:17px;height:17px}
+.gt-fb-srv-ic{width:30px;height:30px;border-radius:8px;background:rgba(255,255,255,.07);color:#F5CA5C;display:inline-flex;align-items:center;justify-content:center;flex:none;transition:background .16s,color .16s}
+.gt-fb-srv-ic svg{width:16px;height:16px}
 .gt-fb-srv-opt:has(input:checked) .gt-fb-srv-ic,.gt-fb-srv-opt.is-selected .gt-fb-srv-ic{background:#E4A318;color:#05060F}
-.gt-fb-srv-txt{min-width:0;flex:1}
-.gt-fb-srv-title{display:block;font-size:12.5px;font-weight:700;line-height:1.25;color:#fff}
-.gt-fb-srv-sub{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:11px;line-height:1.35;color:#A9B1CC;margin-top:2px}
-.gt-fb-urg-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
-.gt-fb-urg-pill{position:relative;display:flex;align-items:center;justify-content:center;text-align:center;min-height:40px;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.04);color:#D4D8E8;font-size:12px;font-weight:600;cursor:pointer;transition:border-color .18s,background .18s,color .18s}
-.gt-fb-urg-pill input{position:absolute;opacity:0;width:1px;height:1px}
-.gt-fb-urg-pill:hover{border-color:rgba(228,163,24,.55)}
-.gt-fb-urg-pill:has(input:checked),.gt-fb-urg-pill.is-selected{background:#E4A318;border-color:#E4A318;color:#05060F;font-weight:800}
-.gt-fb-erp-box{padding:14px;border-radius:14px;background:rgba(92,61,4,.22);border:1px solid rgba(228,163,24,.38);display:grid;gap:12px}
+.gt-fb-srv-title{display:block;font-size:12.5px;font-weight:700;line-height:1.25;color:#FFFFFF}
+.gt-wiz-selected-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 14px;border-radius:12px;background:rgba(228,163,24,.10);border:1px solid rgba(228,163,24,.36)}
+.gt-wiz-selected-meta{min-width:0;flex:1}
+.gt-wiz-selected-meta small{display:block;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#F5CA5C}
+.gt-wiz-selected-meta strong{display:block;font-size:13px;font-weight:800;color:#FFFFFF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.gt-wiz-change-btn{border:1px solid rgba(255,255,255,.22);background:rgba(5,6,15,.55);color:#FFFFFF;font-family:inherit;font-size:11.5px;font-weight:700;padding:6px 12px;border-radius:999px;cursor:pointer;flex:none;transition:all .16s ease}
+.gt-wiz-change-btn:hover{border-color:#E4A318;color:#F5CA5C}
+.gt-fb-erp-box{padding:14px;border-radius:14px;background:rgba(92,61,4,.22);border:1px solid rgba(228,163,24,.36);display:grid;gap:12px}
+.gt-fb-label-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.gt-fb-label-row span{font-size:11.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#F5CA5C}
+.gt-fb-label-row small{font-size:11px;color:#D4D8E8;font-weight:600}
 .gt-fb-erp-mods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.gt-fb-erp-chip{position:relative;display:flex;align-items:center;gap:6px;padding:7px 9px;border-radius:9px;border:1px solid rgba(255,255,255,.16);background:rgba(5,6,15,.65);color:#D4D8E8;font-size:11.5px;font-weight:600;cursor:pointer;user-select:none}
-.gt-fb-erp-chip input{accent-color:#E4A318;width:14px;height:14px;margin:0}
+.gt-fb-erp-chip{position:relative;display:flex;align-items:center;gap:6px;padding:7px 9px;border-radius:9px;border:1px solid rgba(255,255,255,.15);background:rgba(5,6,15,.65);color:#D4D8E8;font-size:11.5px;font-weight:600;cursor:pointer;user-select:none}
+.gt-fb-erp-chip input{accent-color:#E4A318;width:14px;height:14px;margin:0;flex:none}
 .gt-fb-erp-chip:has(input:checked){border-color:#E4A318;background:rgba(228,163,24,.20);color:#FFFFFF;font-weight:700}
 .gt-fb-erp-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-@media (max-width:600px){.gt-fb-erp-mods,.gt-fb-erp-row{grid-template-columns:1fr 1fr}}
+.gt-fb-urg-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}
+.gt-fb-urg-pill{position:relative;display:flex;align-items:center;justify-content:center;text-align:center;min-height:38px;padding:7px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.03);color:#D4D8E8;font-size:12px;font-weight:600;cursor:pointer;transition:all .16s ease}
+.gt-fb-urg-pill input{position:absolute;opacity:0;width:1px;height:1px}
+.gt-fb-urg-pill:hover{border-color:rgba(228,163,24,.5)}
+.gt-fb-urg-pill:has(input:checked),.gt-fb-urg-pill.is-selected{background:#E4A318;border-color:#E4A318;color:#05060F;font-weight:800}
+.gt-wiz-grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#solicitar-servico .campo{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;color:#D4D8E8;margin:0}
+#solicitar-servico .campo input,#solicitar-servico .campo textarea,#solicitar-servico .campo select{width:100%;padding:11px 13px;border-radius:11px;border:1px solid rgba(255,255,255,.16);background:#05060F;color:#FFFFFF;font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-size:13.5px;outline:none;transition:border-color .16s,box-shadow .16s}
+#solicitar-servico .campo input:focus,#solicitar-servico .campo textarea:focus,#solicitar-servico .campo select:focus{border-color:#E4A318;box-shadow:0 0 0 3px rgba(228,163,24,.16)}
+.gt-wiz-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:6px;flex-wrap:wrap}
+.gt-wiz-back-btn{display:inline-flex;align-items:center;gap:6px;padding:11px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:transparent;color:#D4D8E8;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:all .16s ease}
+.gt-wiz-back-btn:hover{border-color:#FFFFFF;color:#FFFFFF}
+.gt-wiz-next-btn{margin-left:auto;display:inline-flex;align-items:center;gap:8px;padding:12px 22px;border-radius:999px;border:0;background:#E4A318;color:#05060F;font-family:inherit;font-size:13.5px;font-weight:800;cursor:pointer;box-shadow:0 10px 24px -6px rgba(228,163,24,.45);transition:background .16s,transform .16s}
+.gt-wiz-next-btn:hover{background:#F5CA5C;transform:translateY(-1px)}
+.gt-wiz-next-btn svg{width:15px;height:15px}
+.gt-wiz-err{padding:10px 13px;border-radius:10px;background:rgba(220,38,38,.14);border:1px solid rgba(220,38,38,.45);color:#FCA5A5;font-size:12.5px;font-weight:600}
 .gt-fb-copy-btn{border:1px solid rgba(228,163,24,.5);background:rgba(228,163,24,.14);color:#F5CA5C;font-size:11.5px;font-weight:700;padding:5px 11px;border-radius:999px;cursor:pointer;transition:background .16s,color .16s}
 .gt-fb-copy-btn:hover{background:#E4A318;color:#05060F}
 .gt-fb-receipt-actions{margin-top:18px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
@@ -110,11 +156,12 @@ const SCOPED_LP_STYLES = `<style>
 .gt-fb-receipt-new{font-size:12.5px;color:#D4D8E8;text-decoration:underline;margin-top:14px;display:inline-block}
 .gt-fb-receipt-new:hover{color:#F5CA5C}
 .garantias.ct-canais .g-card.ct-card.gt-fb-step-card h3{white-space:normal;line-height:1.3;margin-top:14px}
-.gt-fb-cases-strip{margin-top:24px;display:flex;flex-wrap:wrap;gap:8px;max-width:440px}
-.gt-fb-case-pill{font-size:11.5px;font-weight:600;color:#D4D8E8;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);padding:5px 11px;border-radius:999px}
-@media (max-width:600px){
-  .gt-fb-srv-grid,.gt-fb-urg-grid{grid-template-columns:1fr}
-  .hm-form{padding:22px 18px}
+@media (max-width:640px){
+  #solicitar-servico{padding-top:96px}
+  #solicitar-servico .hm-form{padding:20px 16px!important}
+  .gt-fb-srv-grid,.gt-fb-urg-grid,.gt-wiz-grid-2,.gt-fb-erp-row{grid-template-columns:1fr}
+  .gt-fb-erp-mods{grid-template-columns:1fr 1fr}
+  .gt-wiz-step-btn span:last-child{font-size:11px}
 }
 </style>`;
 
@@ -122,30 +169,104 @@ const CLIENT_ENHANCEMENT_SCRIPT = `<script>
 (function(){
   var form=document.getElementById('gt-fb-service-form');
   if(form){
+    var currentStep=parseInt(form.getAttribute('data-initial-step')||'1',10)||1;
+    var panels=form.querySelectorAll('.gt-wiz-panel');
+    var stepBtns=form.querySelectorAll('.gt-wiz-step-btn');
+    var progressBar=document.getElementById('gt-wiz-progress-bar');
     var srvRadios=form.querySelectorAll('input[name="service_choice"]');
     var srvId=document.getElementById('gt-service-id');
     var srvName=document.getElementById('gt-service-name');
     var customWrap=document.getElementById('gt-custom-service-wrap');
     var customInput=document.getElementById('gt-custom-service-input');
     var erpWrap=document.getElementById('gt-erp-options-wrap');
+    var urgencyWrap=document.getElementById('gt-urgency-wrap');
+    var selectedNameEls=form.querySelectorAll('.js-wiz-selected-name');
+    var selectedSubEl=document.getElementById('gt-wiz-summary-sub');
+    var stepErr=document.getElementById('gt-wiz-step-err');
+
+    function showErr(msg){
+      if(!stepErr)return;
+      if(!msg){stepErr.textContent='';stepErr.classList.add('gt-fb-hidden');return;}
+      stepErr.textContent=msg;
+      stepErr.classList.remove('gt-fb-hidden');
+    }
+
     function syncService(){
       var checked=form.querySelector('input[name="service_choice"]:checked');
       form.querySelectorAll('.gt-fb-srv-opt').forEach(function(el){
         el.classList.toggle('is-selected',Boolean(checked&&el.contains(checked)));
       });
       if(!checked)return;
+      var chosenName=checked.getAttribute('data-name')||'Serviço selecionado';
       if(srvId)srvId.value=checked.getAttribute('data-id')||'';
-      if(srvName)srvName.value=checked.getAttribute('data-name')||'';
+      if(srvName)srvName.value=chosenName;
+      selectedNameEls.forEach(function(el){el.textContent=chosenName;});
+
       var isOther=checked.value==='outro-servico';
       if(customWrap)customWrap.classList.toggle('gt-fb-hidden',!isOther);
       if(customInput)customInput.required=isOther;
+
       var valLow=(checked.value||'').toLowerCase();
       var catLow=(checked.getAttribute('data-category')||'').toLowerCase();
       var isErp=catLow==='erp'||valLow.indexOf('negomil')!==-1||valLow.indexOf('erp')!==-1;
       if(erpWrap)erpWrap.classList.toggle('gt-fb-hidden',!isErp);
+      if(urgencyWrap)urgencyWrap.classList.toggle('gt-fb-hidden',isErp);
+      syncSummarySub(isErp);
     }
-    srvRadios.forEach(function(r){r.addEventListener('change',syncService);});
-    syncService();
+
+    function syncSummarySub(isErp){
+      if(!selectedSubEl)return;
+      if(isErp){
+        var mods=[];
+        form.querySelectorAll('input[name="erp_modules"]:checked').forEach(function(cb){mods.push(cb.value);});
+        selectedSubEl.textContent=mods.length?('Módulos: '+mods.join(', ')):'Negomil ERP · Sob consulta';
+      }else{
+        var urg=form.querySelector('input[name="urgency"]:checked');
+        var urgTxt=urg&&urg.parentElement?urg.parentElement.textContent.trim():'Proposta sob medida';
+        selectedSubEl.textContent='Prazo: '+urgTxt;
+      }
+    }
+
+    function goToStep(step){
+      currentStep=Math.max(1,Math.min(3,step));
+      showErr('');
+      panels.forEach(function(p){
+        p.classList.toggle('is-hidden',parseInt(p.getAttribute('data-step')||'1',10)!==currentStep);
+      });
+      stepBtns.forEach(function(b){
+        var n=parseInt(b.getAttribute('data-go-step')||'1',10);
+        b.classList.toggle('is-active',n===currentStep);
+        b.classList.toggle('is-done',n<currentStep);
+        b.setAttribute('aria-current',n===currentStep?'step':'false');
+      });
+      if(progressBar)progressBar.style.width=(currentStep===1?'33%':currentStep===2?'67%':'100%');
+    }
+
+    function validateStep(step){
+      if(step===1){
+        var checked=form.querySelector('input[name="service_choice"]:checked');
+        if(!checked){showErr('Escolha um serviço para continuar.');return false;}
+        if(checked.value==='outro-servico'&&customInput&&!customInput.value.trim()){
+          showErr('Descreva qual serviço ou solução você precisa.');
+          customInput.focus();
+          return false;
+        }
+      }
+      if(step===2){
+        var desc=form.querySelector('textarea[name="description"]');
+        if(desc&&!desc.value.trim()){
+          showErr('Conte brevemente o que você precisa para montarmos sua proposta.');
+          desc.focus();
+          return false;
+        }
+      }
+      return true;
+    }
+
+    srvRadios.forEach(function(r){r.addEventListener('change',function(){syncService();showErr('');});});
+    form.querySelectorAll('input[name="erp_modules"]').forEach(function(cb){
+      cb.addEventListener('change',function(){syncSummarySub(true);});
+    });
 
     var urgRadios=form.querySelectorAll('input[name="urgency"]');
     function syncUrgency(){
@@ -153,9 +274,42 @@ const CLIENT_ENHANCEMENT_SCRIPT = `<script>
       form.querySelectorAll('.gt-fb-urg-pill').forEach(function(el){
         el.classList.toggle('is-selected',Boolean(checked&&el.contains(checked)));
       });
+      syncSummarySub(false);
     }
     urgRadios.forEach(function(r){r.addEventListener('change',syncUrgency);});
-    syncUrgency();
+
+    // Filtro por categoria no Passo 1
+    var catBtns=form.querySelectorAll('.gt-wiz-cat-btn');
+    catBtns.forEach(function(btn){
+      btn.addEventListener('click',function(){
+        var group=btn.getAttribute('data-cat')||'all';
+        catBtns.forEach(function(b){b.classList.toggle('is-active',b===btn);});
+        form.querySelectorAll('.gt-fb-srv-opt').forEach(function(opt){
+          var og=opt.getAttribute('data-group')||'web';
+          opt.classList.toggle('gt-fb-hidden',group!=='all'&&og!==group);
+        });
+      });
+    });
+
+    // Navegação dos passos
+    form.querySelectorAll('[data-next-step]').forEach(function(btn){
+      btn.addEventListener('click',function(){
+        if(!validateStep(currentStep))return;
+        goToStep(parseInt(btn.getAttribute('data-next-step')||'2',10));
+      });
+    });
+    form.querySelectorAll('[data-prev-step]').forEach(function(btn){
+      btn.addEventListener('click',function(){
+        goToStep(parseInt(btn.getAttribute('data-prev-step')||'1',10));
+      });
+    });
+    stepBtns.forEach(function(btn){
+      btn.addEventListener('click',function(){
+        var target=parseInt(btn.getAttribute('data-go-step')||'1',10);
+        if(target>currentStep&&!validateStep(currentStep))return;
+        goToStep(target);
+      });
+    });
 
     var fileInput=form.querySelector('.js-anexo');
     var fileLabel=form.querySelector('.js-anexo-nome');
@@ -169,6 +323,10 @@ const CLIENT_ENHANCEMENT_SCRIPT = `<script>
       var btn=document.getElementById('gt-submit-btn');
       if(btn){btn.disabled=true;btn.textContent='Enviando solicitação...';}
     });
+
+    syncService();
+    syncUrgency();
+    goToStep(currentStep);
   }
 
   var copyBtn=document.getElementById('gt-copy-protocol-btn');
@@ -217,7 +375,7 @@ export function renderFacebookServiceRequestHtml(props: FacebookServiceRequestPr
         ? `Protocolo ${submitted.protocol} • Solicitação Recebida | GundjaTech`
         : 'Solicitar Serviço | GundjaTech';
     const pageDescription =
-        'Solicite sites profissionais, lojas virtuais, sistemas sob medida, tráfego pago ou cibersegurança com a GundjaTech. Protocolo imediato e resposta em até 4h úteis.';
+        'Solicite Negomil ERP, sites profissionais, lojas virtuais, sistemas sob medida, tráfego pago ou cibersegurança com a GundjaTech. Protocolo imediato e resposta em até 4h úteis.';
 
     const allOptions: ServiceOption[] = [
         ...services,
@@ -235,16 +393,27 @@ export function renderFacebookServiceRequestHtml(props: FacebookServiceRequestPr
         if (selectedSlug && s.slug.toLowerCase() === selectedSlug.toLowerCase()) return true;
         return false;
     });
+    const hasExplicitSelection = matchedIndex >= 0 || selectedErpModules.length > 0;
     const defaultIndex = matchedIndex >= 0 ? matchedIndex : 0;
     const defaultOption = allOptions[defaultIndex];
+    const isInitialErp = Boolean(
+        defaultOption &&
+            (String(defaultOption.category || '').toLowerCase() === 'erp' ||
+                String(defaultOption.slug || '').toLowerCase().includes('erp') ||
+                String(defaultOption.slug || '').toLowerCase().includes('negomil') ||
+                selectedErpModules.length > 0)
+    );
+
+    // Modo Contextual: se já veio de um serviço específico (?servico=...), inicia direto no Passo 2 (Escopo)
+    const initialStep = errorMessage ? 3 : hasExplicitSelection ? 2 : 1;
 
     const directWaHref = `https://wa.me/${encodeURIComponent(whatsappDigits)}?text=${encodeURIComponent(
-        'Olá equipe GundjaTech! Vim pelo Facebook e gostaria de solicitar um serviço.'
+        'Olá equipe GundjaTech! Gostaria de solicitar uma proposta personalizada.'
     )}`;
 
     const submittedWaHref = submitted
         ? `https://wa.me/${encodeURIComponent(whatsappDigits)}?text=${encodeURIComponent(
-              `Olá GundjaTech! Acabei de enviar minha solicitação pelo Facebook.\nProtocolo: ${submitted.protocol}${
+              `Olá GundjaTech! Acabei de enviar minha solicitação.\nProtocolo: ${submitted.protocol}${
                   submitted.serviceTitle ? `\nServiço: ${submitted.serviceTitle}` : ''
               }`
           )}`
@@ -254,20 +423,18 @@ export function renderFacebookServiceRequestHtml(props: FacebookServiceRequestPr
         .map((srv, idx) => {
             const isChecked = idx === defaultIndex;
             const iconSvg = getCategoryIconSvg(srv.category, srv.slug);
+            const group = resolveServiceGroup(srv);
             return `
-            <label class="gt-fb-srv-opt ${isChecked ? 'is-selected' : ''}">
+            <label class="gt-fb-srv-opt ${isChecked ? 'is-selected' : ''}" data-group="${group}">
               <input type="radio" name="service_choice" value="${escapeHtml(srv.slug)}" data-id="${srv.id ?? ''}" data-name="${escapeHtml(srv.name)}" data-category="${escapeHtml(srv.category || '')}" ${isChecked ? 'checked' : ''} required>
               <span class="gt-fb-srv-ic">${iconSvg}</span>
-              <span class="gt-fb-srv-txt">
-                <span class="gt-fb-srv-title">${escapeHtml(srv.name)}</span>
-                ${srv.summary ? `<span class="gt-fb-srv-sub">${escapeHtml(srv.summary)}</span>` : ''}
-              </span>
+              <span class="gt-fb-srv-title">${escapeHtml(srv.name)}</span>
             </label>`;
         })
         .join('\n');
 
     const errorBannerHtml = errorMessage
-        ? `<div class="cheio gt-auto-alert" role="alert" style="background:rgba(242,46,62,.15);border:1px solid rgba(242,46,62,.45);color:#fff;padding:12px 16px;border-radius:12px;font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:12px">
+        ? `<div class="gt-auto-alert" role="alert" style="background:rgba(220,38,38,.15);border:1px solid rgba(220,38,38,.45);color:#fff;padding:12px 16px;border-radius:12px;font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:12px">
              <span>${escapeHtml(errorMessage)}</span>
              <button type="button" onclick="this.closest('.gt-auto-alert').remove()" aria-label="Fechar aviso" style="background:none;border:none;color:#fff;font-size:18px;cursor:pointer">&times;</button>
            </div>`
@@ -303,123 +470,194 @@ export function renderFacebookServiceRequestHtml(props: FacebookServiceRequestPr
                <a href="/solicitar-servico" class="gt-fb-receipt-new">Enviar uma nova solicitação</a>
              </div>
            </div>`
-        : `<form id="gt-fb-service-form" action="/solicitar-servico" method="POST" enctype="multipart/form-data" class="form hm-form">
-             ${errorBannerHtml}
+        : `<form id="gt-fb-service-form" data-initial-step="${initialStep}" action="/solicitar-servico" method="POST" enctype="multipart/form-data" class="form hm-form">
+             <div class="gt-wiz-shell">
+               ${errorBannerHtml}
 
-             <input type="hidden" id="gt-service-id" name="service_id" value="${defaultOption?.id ?? ''}">
-             <input type="hidden" id="gt-service-name" name="service_name" value="${escapeHtml(defaultOption?.name || '')}">
-             <input type="hidden" name="origem" value="${escapeHtml(attribution.origem)}">
-             <input type="hidden" name="utm_source" value="${escapeHtml(attribution.utmSource || '')}">
-             <input type="hidden" name="utm_medium" value="${escapeHtml(attribution.utmMedium || '')}">
-             <input type="hidden" name="utm_campaign" value="${escapeHtml(attribution.utmCampaign || '')}">
-             <input type="hidden" name="utm_content" value="${escapeHtml(attribution.utmContent || '')}">
-             <input type="hidden" name="utm_term" value="${escapeHtml(attribution.utmTerm || '')}">
-             <input type="hidden" name="fbclid" value="${escapeHtml(attribution.fbclid || '')}">
-             <div class="gt-fb-hp" aria-hidden="true">
-               <label for="gt-website-hp">Não preencha este campo</label>
-               <input id="gt-website-hp" type="text" name="website_hp" tabindex="-1" autocomplete="off" value="">
+               <input type="hidden" id="gt-service-id" name="service_id" value="${defaultOption?.id ?? ''}">
+               <input type="hidden" id="gt-service-name" name="service_name" value="${escapeHtml(defaultOption?.name || '')}">
+               <input type="hidden" name="origem" value="${escapeHtml(attribution.origem)}">
+               <input type="hidden" name="utm_source" value="${escapeHtml(attribution.utmSource || '')}">
+               <input type="hidden" name="utm_medium" value="${escapeHtml(attribution.utmMedium || '')}">
+               <input type="hidden" name="utm_campaign" value="${escapeHtml(attribution.utmCampaign || '')}">
+               <input type="hidden" name="utm_content" value="${escapeHtml(attribution.utmContent || '')}">
+               <input type="hidden" name="utm_term" value="${escapeHtml(attribution.utmTerm || '')}">
+               <input type="hidden" name="fbclid" value="${escapeHtml(attribution.fbclid || '')}">
+               <div class="gt-fb-hp" aria-hidden="true">
+                 <label for="gt-website-hp">Não preencha este campo</label>
+                 <input id="gt-website-hp" type="text" name="website_hp" tabindex="-1" autocomplete="off" value="">
+               </div>
+
+               <div class="gt-wiz-head">
+                 <div class="gt-wiz-steps" role="navigation" aria-label="Etapas da solicitação">
+                   <button type="button" class="gt-wiz-step-btn ${initialStep === 1 ? 'is-active' : initialStep > 1 ? 'is-done' : ''}" data-go-step="1">
+                     <span class="gt-wiz-step-num">1</span><span>Serviço</span>
+                   </button>
+                   <button type="button" class="gt-wiz-step-btn ${initialStep === 2 ? 'is-active' : initialStep > 2 ? 'is-done' : ''}" data-go-step="2">
+                     <span class="gt-wiz-step-num">2</span><span>Escopo</span>
+                   </button>
+                   <button type="button" class="gt-wiz-step-btn ${initialStep === 3 ? 'is-active' : ''}" data-go-step="3">
+                     <span class="gt-wiz-step-num">3</span><span>Contato</span>
+                   </button>
+                 </div>
+                 <div class="gt-wiz-progress" aria-hidden="true">
+                   <div id="gt-wiz-progress-bar" class="gt-wiz-progress-bar" style="width:${initialStep === 1 ? '33%' : initialStep === 2 ? '67%' : '100%'}"></div>
+                 </div>
+               </div>
+
+               <div id="gt-wiz-step-err" class="gt-wiz-err gt-fb-hidden" role="alert"></div>
+
+               <!-- PASSO 1: ESCOLHA DO SERVIÇO -->
+               <div class="gt-wiz-panel ${initialStep === 1 ? '' : 'is-hidden'}" data-step="1">
+                 <div class="gt-wiz-title-row">
+                   <h2>O que você precisa hoje?</h2>
+                   <small>Passo 1 de 3</small>
+                 </div>
+
+                 <div class="gt-wiz-cats" role="group" aria-label="Filtrar serviços por área">
+                   <button type="button" class="gt-wiz-cat-btn is-active" data-cat="all">Todos</button>
+                   <button type="button" class="gt-wiz-cat-btn" data-cat="erp">Negomil ERP &amp; TI</button>
+                   <button type="button" class="gt-wiz-cat-btn" data-cat="web">Sites &amp; Sistemas</button>
+                   <button type="button" class="gt-wiz-cat-btn" data-cat="mkt">Marketing &amp; Tráfego</button>
+                 </div>
+
+                 <div class="gt-fb-srv-grid" role="radiogroup" aria-label="Serviço desejado">
+                   ${serviceCardsHtml}
+                 </div>
+
+                 <label id="gt-custom-service-wrap" class="campo ${defaultOption?.slug === 'outro-servico' ? '' : 'gt-fb-hidden'}">Qual serviço ou solução você precisa?*
+                   <input id="gt-custom-service-input" type="text" name="custom_service_title" maxlength="140" placeholder="Ex.: Integração de WhatsApp, equipamentos de informática, automação...">
+                 </label>
+
+                 <div class="gt-wiz-actions">
+                   <button type="button" class="gt-wiz-next-btn" data-next-step="2">
+                     <span>Continuar para escopo</span>
+                     <svg><use href="#i-seta"/></svg>
+                   </button>
+                 </div>
+               </div>
+
+               <!-- PASSO 2: DETALHES DO ESCOPO (CONTEXTUAL) -->
+               <div class="gt-wiz-panel ${initialStep === 2 ? '' : 'is-hidden'}" data-step="2">
+                 <div class="gt-wiz-selected-bar">
+                   <div class="gt-wiz-selected-meta">
+                     <small>Serviço selecionado</small>
+                     <strong class="js-wiz-selected-name">${escapeHtml(defaultOption?.name || 'Serviço')}</strong>
+                   </div>
+                   <button type="button" class="gt-wiz-change-btn" data-prev-step="1">Trocar</button>
+                 </div>
+
+                 <div id="gt-erp-options-wrap" class="gt-fb-erp-box ${isInitialErp ? '' : 'gt-fb-hidden'}">
+                   <div class="gt-fb-label-row">
+                     <span>Módulos Negomil ERP desejados</span>
+                     <small>Sob consulta</small>
+                   </div>
+                   <div class="gt-fb-erp-mods">
+                     ${NEGOMIL_ERP_MODULES.map((m) => {
+                         const checked = selectedErpModules.includes(m.slug);
+                         return `<label class="gt-fb-erp-chip">
+                           <input type="checkbox" name="erp_modules" value="${escapeHtml(m.name)}" ${checked ? 'checked' : ''}>
+                           <span>${escapeHtml(m.name)}</span>
+                         </label>`;
+                     }).join('')}
+                   </div>
+                   <div class="gt-fb-erp-row">
+                     <label class="campo">Modalidade desejada
+                       <select name="erp_service_type">
+                         <option value="Implementação completa (Instalação + Ativação)">Implementação completa</option>
+                         <option value="Formação de equipa / utilizadores">Formação de equipa</option>
+                         <option value="Suporte técnico contínuo / manutenção">Suporte contínuo</option>
+                         <option value="Consultoria em informática + ERP">Consultoria TI + ERP</option>
+                       </select>
+                     </label>
+                     <label class="campo">Nº de postos / utilizadores
+                       <input type="text" name="erp_users_count" maxlength="30" placeholder="Ex.: 1 a 5 postos">
+                     </label>
+                   </div>
+                 </div>
+
+                 <div id="gt-urgency-wrap" class="campo ${isInitialErp ? 'gt-fb-hidden' : ''}">
+                   <span>Prazo desejado</span>
+                   <div class="gt-fb-urg-grid" role="radiogroup" aria-label="Prazo desejado">
+                     <label class="gt-fb-urg-pill">
+                       <input type="radio" name="urgency" value="urgente">
+                       <span>Urgente (esta semana)</span>
+                     </label>
+                     <label class="gt-fb-urg-pill is-selected">
+                       <input type="radio" name="urgency" value="30_dias" checked>
+                       <span>Em até 30 dias</span>
+                     </label>
+                     <label class="gt-fb-urg-pill">
+                       <input type="radio" name="urgency" value="1_3_meses">
+                       <span>Em 1 a 3 meses</span>
+                     </label>
+                     <label class="gt-fb-urg-pill">
+                       <input type="radio" name="urgency" value="pesquisando">
+                       <span>Só cotando valores</span>
+                     </label>
+                   </div>
+                 </div>
+
+                 <label class="campo">Conte brevemente o que você precisa*
+                   <textarea name="description" rows="3" maxlength="3000" placeholder="Ex.: objetivo principal, ramo da empresa, funcionalidades ou dúvidas..." required></textarea>
+                 </label>
+
+                 <label class="hm-anexo" style="margin:0">
+                   <input type="file" name="attachment" class="js-anexo" accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx,.zip,.txt">
+                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m21 11-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7"/></svg>
+                   <span class="js-anexo-nome">Anexar briefing (opcional)</span>
+                 </label>
+
+                 <div class="gt-wiz-actions">
+                   <button type="button" class="gt-wiz-back-btn" data-prev-step="1">&larr; Voltar</button>
+                   <button type="button" class="gt-wiz-next-btn" data-next-step="3">
+                     <span>Continuar para contato</span>
+                     <svg><use href="#i-seta"/></svg>
+                   </button>
+                 </div>
+               </div>
+
+               <!-- PASSO 3: DADOS DE CONTATO -->
+               <div class="gt-wiz-panel ${initialStep === 3 ? '' : 'is-hidden'}" data-step="3">
+                 <div class="gt-wiz-selected-bar">
+                   <div class="gt-wiz-selected-meta">
+                     <small id="gt-wiz-summary-sub">Proposta sob medida</small>
+                     <strong class="js-wiz-selected-name">${escapeHtml(defaultOption?.name || 'Serviço')}</strong>
+                   </div>
+                   <button type="button" class="gt-wiz-change-btn" data-prev-step="2">Editar</button>
+                 </div>
+
+                 <div class="gt-wiz-title-row">
+                   <h2>Para quem enviamos a proposta?</h2>
+                   <small>Passo 3 de 3</small>
+                 </div>
+
+                 <div class="gt-wiz-grid-2">
+                   <label class="campo">Nome completo*
+                     <input type="text" name="contact_name" autocomplete="name" maxlength="120" value="${escapeHtml(user?.name || '')}" placeholder="Ex.: Maria Silva" required>
+                   </label>
+
+                   <label class="campo">WhatsApp / Telefone*
+                     <input type="tel" name="phone" autocomplete="tel" maxlength="32" value="${escapeHtml(user?.phone || '')}" placeholder="+244 / +55" required>
+                   </label>
+
+                   <label class="campo">Seu e-mail*
+                     <input type="email" name="email" autocomplete="email" maxlength="160" value="${escapeHtml(user?.email || '')}" placeholder="voce@empresa.com" required>
+                   </label>
+
+                   <label class="campo">Empresa ou negócio
+                     <input type="text" name="company_name" autocomplete="organization" maxlength="120" placeholder="Opcional">
+                   </label>
+                 </div>
+
+                 <div class="gt-wiz-actions">
+                   <button type="button" class="gt-wiz-back-btn" data-prev-step="2">&larr; Voltar</button>
+                   <button type="submit" id="gt-submit-btn" class="btn">Enviar e gerar protocolo <svg><use href="#i-seta"/></svg></button>
+                 </div>
+
+                 <p class="hm-lgpd" style="margin:0">Protocolo gerado na hora · Seus dados são usados só para responder à sua solicitação.</p>
+               </div>
              </div>
-
-             <div class="cheio">
-               <div class="gt-fb-label-row">
-                 <span>1. Escolha o serviço desejado*</span>
-                 <small>Orçamento gratuito</small>
-               </div>
-               <div class="gt-fb-srv-grid" role="radiogroup" aria-label="Serviço desejado">
-                 ${serviceCardsHtml}
-               </div>
-             </div>
-
-             <label id="gt-custom-service-wrap" class="campo cheio ${defaultOption?.slug === 'outro-servico' ? '' : 'gt-fb-hidden'}">Qual serviço ou solução você precisa?*
-               <input id="gt-custom-service-input" type="text" name="custom_service_title" maxlength="140" placeholder="Ex.: Integração de WhatsApp, equipamentos de informática, automação...">
-             </label>
-
-             <div id="gt-erp-options-wrap" class="cheio gt-fb-erp-box ${
-                 defaultOption && (String(defaultOption.category || '').toLowerCase() === 'erp' || String(defaultOption.slug || '').toLowerCase().includes('erp') || selectedErpModules.length > 0)
-                     ? ''
-                     : 'gt-fb-hidden'
-             }">
-               <div class="gt-fb-label-row" style="margin-bottom:0">
-                 <span>Módulos Negomil ERP desejados (opcional)</span>
-                 <small>Sob consulta</small>
-               </div>
-               <div class="gt-fb-erp-mods">
-                 ${NEGOMIL_ERP_MODULES.map((m) => {
-                     const checked = selectedErpModules.includes(m.slug);
-                     return `<label class="gt-fb-erp-chip">
-                       <input type="checkbox" name="erp_modules" value="${escapeHtml(m.name)}" ${checked ? 'checked' : ''}>
-                       <span>${escapeHtml(m.name)}</span>
-                     </label>`;
-                 }).join('')}
-               </div>
-               <div class="gt-fb-erp-row">
-                 <label class="campo" style="margin:0">Modalidade desejada
-                   <select name="erp_service_type" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:#05060F;color:#fff;font-size:13px">
-                     <option value="Implementação completa (Instalação + Ativação)">Implementação completa</option>
-                     <option value="Formação de equipa / utilizadores">Formação de equipa</option>
-                     <option value="Suporte técnico contínuo / manutenção">Suporte contínuo</option>
-                     <option value="Consultoria em informática + ERP">Consultoria TI + ERP</option>
-                   </select>
-                 </label>
-                 <label class="campo" style="margin:0">Nº de postos / utilizadores
-                   <input type="text" name="erp_users_count" maxlength="30" placeholder="Ex.: 1 a 5 postos">
-                 </label>
-               </div>
-             </div>
-
-             <label class="campo">Nome completo*
-               <input type="text" name="contact_name" autocomplete="name" maxlength="120" value="${escapeHtml(user?.name || '')}" placeholder="Ex.: Maria Silva" required>
-             </label>
-
-             <label class="campo">WhatsApp / Telefone*
-               <input type="tel" name="phone" autocomplete="tel" maxlength="32" value="${escapeHtml(user?.phone || '')}" placeholder="+244 / +55" required>
-             </label>
-
-             <label class="campo">Seu e-mail*
-               <input type="email" name="email" autocomplete="email" maxlength="160" value="${escapeHtml(user?.email || '')}" placeholder="voce@exemplo.com" required>
-             </label>
-
-             <label class="campo">Empresa ou negócio
-               <input type="text" name="company_name" autocomplete="organization" maxlength="120" placeholder="Opcional">
-             </label>
-
-             <div class="campo cheio">
-               Prazo desejado
-               <div class="gt-fb-urg-grid" role="radiogroup" aria-label="Prazo desejado">
-                 <label class="gt-fb-urg-pill">
-                   <input type="radio" name="urgency" value="urgente">
-                   <span>Urgente (esta semana)</span>
-                 </label>
-                 <label class="gt-fb-urg-pill is-selected">
-                   <input type="radio" name="urgency" value="30_dias" checked>
-                   <span>Em até 30 dias</span>
-                 </label>
-                 <label class="gt-fb-urg-pill">
-                   <input type="radio" name="urgency" value="1_3_meses">
-                   <span>Em 1 a 3 meses</span>
-                 </label>
-                 <label class="gt-fb-urg-pill">
-                   <input type="radio" name="urgency" value="pesquisando">
-                   <span>Só cotando valores</span>
-                 </label>
-               </div>
-             </div>
-
-             <label class="campo cheio">Conte brevemente o que você precisa*
-               <textarea name="description" rows="4" maxlength="3000" placeholder="Conte um pouco sobre o projeto, objetivo, funcionalidades ou referências" required></textarea>
-             </label>
-
-             <div class="cheio hm-form-acoes">
-               <label class="hm-anexo">
-                 <input type="file" name="attachment" class="js-anexo" accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx,.zip,.txt">
-                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m21 11-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7"/></svg>
-                 <span class="js-anexo-nome">Anexar briefing (opcional)</span>
-               </label>
-
-               <button type="submit" id="gt-submit-btn" class="btn">Enviar solicitação <svg><use href="#i-seta"/></svg></button>
-             </div>
-
-             <p class="cheio hm-lgpd">Seus dados são usados só para responder à sua solicitação (LGPD).</p>
            </form>`;
 
     const contentHtml = `${SCOPED_LP_STYLES}
@@ -435,7 +673,7 @@ export function renderFacebookServiceRequestHtml(props: FacebookServiceRequestPr
       <p>${
           submitted
               ? 'Seu pedido já foi registrado no sistema da GundjaTech. Acompanhe o andamento online ou agilize direto pelo WhatsApp.'
-              : 'Escolha o serviço desejado e conte o que você precisa. Geramos um protocolo imediato e um diretor da GundjaTech responde em até 4 horas úteis.'
+              : 'Em 3 passos rápidos você escolhe a solução, detalha o essencial e recebe seu protocolo na hora. Retornamos em até 4 horas úteis.'
       }</p>
 
       <p class="ct-prova"><span>★★★★★</span> <b>5.0</b> no Google · 500+ projetos entregues · 15 anos de experiência</p>
@@ -460,14 +698,6 @@ export function renderFacebookServiceRequestHtml(props: FacebookServiceRequestPr
           </a>
         </li>
       </ul>
-
-      <div class="gt-fb-cases-strip" aria-label="Clientes e projetos GundjaTech">
-        <span class="gt-fb-case-pill">KLASSE</span>
-        <span class="gt-fb-case-pill">Instituto Paraíso do Saber</span>
-        <span class="gt-fb-case-pill">Cotech Contabilidade</span>
-        <span class="gt-fb-case-pill">Laurinita Distribuidora</span>
-        <span class="gt-fb-case-pill">RACHI</span>
-      </div>
     </div>
 
     ${rightColumnHtml}
@@ -510,7 +740,7 @@ export function renderFacebookServiceRequestHtml(props: FacebookServiceRequestPr
         <header>
           <span class="sb-ordem">Atendimento Global</span>
           <h3><a href="${directWaHref}" target="_blank" rel="noopener noreferrer">WhatsApp ${escapeHtml(whatsappDisplay)}</a></h3>
-          <p>Atendemos empresas no Brasil, Angola, Portugal, África do Sul e exterior, em português e inglês.</p>
+          <p>Atendemos empresas em Angola, Brasil, Portugal, África do Sul e exterior, em português e inglês.</p>
         </header>
       </article>
     </div>
