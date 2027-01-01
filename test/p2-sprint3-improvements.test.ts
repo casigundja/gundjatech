@@ -180,4 +180,50 @@ describe('Auditoria Sprint 3 (P2/P3) — Site Público, Dashboard Real, Responsi
         expect(campHtml).toContain('Google Ads');
         expect(campHtml).toContain('Pausada');
     });
+
+    it('Identidade Visual Oficial & UX: elimina azul legado/petróleo no site público, unifica rodapé Angola, dock e links', async () => {
+        const publicCssFiles = [
+            'public/css/sinnapse.css',
+            'public/css/sinnapse-criacao.css',
+            'public/css/sinnapse-ciber.css',
+            'public/css/sinnapse-interna.css',
+            'public/css/sinnapse-cases.css',
+            'public/css/sinnapse-servicos.css',
+            'public/css/gt-auth.css'
+        ];
+        for (const rel of publicCssFiles) {
+            const css = fs.readFileSync(rel, 'utf8');
+            expect(css, `${rel} não deve conter azul elétrico legado #121AFF`).not.toMatch(/#121AFF|#0B10C9/i);
+            expect(css, `${rel} não deve conter azul petróleo #063B5C/#16749A`).not.toMatch(/#063B5C|#16749A/i);
+        }
+
+        const homeRes = await app.request('https://gundjatech.com/');
+        expect(homeRes.status).toBe(200);
+        const homeHtml = await homeRes.text();
+        expect(homeHtml).toContain('<meta name="theme-color" content="#05060F">');
+        expect(homeHtml).toContain('WhatsApp Angola +244 935 229 296');
+        expect(homeHtml).toContain('© 2027 GundjaTech');
+        expect(homeHtml).not.toContain('href="https://www.linkedin.com/" aria-label="LinkedIn"');
+        expect(homeHtml).toContain('href="/solicitar-servico?servico=seo" data-servico="SEO"');
+        expect(homeHtml).toContain('href="/solicitar-servico?servico=design" data-servico="Design"');
+        expect(homeHtml).toContain('href="/solicitar-servico?servico=marketing-digital" data-servico="Marketing digital"');
+
+        const aboutRes = await app.request('https://gundjatech.com/sobre');
+        expect(aboutRes.status).toBe(200);
+        const aboutHtml = await aboutRes.text();
+        expect(aboutHtml).toContain('WhatsApp Angola +244 935 229 296');
+        expect(aboutHtml).toMatch(/id="menu-mais"[\s\S]{0,600}\/negomil-erp/);
+
+        const quoteRes = await app.request('https://gundjatech.com/solicitar-orcamento');
+        expect(quoteRes.status).toBe(200);
+        const quoteHtml = await quoteRes.text();
+        expect(quoteHtml).not.toContain('#063B5C');
+        expect(quoteHtml).not.toContain('#16749A');
+
+        const loginRes = await app.request('https://gundjatech.com/login');
+        expect(loginRes.status).toBe(200);
+        const loginHtml = await loginRes.text();
+        expect(loginHtml).toContain('/css/gt-auth.css?v=12');
+        expect(loginHtml).not.toContain('#063B5C');
+    });
 });

@@ -80,38 +80,38 @@ const SCOPED_LP_STYLES = `<style>
 .gt-fb-label-row small{font-size:11.5px;color:#A9B1CC;font-weight:500}
 .gt-fb-srv-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .gt-fb-srv-opt{position:relative;display:flex;align-items:flex-start;gap:10px;padding:11px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#fff;cursor:pointer;transition:border-color .18s,background .18s,box-shadow .18s;user-select:none}
-.gt-fb-srv-opt:hover{border-color:rgba(242,194,48,.55);background:rgba(255,255,255,.08)}
+.gt-fb-srv-opt:hover{border-color:rgba(228,163,24,.55);background:rgba(255,255,255,.08)}
 .gt-fb-srv-opt input[type=radio]{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
-.gt-fb-srv-opt:has(input:checked),.gt-fb-srv-opt.is-selected{border-color:#F2C230;background:rgba(242,194,48,.14);box-shadow:0 0 0 1px rgba(242,194,48,.45)}
-.gt-fb-srv-ic{width:32px;height:32px;border-radius:9px;background:rgba(255,255,255,.08);color:#F6CD63;display:inline-flex;align-items:center;justify-content:center;flex:none;transition:background .18s,color .18s}
+.gt-fb-srv-opt:has(input:checked),.gt-fb-srv-opt.is-selected{border-color:#E4A318;background:rgba(228,163,24,.14);box-shadow:0 0 0 1px rgba(228,163,24,.45)}
+.gt-fb-srv-ic{width:32px;height:32px;border-radius:9px;background:rgba(255,255,255,.08);color:#F5CA5C;display:inline-flex;align-items:center;justify-content:center;flex:none;transition:background .18s,color .18s}
 .gt-fb-srv-ic svg{width:17px;height:17px}
-.gt-fb-srv-opt:has(input:checked) .gt-fb-srv-ic,.gt-fb-srv-opt.is-selected .gt-fb-srv-ic{background:#F2C230;color:#063B5C}
+.gt-fb-srv-opt:has(input:checked) .gt-fb-srv-ic,.gt-fb-srv-opt.is-selected .gt-fb-srv-ic{background:#E4A318;color:#05060F}
 .gt-fb-srv-txt{min-width:0;flex:1}
 .gt-fb-srv-title{display:block;font-size:12.5px;font-weight:700;line-height:1.25;color:#fff}
 .gt-fb-srv-sub{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:11px;line-height:1.35;color:#A9B1CC;margin-top:2px}
 .gt-fb-urg-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
-.gt-fb-urg-pill{position:relative;display:flex;align-items:center;justify-content:center;text-align:center;min-height:40px;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.04);color:#E7F0F5;font-size:12px;font-weight:600;cursor:pointer;transition:border-color .18s,background .18s,color .18s}
+.gt-fb-urg-pill{position:relative;display:flex;align-items:center;justify-content:center;text-align:center;min-height:40px;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.04);color:#D4D8E8;font-size:12px;font-weight:600;cursor:pointer;transition:border-color .18s,background .18s,color .18s}
 .gt-fb-urg-pill input{position:absolute;opacity:0;width:1px;height:1px}
-.gt-fb-urg-pill:hover{border-color:rgba(242,194,48,.55)}
-.gt-fb-urg-pill:has(input:checked),.gt-fb-urg-pill.is-selected{background:#F2C230;border-color:#F2C230;color:#063B5C;font-weight:800}
-.gt-fb-erp-box{padding:14px;border-radius:14px;background:rgba(22,116,154,.14);border:1px solid rgba(242,194,48,.38);display:grid;gap:12px}
+.gt-fb-urg-pill:hover{border-color:rgba(228,163,24,.55)}
+.gt-fb-urg-pill:has(input:checked),.gt-fb-urg-pill.is-selected{background:#E4A318;border-color:#E4A318;color:#05060F;font-weight:800}
+.gt-fb-erp-box{padding:14px;border-radius:14px;background:rgba(92,61,4,.22);border:1px solid rgba(228,163,24,.38);display:grid;gap:12px}
 .gt-fb-erp-mods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.gt-fb-erp-chip{position:relative;display:flex;align-items:center;gap:6px;padding:7px 9px;border-radius:9px;border:1px solid rgba(255,255,255,.16);background:rgba(6,59,92,.55);color:#E7F0F5;font-size:11.5px;font-weight:600;cursor:pointer;user-select:none}
-.gt-fb-erp-chip input{accent-color:#F2C230;width:14px;height:14px;margin:0}
-.gt-fb-erp-chip:has(input:checked){border-color:#F2C230;background:rgba(242,194,48,.18);color:#FFFFFF;font-weight:700}
+.gt-fb-erp-chip{position:relative;display:flex;align-items:center;gap:6px;padding:7px 9px;border-radius:9px;border:1px solid rgba(255,255,255,.16);background:rgba(5,6,15,.65);color:#D4D8E8;font-size:11.5px;font-weight:600;cursor:pointer;user-select:none}
+.gt-fb-erp-chip input{accent-color:#E4A318;width:14px;height:14px;margin:0}
+.gt-fb-erp-chip:has(input:checked){border-color:#E4A318;background:rgba(228,163,24,.20);color:#FFFFFF;font-weight:700}
 .gt-fb-erp-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 @media (max-width:600px){.gt-fb-erp-mods,.gt-fb-erp-row{grid-template-columns:1fr 1fr}}
-.gt-fb-copy-btn{border:1px solid rgba(242,194,48,.5);background:rgba(242,194,48,.12);color:#F2C230;font-size:11.5px;font-weight:700;padding:5px 11px;border-radius:999px;cursor:pointer;transition:background .16s,color .16s}
-.gt-fb-copy-btn:hover{background:#F2C230;color:#063B5C}
+.gt-fb-copy-btn{border:1px solid rgba(228,163,24,.5);background:rgba(228,163,24,.14);color:#F5CA5C;font-size:11.5px;font-weight:700;padding:5px 11px;border-radius:999px;cursor:pointer;transition:background .16s,color .16s}
+.gt-fb-copy-btn:hover{background:#E4A318;color:#05060F}
 .gt-fb-receipt-actions{margin-top:18px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.gt-fb-receipt-wa{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:999px;background:#25D366;color:#fff!important;font-size:.86rem;font-weight:800;text-decoration:none!important;transition:background .16s,transform .16s}
+.gt-fb-receipt-wa{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:999px;background:#25D366;color:#05060F!important;font-size:.86rem;font-weight:800;text-decoration:none!important;transition:background .16s,transform .16s}
 .gt-fb-receipt-wa:hover{background:#1EBE5A;transform:translateY(-1px)}
 .gt-fb-receipt-wa svg{width:17px;height:17px}
-.gt-fb-receipt-new{font-size:12.5px;color:#B8D4E6;text-decoration:underline;margin-top:14px;display:inline-block}
-.gt-fb-receipt-new:hover{color:#F2C230}
+.gt-fb-receipt-new{font-size:12.5px;color:#D4D8E8;text-decoration:underline;margin-top:14px;display:inline-block}
+.gt-fb-receipt-new:hover{color:#F5CA5C}
 .garantias.ct-canais .g-card.ct-card.gt-fb-step-card h3{white-space:normal;line-height:1.3;margin-top:14px}
 .gt-fb-cases-strip{margin-top:24px;display:flex;flex-wrap:wrap;gap:8px;max-width:440px}
-.gt-fb-case-pill{font-size:11.5px;font-weight:600;color:#E7F0F5;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);padding:5px 11px;border-radius:999px}
+.gt-fb-case-pill{font-size:11.5px;font-weight:600;color:#D4D8E8;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);padding:5px 11px;border-radius:999px}
 @media (max-width:600px){
   .gt-fb-srv-grid,.gt-fb-urg-grid{grid-template-columns:1fr}
   .hm-form{padding:22px 18px}
@@ -354,7 +354,7 @@ export function renderFacebookServiceRequestHtml(props: FacebookServiceRequestPr
                </div>
                <div class="gt-fb-erp-row">
                  <label class="campo" style="margin:0">Modalidade desejada
-                   <select name="erp_service_type" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:#04263D;color:#fff;font-size:13px">
+                   <select name="erp_service_type" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:#05060F;color:#fff;font-size:13px">
                      <option value="Implementação completa (Instalação + Ativação)">Implementação completa</option>
                      <option value="Formação de equipa / utilizadores">Formação de equipa</option>
                      <option value="Suporte técnico contínuo / manutenção">Suporte contínuo</option>
@@ -372,7 +372,7 @@ export function renderFacebookServiceRequestHtml(props: FacebookServiceRequestPr
              </label>
 
              <label class="campo">WhatsApp / Telefone*
-               <input type="tel" name="phone" autocomplete="tel" maxlength="32" value="${escapeHtml(user?.phone || '')}" placeholder="+55 (11) 90000-0000" required>
+               <input type="tel" name="phone" autocomplete="tel" maxlength="32" value="${escapeHtml(user?.phone || '')}" placeholder="+244 / +55" required>
              </label>
 
              <label class="campo">Seu e-mail*

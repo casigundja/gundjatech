@@ -2275,7 +2275,7 @@ dialog.janela::backdrop {
     color: #0B0C1A;
     border-radius: 22px;
     padding: 32px;
-    box-shadow: 0 30px 80px rgba(18, 26, 255, .18)
+    box-shadow: 0 30px 80px rgba(228, 163, 24, .18)
 }
 
 .contato-card .form .campo {
@@ -2307,8 +2307,8 @@ dialog.janela::backdrop {
 .contato-card .form .campo input:focus,
 .contato-card .form .campo textarea:focus {
     background: #fff;
-    border-color: #121AFF;
-    box-shadow: 0 0 0 3px rgba(18, 26, 255, .14)
+    border-color: #E4A318;
+    box-shadow: 0 0 0 3px rgba(228, 163, 24, .14)
 }
 
 .contato-card .form .orcamento legend {
@@ -2322,27 +2322,27 @@ dialog.janela::backdrop {
 }
 
 .contato-card .form .orcamento span:hover {
-    border-color: #121AFF
+    border-color: #E4A318
 }
 
 .contato-card .form .orcamento input:checked+span {
-    background: #121AFF;
-    border-color: #121AFF;
+    background: #E4A318;
+    border-color: #E4A318;
     color: #fff
 }
 
 .contato-card .form .orcamento input:focus-visible+span {
-    outline: 2px solid #121AFF;
+    outline: 2px solid #E4A318;
     outline-offset: 2px
 }
 
 .contato-card .form .ok {
     color: #0B0C1A;
-    border-color: #121AFF
+    border-color: #E4A318
 }
 
 .contato-card .form .form-erro {
-    color: #0B10C9
+    color: #C68B0E
 }
 
 @media (max-width:760px) {
@@ -3780,15 +3780,15 @@ html[lang="pt-PT"] .orcamento {
 }
 
 :root {
-    --azul: #121AFF;
+    --azul: #E4A318;
     --eletrico: #0A10C2;
-    --vermelho: #121AFF;
+    --vermelho: #E4A318;
     --roxo: #AE00FF;
     --cinza: #DCDDDE
 }
 
 .btn {
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 8px 24px rgba(18, 26, 255, .35)
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 8px 24px rgba(228, 163, 24, .35)
 }
 
 .topo-fixo {
@@ -3869,11 +3869,11 @@ html[lang="pt-PT"] .orcamento {
 }
 
 .vitrine-topo .vitrine-tela {
-    box-shadow: 0 60px 120px -30px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .08) inset, 0 0 80px rgba(18, 26, 255, .35)
+    box-shadow: 0 60px 120px -30px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .08) inset, 0 0 80px rgba(228, 163, 24, .35)
 }
 
 .case:nth-child(1) {
-    background: #121AFF;
+    background: #E4A318;
     color: #fff
 }
 
@@ -3890,7 +3890,7 @@ html[lang="pt-PT"] .orcamento {
 }
 
 .case:nth-child(4) {
-    background: linear-gradient(135deg, #000 0%, #121AFF 140%);
+    background: linear-gradient(135deg, #000 0%, #5C3D04 140%);
     color: #fff
 }
 
@@ -3918,7 +3918,7 @@ html[lang="pt-PT"] .orcamento {
 }
 
 .case:nth-child(3) .case-seg {
-    color: #121AFF
+    color: #E4A318
 }
 
 .case:nth-child(4) .case-seg {
@@ -3981,7 +3981,7 @@ html[lang="pt-PT"] .orcamento {
     width: 13px;
     height: 13px;
     border-radius: 50%;
-    background: #121AFF;
+    background: #E4A318;
     border: 2px solid #fff;
     animation: pulsa 1.8s ease-in-out infinite
 }
@@ -4080,7 +4080,7 @@ html[lang="pt-PT"] .orcamento {
     width: 38px;
     height: 38px;
     border-radius: 50%;
-    background: #121AFF;
+    background: #E4A318;
     display: grid;
     place-items: center;
     flex: none
@@ -4150,7 +4150,7 @@ html[lang="pt-PT"] .orcamento {
 }
 
 .msg-eu {
-    background: #121AFF;
+    background: #E4A318;
     color: #fff;
     margin-left: auto;
     border-bottom-right-radius: 4px
@@ -4202,9 +4202,9 @@ html[lang="pt-PT"] .orcamento {
 
 .chat-opcoes button,
 .chat-opcoes a {
-    border: 1px solid #121AFF;
+    border: 1px solid #E4A318;
     background: #fff;
-    color: #121AFF;
+    color: #E4A318;
     border-radius: 999px;
     padding: 8px 12px;
     font-size: 12px;
@@ -4218,7 +4218,7 @@ html[lang="pt-PT"] .orcamento {
 
 .chat-opcoes button:hover,
 .chat-opcoes a:hover {
-    background: #121AFF;
+    background: #E4A318;
     color: #fff
 }
 
@@ -4247,7 +4247,7 @@ html[lang="pt-PT"] .orcamento {
 
 .chat-form input:focus {
     outline: none;
-    border-color: #121AFF
+    border-color: #E4A318
 }
 
 .chat-form button {
@@ -4255,7 +4255,7 @@ html[lang="pt-PT"] .orcamento {
     height: 42px;
     border-radius: 50%;
     border: 0;
-    background: #121AFF;
+    background: #E4A318;
     color: #fff;
     display: grid;
     place-items: center;
@@ -4276,7 +4276,7 @@ dialog.cadastro {
 .cadastro-topo {
     position: relative;
     height: 150px;
-    background: radial-gradient(60% 120% at 30% 100%, #121AFF 0%, transparent 70%), radial-gradient(50% 100% at 90% 0%, #AE00FF 0%, transparent 70%), #000;
+    background: radial-gradient(60% 120% at 30% 100%, #5C3D04 0%, transparent 70%), radial-gradient(50% 100% at 90% 0%, #B87A0B 0%, transparent 70%), #000;
     overflow: hidden
 }
 
@@ -4343,7 +4343,7 @@ dialog.cadastro {
 
 .cad-tela b:nth-of-type(1) {
     width: 70%;
-    background: #121AFF
+    background: #E4A318
 }
 
 .cad-tela b:nth-of-type(2) {
@@ -4371,14 +4371,14 @@ dialog.cadastro {
     position: absolute;
     right: 76px;
     top: 22px;
-    background: #121AFF;
+    background: #E4A318;
     color: #fff;
     font-weight: 800;
     font-size: 13px;
     padding: 8px 12px;
     border-radius: 10px;
     transform: rotate(8deg);
-    box-shadow: 0 10px 24px rgba(18,26,255, .45)
+    box-shadow: 0 10px 24px rgba(228, 163, 24, .45)
 }
 
 .cadastro .form {
@@ -4387,7 +4387,7 @@ dialog.cadastro {
 
 .cad-tag {
     display: inline-block;
-    background: #121AFF;
+    background: #E4A318;
     color: #fff;
     font-size: 11px;
     font-weight: 700;
@@ -4713,9 +4713,9 @@ dialog.cadastro {
 
 dialog.cadastro,
 dialog.janela {
-    background: #121AFF;
+    background: #E4A318;
     color: #fff;
-    box-shadow: 0 40px 120px rgba(18, 26, 255, .45), 0 30px 80px rgba(0, 0, 0, .5)
+    box-shadow: 0 40px 120px rgba(228, 163, 24, .45), 0 30px 80px rgba(0, 0, 0, .5)
 }
 
 dialog.janela::backdrop {
@@ -4770,7 +4770,7 @@ dialog.janela::backdrop {
 }
 
 .cad-direita {
-    background: linear-gradient(180deg, #121AFF 0%, #0E15E0 100%)
+    background: linear-gradient(180deg, #E4A318 0%, #B87A0B 100%)
 }
 
 .cadastro .campo,
@@ -4806,7 +4806,7 @@ dialog.janela::backdrop {
 }
 
 .cadastro .btn-brilho::after {
-    background: linear-gradient(100deg, transparent, rgba(18, 26, 255, .18), transparent)
+    background: linear-gradient(100deg, transparent, rgba(228, 163, 24, .18), transparent)
 }
 
 .cad-lgpd {
@@ -4851,22 +4851,22 @@ dialog.janela::backdrop {
 
 .topo-fixo .btn-pequeno,
 .hero .hero-form .btn {
-    background: #121AFF;
-    box-shadow: 0 10px 26px rgba(18,26,255, .38)
+    background: #E4A318;
+    box-shadow: 0 10px 26px rgba(228, 163, 24, .38)
 }
 
 .topo-fixo .btn-pequeno:hover,
 .hero .hero-form .btn:hover {
-    background: #0B10C9
+    background: #C68B0E
 }
 
 .dock .destaque {
-    background: #121AFF;
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2), 0 8px 22px rgba(18,26,255, .35)
+    background: #E4A318;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2), 0 8px 22px rgba(228, 163, 24, .35)
 }
 
 .dock .destaque:hover {
-    background: #0B10C9
+    background: #C68B0E
 }
 
 .legal {
@@ -4887,8 +4887,8 @@ dialog.janela::backdrop {
 }
 
 .redes-rodape a:hover {
-    background: #121AFF;
-    border-color: #121AFF
+    background: #E4A318;
+    border-color: #E4A318
 }
 
 .redes-rodape svg {
@@ -5072,7 +5072,7 @@ dialog.wq[open] {
     display: flex;
     flex-direction: column;
     gap: 18px;
-    background: radial-gradient(90% 70% at 0% 0%, rgba(18, 26, 255, .75), transparent 70%), radial-gradient(70% 60% at 100% 100%, rgba(37, 211, 102, .18), transparent 70%), #0A0C2A
+    background: radial-gradient(90% 70% at 0% 0%, rgba(228, 163, 24, .75), transparent 70%), radial-gradient(70% 60% at 100% 100%, rgba(37, 211, 102, .18), transparent 70%), #0A0C2A
 }
 
 .wq-lado::after {
@@ -5146,7 +5146,7 @@ dialog.wq[open] {
     height: 30px;
     padding: 6px;
     border-radius: 50%;
-    background: #121AFF
+    background: #E4A318
 }
 
 .wq-fone-topo b {
@@ -5349,8 +5349,8 @@ dialog.wq[open] {
 }
 
 .wq-chip input:checked+span {
-    background: #121AFF;
-    border-color: #121AFF;
+    background: #E4A318;
+    border-color: #E4A318;
     color: #fff
 }
 
@@ -5415,17 +5415,17 @@ dialog.wq[open] {
 form.js-form button[type=submit].btn,
 .cad-enviar,
 .btn-vermelho {
-    background: #121AFF !important;
-    border-color: #121AFF !important;
+    background: #E4A318 !important;
+    border-color: #E4A318 !important;
     color: #fff !important;
-    box-shadow: 0 10px 26px rgba(18,26,255, .32) !important
+    box-shadow: 0 10px 26px rgba(228, 163, 24, .32) !important
 }
 
 form.js-form button[type=submit].btn:hover,
 .cad-enviar:hover,
 .btn-vermelho:hover {
-    background: #0B10C9 !important;
-    border-color: #0B10C9 !important
+    background: #C68B0E !important;
+    border-color: #C68B0E !important
 }
 
 .btn-whats {
@@ -5465,7 +5465,7 @@ form.js-form button[type=submit].btn:hover,
     height: 620px;
     left: -160px;
     top: -180px;
-    background: radial-gradient(circle, #121AFF 0%, transparent 70%);
+    background: radial-gradient(circle, #E4A318 0%, transparent 70%);
     animation: deriva1 26s ease-in-out infinite alternate
 }
 
@@ -5484,7 +5484,7 @@ form.js-form button[type=submit].btn:hover,
     height: 520px;
     left: 30%;
     bottom: -320px;
-    background: radial-gradient(circle, #121AFF 0%, transparent 70%);
+    background: radial-gradient(circle, #E4A318 0%, transparent 70%);
     animation: deriva3 38s ease-in-out infinite alternate
 }
 
@@ -5522,7 +5522,7 @@ form.js-form button[type=submit].btn:hover,
     height: 360px;
     border-radius: 50%;
     border: 1px solid rgba(255, 255, 255, .16);
-    box-shadow: 0 0 40px rgba(18, 26, 255, .25) inset;
+    box-shadow: 0 0 40px rgba(228, 163, 24, .25) inset;
     opacity: 0;
     animation: onda-propaga 12s cubic-bezier(.2, .6, .4, 1) infinite
 }
@@ -5558,7 +5558,7 @@ form.js-form button[type=submit].btn:hover,
 .foco {
     position: absolute;
     inset: 0;
-    background: radial-gradient(520px circle at var(--mx, 50%) var(--my, 40%), rgba(18, 26, 255, .32), transparent 60%);
+    background: radial-gradient(520px circle at var(--mx, 50%) var(--my, 40%), rgba(228, 163, 24, .32), transparent 60%);
     transition: background .2s
 }
 
@@ -5731,13 +5731,13 @@ form.js-form button[type=submit].btn:hover,
 
 .globo::before {
     background: radial-gradient(circle at 50% 18%, #1A23B8 0%, #0B1050 32%, #020311 62%);
-    box-shadow: 0 -12px 70px rgba(18, 26, 255, .55), inset 0 14px 50px rgba(174, 0, 255, .35);
+    box-shadow: 0 -12px 70px rgba(228, 163, 24, .55), inset 0 14px 50px rgba(174, 0, 255, .35);
     animation: atmosfera 9s ease-in-out infinite alternate
 }
 
 @keyframes atmosfera {
     to {
-        box-shadow: 0 -20px 110px rgba(18, 26, 255, .75), inset 0 18px 60px rgba(174, 0, 255, .5)
+        box-shadow: 0 -20px 110px rgba(228, 163, 24, .75), inset 0 18px 60px rgba(174, 0, 255, .5)
     }
 }
 
@@ -5819,7 +5819,7 @@ form.js-form button[type=submit].btn:hover,
 }
 
 .arcos .alvo {
-    fill: #121AFF;
+    fill: #E4A318;
     stroke: #fff;
     stroke-width: 2
 }
@@ -5871,8 +5871,8 @@ form.js-form button[type=submit].btn:hover,
 }
 
 .local:hover {
-    border-color: rgba(18, 26, 255, .8);
-    background: rgba(18, 26, 255, .18)
+    border-color: rgba(228, 163, 24, .8);
+    background: rgba(228, 163, 24, .18)
 }
 
 @media (max-width:991px) {
@@ -6005,11 +6005,11 @@ form.js-form button[type=submit].btn:hover,
 }
 
 .gantt-linha i {
-    background: linear-gradient(90deg, #121AFF, #4A50FF)
+    background: linear-gradient(90deg, #E4A318, #4A50FF)
 }
 
 .gantt-linha i.final {
-    background: linear-gradient(90deg, #121AFF, #AE00FF)
+    background: linear-gradient(90deg, #E4A318, #AE00FF)
 }
 
 .gantt-hoje {
@@ -6018,13 +6018,13 @@ form.js-form button[type=submit].btn:hover,
 }
 
 .gantt-hoje b {
-    background: #121AFF;
+    background: #E4A318;
     color: #fff
 }
 
 .anel-cheio {
     stroke: #4A50FF;
-    filter: drop-shadow(0 0 10px rgba(18, 26, 255, .7))
+    filter: drop-shadow(0 0 10px rgba(228, 163, 24, .7))
 }
 
 .assinatura path {
@@ -6032,7 +6032,7 @@ form.js-form button[type=submit].btn:hover,
 }
 
 .bolha.nos {
-    background: #121AFF
+    background: #E4A318
 }
 
 .relogio span {
@@ -6041,7 +6041,7 @@ form.js-form button[type=submit].btn:hover,
 
 .m-cheio {
     stroke: #4A50FF;
-    filter: drop-shadow(0 0 10px rgba(18, 26, 255, .7))
+    filter: drop-shadow(0 0 10px rgba(228, 163, 24, .7))
 }
 
 .terminal pre {
@@ -6053,7 +6053,7 @@ form.js-form button[type=submit].btn:hover,
 }
 
 .radar i {
-    background: conic-gradient(from 0deg, rgba(18, 26, 255, .7), transparent 25%)
+    background: conic-gradient(from 0deg, rgba(228, 163, 24, .7), transparent 25%)
 }
 
 .radar b {
@@ -6066,7 +6066,7 @@ form.js-form button[type=submit].btn:hover,
 }
 
 .g-card::before {
-    background: radial-gradient(420px circle at var(--mx) var(--my), rgba(18, 26, 255, .18), transparent 45%)
+    background: radial-gradient(420px circle at var(--mx) var(--my), rgba(228, 163, 24, .18), transparent 45%)
 }
 
 .icones-inline span {
@@ -6077,11 +6077,11 @@ form.js-form button[type=submit].btn:hover,
 
 .icones-inline span:nth-child(1) {
     background: #fff;
-    color: #121AFF
+    color: #E4A318
 }
 
 .icones-inline span:nth-child(2) {
-    background: #121AFF;
+    background: #E4A318;
     color: #fff;
     box-shadow: 0 0 0 1px rgba(255, 255, 255, .35) inset
 }
@@ -6102,7 +6102,7 @@ form.js-form button[type=submit].btn:hover,
 
 .anel-cheio {
     stroke: url(#gradAnel) !important;
-    filter: drop-shadow(0 0 10px rgba(18, 26, 255, .6))
+    filter: drop-shadow(0 0 10px rgba(228, 163, 24, .6))
 }
 
 .anel-num {
@@ -6217,7 +6217,7 @@ form.js-form button[type=submit].btn:hover,
 
 .arcos .g-sinal {
     fill: #fff;
-    filter: drop-shadow(0 0 6px #fff) drop-shadow(0 0 12px #121AFF)
+    filter: drop-shadow(0 0 6px #fff) drop-shadow(0 0 12px #E4A318)
 }
 
 .arcos .g-no {
@@ -6231,13 +6231,13 @@ form.js-form button[type=submit].btn:hover,
 }
 
 .arcos .g-ponto {
-    fill: #121AFF;
+    fill: #E4A318;
     stroke: #fff;
     stroke-width: 2
 }
 
 .arcos .g-halo {
-    fill: rgba(18, 26, 255, .25);
+    fill: rgba(228, 163, 24, .25);
     transform-box: fill-box;
     transform-origin: center;
     animation: g-halo 2.8s ease-in-out infinite
@@ -6269,10 +6269,10 @@ form.js-form button[type=submit].btn:hover,
 }
 
 .arcos .g-nucleo {
-    fill: #121AFF;
+    fill: #E4A318;
     stroke: rgba(255, 255, 255, .9);
     stroke-width: 1.5;
-    filter: drop-shadow(0 0 18px rgba(18, 26, 255, .9))
+    filter: drop-shadow(0 0 18px rgba(228, 163, 24, .9))
 }
 
 .arcos .g-onda {
@@ -6408,7 +6408,7 @@ form.js-form button[type=submit].btn:hover,
     overflow: hidden;
     border-radius: 24px;
     padding: 44px 48px;
-    background: radial-gradient(60% 140% at 100% 0%, rgba(174, 0, 255, .55), transparent 60%), radial-gradient(70% 140% at 0% 100%, #121AFF, transparent 65%), #000;
+    background: radial-gradient(60% 140% at 100% 0%, rgba(174, 0, 255, .55), transparent 60%), radial-gradient(70% 140% at 0% 100%, #E4A318, transparent 65%), #000;
     color: #fff;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
@@ -6538,7 +6538,7 @@ form.js-form button[type=submit].btn:hover,
     height: 22px;
     flex: none;
     border-radius: 6px;
-    background: #121AFF url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12 4 4 8-8'/%3E%3C/svg%3E") center/14px no-repeat
+    background: #E4A318 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12 4 4 8-8'/%3E%3C/svg%3E") center/14px no-repeat
 }
 
 .diag-form {
@@ -6637,7 +6637,7 @@ form.js-form button[type=submit].btn:hover,
     margin: 10px 0 0;
     font-size: 13px;
     font-weight: 700;
-    color: #121AFF
+    color: #E4A318
 }
 
 .lead-acoes {
@@ -6785,7 +6785,7 @@ form.js-form button[type=submit].btn:hover,
     flex: none;
     display: grid;
     place-items: center;
-    background: linear-gradient(135deg, #121AFF, #AE00FF);
+    background: linear-gradient(135deg, #E4A318, #AE00FF);
     font-weight: 800;
     font-size: 18px;
     color: #fff;
@@ -6980,7 +6980,7 @@ form.js-form button[type=submit].btn:hover,
 }
 
 .hm-cab h2 em {
-    color: #121AFF
+    color: #E4A318
 }
 
 .hm-link {
@@ -6992,7 +6992,7 @@ form.js-form button[type=submit].btn:hover,
     font-weight: 700;
     color: #000;
     text-decoration: none;
-    border-bottom: 2px solid #121AFF;
+    border-bottom: 2px solid #E4A318;
     padding-bottom: 4px;
     transition: gap .25s
 }
@@ -7000,7 +7000,7 @@ form.js-form button[type=submit].btn:hover,
 .hm-link svg {
     width: 16px;
     height: 16px;
-    color: #121AFF
+    color: #E4A318
 }
 
 .hm-link:hover {
@@ -7091,7 +7091,7 @@ form.js-form button[type=submit].btn:hover,
 }
 
 .hm-nav-sub a:hover {
-    background: #121AFF
+    background: #E4A318
 }
 
 .hm-nav-sub b {
@@ -7189,7 +7189,7 @@ form.js-form button[type=submit].btn:hover,
 }
 
 .hero.hm-hero h1 em:first-of-type {
-    color: #121AFF
+    color: #E4A318
 }
 
 .hm-hero-sub {
@@ -7466,7 +7466,7 @@ form.js-form button[type=submit].btn:hover,
     display: block;
     height: 100%;
     width: 30%;
-    background: #121AFF;
+    background: #E4A318;
     transform-origin: left;
     transition: transform .2s
 }
@@ -7492,8 +7492,8 @@ form.js-form button[type=submit].btn:hover,
 
 .hm-trilho-setas button:hover,
 .hm-dep-setas button:hover {
-    background: #121AFF;
-    border-color: #121AFF;
+    background: #E4A318;
+    border-color: #E4A318;
     color: #fff
 }
 
@@ -7524,7 +7524,7 @@ form.js-form button[type=submit].btn:hover,
 }
 
 .hm-time-topo h2 em {
-    color: #121AFF
+    color: #E4A318
 }
 
 .hm-time-topo p {
@@ -7567,7 +7567,7 @@ form.js-form button[type=submit].btn:hover,
 }
 
 .hm-pessoa:hover {
-    border-color: #121AFF
+    border-color: #E4A318
 }
 
 .hm-pessoa-foto {
@@ -7580,12 +7580,12 @@ form.js-form button[type=submit].btn:hover,
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(180deg, transparent 50%, #0A0B14 100%), linear-gradient(135deg, rgba(18, 26, 255, 0), rgba(18, 26, 255, 0));
+    background: linear-gradient(180deg, transparent 50%, #0A0B14 100%), linear-gradient(135deg, rgba(228, 163, 24, 0), rgba(228, 163, 24, 0));
     transition: background .5s
 }
 
 .hm-pessoa:hover .hm-pessoa-foto::after {
-    background: linear-gradient(180deg, transparent 50%, #0A0B14 100%), linear-gradient(135deg, rgba(18, 26, 255, .35), rgba(174, 0, 255, .15))
+    background: linear-gradient(180deg, transparent 50%, #0A0B14 100%), linear-gradient(135deg, rgba(228, 163, 24, .35), rgba(174, 0, 255, .15))
 }
 
 .hm-pessoa-foto img {
@@ -7613,7 +7613,7 @@ form.js-form button[type=submit].btn:hover,
     display: block;
     font-size: 12px;
     font-weight: 700;
-    color: #121AFF;
+    color: #E4A318;
     margin: 4px 0 12px;
     text-transform: uppercase;
     letter-spacing: .06em
@@ -7656,7 +7656,7 @@ form.js-form button[type=submit].btn:hover,
 }
 
 .hm-tec-txt h2 em {
-    color: #121AFF
+    color: #E4A318
 }
 
 .hm-tec-txt p {
@@ -7679,7 +7679,7 @@ form.js-form button[type=submit].btn:hover,
     left: 50%;
     top: 50%;
     border-radius: 50%;
-    border: 1.5px dashed rgba(18, 26, 255, .25);
+    border: 1.5px dashed rgba(228, 163, 24, .25);
     translate: -50% -50%
 }
 
@@ -7701,10 +7701,10 @@ form.js-form button[type=submit].btn:hover,
     height: 84px;
     translate: -50% -50%;
     border-radius: 50%;
-    background: #121AFF;
+    background: #E4A318;
     display: grid;
     place-items: center;
-    box-shadow: 0 0 0 14px rgba(18, 26, 255, .12), 0 20px 50px rgba(18, 26, 255, .5);
+    box-shadow: 0 0 0 14px rgba(228, 163, 24, .12), 0 20px 50px rgba(228, 163, 24, .5);
     z-index: 1
 }
 
@@ -7724,7 +7724,7 @@ form.js-form button[type=submit].btn:hover,
     font-size: 15px;
     letter-spacing: -.01em;
     color: #000;
-    box-shadow: 0 18px 40px rgba(18, 26, 255, .14);
+    box-shadow: 0 18px 40px rgba(228, 163, 24, .14);
     animation: hm-flutua 6s ease-in-out infinite
 }
 
@@ -7823,7 +7823,7 @@ form.js-form button[type=submit].btn:hover,
 }
 
 a.hm-b:hover {
-    box-shadow: 0 30px 60px rgba(18, 26, 255, .25)
+    box-shadow: 0 30px 60px rgba(228, 163, 24, .25)
 }
 
 .hm-b h3 {
@@ -7910,7 +7910,7 @@ a.hm-b:hover .hm-b-cta svg {
     opacity: 0;
     transform: translateY(100%);
     animation: hm-giro 7.5s infinite;
-    color: #121AFF
+    color: #E4A318
 }
 
 .hm-b-giro li::before {
@@ -7946,7 +7946,7 @@ a.hm-b:hover .hm-b-cta svg {
 
 .b-ciber {
     grid-column: span 5;
-    background: #121AFF;
+    background: #E4A318;
     color: #fff
 }
 
@@ -7987,8 +7987,8 @@ a.hm-b:hover .hm-b-cta svg {
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: #121AFF;
-    box-shadow: 0 0 0 4px rgba(18, 26, 255, .18)
+    background: #E4A318;
+    box-shadow: 0 0 0 4px rgba(228, 163, 24, .18)
 }
 
 .b-operacao .hm-b-lista li::before {
@@ -8012,7 +8012,7 @@ a.hm-b:hover .hm-b-cta svg {
     flex: 1;
     height: var(--h);
     border-radius: 5px 5px 2px 2px;
-    background: linear-gradient(180deg, #121AFF, #121AFF);
+    background: linear-gradient(180deg, #E4A318, #E4A318);
     transform-origin: bottom;
     transform: scaleY(0);
     transition: transform 1s cubic-bezier(.16, .84, .3, 1)
@@ -8048,13 +8048,13 @@ a.hm-b:hover .hm-b-cta svg {
 
 .b-design {
     grid-column: span 3;
-    background: radial-gradient(80% 100% at 100% 0%, rgba(174, 0, 255, .55), transparent 60%), radial-gradient(90% 100% at 0% 100%, #121AFF, transparent 70%), #000;
+    background: radial-gradient(80% 100% at 100% 0%, rgba(174, 0, 255, .55), transparent 60%), radial-gradient(90% 100% at 0% 100%, #E4A318, transparent 70%), #000;
     color: #fff
 }
 
 .b-mkt {
     grid-column: span 5;
-    background: #121AFF;
+    background: #E4A318;
     color: #fff
 }
 
@@ -8082,7 +8082,7 @@ a.hm-b:hover .hm-b-cta svg {
 }
 
 .hm-dep-txt h2 em {
-    color: #121AFF
+    color: #E4A318
 }
 
 .hm-dep-txt p {
@@ -8131,7 +8131,7 @@ a.hm-b:hover .hm-b-cta svg {
 }
 
 .hm-dep-card[data-o="0"] {
-    border-color: #121AFF
+    border-color: #E4A318
 }
 
 .hm-dep-card[data-o="3"],
@@ -8140,7 +8140,7 @@ a.hm-b:hover .hm-b-cta svg {
 }
 
 .hm-dep-card .est {
-    color: #121AFF;
+    color: #E4A318;
     letter-spacing: 2px;
     font-size: 15px
 }
@@ -8157,7 +8157,7 @@ a.hm-b:hover .hm-b-cta svg {
     display: block;
     font-size: 3.5rem;
     line-height: .6;
-    color: #121AFF;
+    color: #E4A318;
     margin-bottom: 8px
 }
 
@@ -8182,7 +8182,7 @@ a.hm-b:hover .hm-b-cta svg {
     width: 42px;
     height: 42px;
     border-radius: 50%;
-    background: #121AFF;
+    background: #E4A318;
     color: #fff;
     display: grid;
     place-items: center;
@@ -8225,7 +8225,7 @@ a.hm-b:hover .hm-b-cta svg {
 }
 
 .hm-contato-txt h2 em {
-    color: #121AFF
+    color: #E4A318
 }
 
 .hm-contato-txt>p {
@@ -8256,8 +8256,8 @@ a.hm-b:hover .hm-b-cta svg {
 }
 
 .hm-contato-canais a:hover {
-    background: #121AFF;
-    border-color: #121AFF
+    background: #E4A318;
+    border-color: #E4A318
 }
 
 .hm-contato-canais svg {
@@ -8295,7 +8295,7 @@ a.hm-b:hover .hm-b-cta svg {
 
 .hm-form .campo input:focus,
 .hm-form .campo textarea:focus {
-    border-bottom-color: #121AFF
+    border-bottom-color: #E4A318
 }
 
 .hm-form-acoes {
@@ -8352,7 +8352,7 @@ a.hm-b:hover .hm-b-cta svg {
 }
 
 .hm-form .ok {
-    border-color: #121AFF
+    border-color: #E4A318
 }
 
 .hm-insta {
@@ -8390,7 +8390,7 @@ a.hm-b:hover .hm-b-cta svg {
     content: "";
     position: absolute;
     inset: 0;
-    background: rgba(18, 26, 255, .0);
+    background: rgba(228, 163, 24, .0);
     transition: background .4s
 }
 
@@ -8399,7 +8399,7 @@ a.hm-b:hover .hm-b-cta svg {
 }
 
 .hm-post:hover::after {
-    background: rgba(18, 26, 255, .18)
+    background: rgba(228, 163, 24, .18)
 }
 
 @media (max-width:1100px) {
@@ -8597,7 +8597,7 @@ a.hm-b:hover .hm-b-cta svg {
 }
 
 .hm3.sem-3d .hm3-pin {
-    background: radial-gradient(40% 50% at 55% 50%, rgba(18, 26, 255, .14), transparent 70%), #fff
+    background: radial-gradient(40% 50% at 55% 50%, rgba(228, 163, 24, .14), transparent 70%), #fff
 }
 
 .hm3-overlay {
@@ -8843,12 +8843,12 @@ a.hm-b:hover .hm-b-cta svg {
 }
 
 .pg-home .topo-fixo .btn-pequeno {
-    background: #121AFF;
-    box-shadow: 0 8px 24px rgba(18,26,255, .35)
+    background: #E4A318;
+    box-shadow: 0 8px 24px rgba(228, 163, 24, .35)
 }
 
 .pg-home .topo-fixo .btn-pequeno:hover {
-    background: #0B10C9
+    background: #C68B0E
 }
 
 @media (max-width:767px) {
@@ -9012,13 +9012,13 @@ C:\Users\Rafae .hm-faq {
 }
 
 .in-btn-vermelho {
-    background: #121AFF !important;
-    box-shadow: 0 10px 26px rgba(18,26,255, .35) !important;
+    background: #E4A318 !important;
+    box-shadow: 0 10px 26px rgba(228, 163, 24, .35) !important;
     color: #fff !important
 }
 
 .in-btn-vermelho:hover {
-    background: #0B10C9 !important
+    background: #C68B0E !important
 }
 
 .in-btn-vidro {
@@ -9056,7 +9056,7 @@ C:\Users\Rafae .hm-faq {
 .in-cab h2 em {
     font-style: italic;
     font-weight: 300;
-    color: #121AFF
+    color: #E4A318
 }
 
 .in-cab p {
@@ -9066,7 +9066,7 @@ C:\Users\Rafae .hm-faq {
 }
 
 .in-cab p a {
-    color: #121AFF
+    color: #E4A318
 }
 
 .in-cab-centro {
@@ -9111,7 +9111,7 @@ C:\Users\Rafae .hm-faq {
     height: 620px;
     left: -180px;
     top: -200px;
-    background: radial-gradient(circle, #121AFF, transparent 70%);
+    background: radial-gradient(circle, #E4A318, transparent 70%);
     animation: deriva1 26s ease-in-out infinite alternate
 }
 
@@ -9120,7 +9120,7 @@ C:\Users\Rafae .hm-faq {
     height: 520px;
     right: -160px;
     bottom: -260px;
-    background: radial-gradient(circle, #121AFF, transparent 70%);
+    background: radial-gradient(circle, #E4A318, transparent 70%);
     opacity: .5;
     animation: deriva2 30s ease-in-out infinite alternate
 }
@@ -9211,7 +9211,7 @@ C:\Users\Rafae .hm-faq {
     align-items: center;
     border-radius: 28px;
     padding: 56px;
-    background: radial-gradient(60% 80% at 0% 100%, rgba(18, 26, 255, .55), transparent 70%), #000;
+    background: radial-gradient(60% 80% at 0% 100%, rgba(228, 163, 24, .55), transparent 70%), #000;
     color: #fff
 }
 
@@ -9320,7 +9320,7 @@ C:\Users\Rafae .hm-faq {
 .sv2-aba svg {
     width: 14px;
     height: 14px;
-    color: #121AFF;
+    color: #E4A318;
     opacity: 0;
     transform: translate(-6px, 6px);
     transition: all .4s
@@ -9332,7 +9332,7 @@ C:\Users\Rafae .hm-faq {
 
 .sv2-aba.ativo {
     color: #000;
-    border-bottom-color: #121AFF
+    border-bottom-color: #E4A318
 }
 
 .sv2-aba.ativo svg {
@@ -9442,7 +9442,7 @@ C:\Users\Rafae .hm-faq {
 
 .sv2-tile:hover,
 .sv2-tile:focus {
-    background: #121AFF
+    background: #E4A318
 }
 
 .sv2-tile.t2 {
@@ -9452,7 +9452,7 @@ C:\Users\Rafae .hm-faq {
 
 .sv2-tile.t2:hover,
 .sv2-tile.t2:focus {
-    background: #121AFF;
+    background: #E4A318;
     color: #fff
 }
 
@@ -9513,18 +9513,18 @@ C:\Users\Rafae .hm-faq {
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: #121AFF;
-    box-shadow: 0 0 0 0 rgba(18,26,255, .6);
+    background: #E4A318;
+    box-shadow: 0 0 0 0 rgba(228, 163, 24, .6);
     animation: op-pulso 1.6s infinite
 }
 
 @keyframes op-pulso {
     70% {
-        box-shadow: 0 0 0 10px rgba(18,26,255, 0)
+        box-shadow: 0 0 0 10px rgba(228, 163, 24, 0)
     }
 
     100% {
-        box-shadow: 0 0 0 0 rgba(18,26,255, 0)
+        box-shadow: 0 0 0 0 rgba(228, 163, 24, 0)
     }
 }
 
@@ -9558,7 +9558,7 @@ C:\Users\Rafae .hm-faq {
     background: rgba(0, 0, 0, .35);
     border-radius: 14px;
     padding: 16px 18px;
-    border-left: 3px solid #121AFF
+    border-left: 3px solid #E4A318
 }
 
 .op-noticias-lista q {
@@ -9628,15 +9628,15 @@ C:\Users\Rafae .hm-faq {
 }
 
 .op-serv:hover {
-    border-color: #121AFF;
-    box-shadow: 0 20px 44px rgba(18, 26, 255, .12);
+    border-color: #E4A318;
+    box-shadow: 0 20px 44px rgba(228, 163, 24, .12);
     transform: translateY(-4px)
 }
 
 .op-serv span {
     font-size: 12px;
     font-weight: 800;
-    color: #121AFF;
+    color: #E4A318;
     letter-spacing: .06em
 }
 
@@ -9684,7 +9684,7 @@ C:\Users\Rafae .hm-faq {
     appearance: none;
     height: 4px;
     border-radius: 4px;
-    background: linear-gradient(90deg, #121AFF var(--p, 0%), #DCDDDE var(--p, 0%));
+    background: linear-gradient(90deg, #E4A318 var(--p, 0%), #DCDDDE var(--p, 0%));
     outline: none;
     cursor: pointer
 }
@@ -9694,18 +9694,18 @@ C:\Users\Rafae .hm-faq {
     width: 22px;
     height: 22px;
     border-radius: 50%;
-    background: #121AFF;
+    background: #E4A318;
     border: 4px solid #fff;
-    box-shadow: 0 0 0 1px #121AFF, 0 6px 14px rgba(18, 26, 255, .35)
+    box-shadow: 0 0 0 1px #E4A318, 0 6px 14px rgba(228, 163, 24, .35)
 }
 
 .op-slider input[type=range]::-moz-range-thumb {
     width: 16px;
     height: 16px;
     border-radius: 50%;
-    background: #121AFF;
+    background: #E4A318;
     border: 4px solid #fff;
-    box-shadow: 0 0 0 1px #121AFF
+    box-shadow: 0 0 0 1px #E4A318
 }
 
 .op-marcas {
@@ -9745,15 +9745,15 @@ C:\Users\Rafae .hm-faq {
 .op-card.destaque {
     background: #000;
     color: #fff;
-    border: 2px solid #121AFF;
-    box-shadow: 0 30px 60px rgba(18, 26, 255, .22)
+    border: 2px solid #E4A318;
+    box-shadow: 0 30px 60px rgba(228, 163, 24, .22)
 }
 
 .op-card-selo {
     position: absolute;
     top: -13px;
     left: 28px;
-    background: #121AFF;
+    background: #E4A318;
     color: #fff;
     font-size: 11px;
     font-weight: 800;
@@ -9792,7 +9792,7 @@ C:\Users\Rafae .hm-faq {
 
 .op-desc {
     font-size: 12px;
-    color: #121AFF;
+    color: #E4A318;
     font-weight: 700;
     margin-top: 8px;
     min-height: 18px
@@ -9813,14 +9813,14 @@ C:\Users\Rafae .hm-faq {
 }
 
 .op-card.destaque .btn {
-    background: #121AFF;
-    border-color: #121AFF;
+    background: #E4A318;
+    border-color: #E4A318;
     color: #fff
 }
 
 .op-card .btn:hover {
-    background: #121AFF;
-    border-color: #121AFF;
+    background: #E4A318;
+    border-color: #E4A318;
     color: #fff
 }
 
@@ -9854,7 +9854,7 @@ C:\Users\Rafae .hm-faq {
     place-items: center;
     font-size: 11px;
     font-weight: 800;
-    background: #121AFF;
+    background: #E4A318;
     color: #fff
 }
 
@@ -9923,7 +9923,7 @@ C:\Users\Rafae .hm-faq {
     display: inline-block;
     width: 2px;
     height: 1em;
-    background: #121AFF;
+    background: #E4A318;
     margin-left: 2px;
     vertical-align: -.15em;
     animation: ed-pisca .9s steps(1) infinite
@@ -9948,7 +9948,7 @@ C:\Users\Rafae .hm-faq {
     align-items: center;
     gap: 6px;
     font-size: 12px;
-    color: #121AFF
+    color: #E4A318
 }
 
 .seo-busca-ia b::before {
@@ -9963,7 +9963,7 @@ C:\Users\Rafae .hm-faq {
 }
 
 .seo-busca-ia mark {
-    background: #121AFF;
+    background: #E4A318;
     color: #fff;
     padding: 1px 6px;
     border-radius: 4px
@@ -10012,7 +10012,7 @@ C:\Users\Rafae .hm-faq {
     font-size: clamp(2.4rem, 4vw, 3.6rem);
     letter-spacing: -.05em;
     line-height: 1;
-    color: #121AFF
+    color: #E4A318
 }
 
 .seo-nums span {
@@ -10051,7 +10051,7 @@ C:\Users\Rafae .hm-faq {
 .seo-frase {
     margin: 60px 0 0;
     padding: 0 0 0 26px;
-    border-left: 3px solid #121AFF;
+    border-left: 3px solid #E4A318;
     font-size: clamp(1.3rem, 2.2vw, 1.9rem);
     line-height: 1.35;
     font-weight: 500;
@@ -10081,7 +10081,7 @@ C:\Users\Rafae .hm-faq {
 }
 
 .seo-pr-grade article:hover {
-    background: #121AFF;
+    background: #E4A318;
     color: #fff;
     transform: translateY(-4px)
 }
@@ -10094,7 +10094,7 @@ C:\Users\Rafae .hm-faq {
 .seo-pr-grade span {
     font-size: 12px;
     font-weight: 800;
-    color: #121AFF
+    color: #E4A318
 }
 
 .seo-pr-grade h3 {
@@ -10136,7 +10136,7 @@ C:\Users\Rafae .hm-faq {
 .seo-check-txt h2 em {
     font-style: italic;
     font-weight: 300;
-    color: #121AFF
+    color: #E4A318
 }
 
 .seo-check-txt>p {
@@ -10176,12 +10176,12 @@ C:\Users\Rafae .hm-faq {
 }
 
 .seo-aba:hover {
-    border-color: #121AFF
+    border-color: #E4A318
 }
 
 .seo-aba.ativo {
-    background: #121AFF;
-    border-color: #121AFF;
+    background: #E4A318;
+    border-color: #E4A318;
     color: #fff
 }
 
@@ -10223,7 +10223,7 @@ C:\Users\Rafae .hm-faq {
     border-radius: 8px;
     display: grid;
     place-items: center;
-    background: #121AFF;
+    background: #E4A318;
     color: #fff;
     font-size: 13px;
     font-weight: 800
@@ -10282,7 +10282,7 @@ C:\Users\Rafae .hm-faq {
 }
 
 .seo-rm-cels i.on {
-    background: #121AFF;
+    background: #E4A318;
     transform-origin: left;
     transform: scaleX(0);
     transition: transform .7s cubic-bezier(.16, .84, .3, 1)
@@ -10305,7 +10305,7 @@ C:\Users\Rafae .hm-faq {
     right: -8px;
     top: -4px;
     border: 9px solid transparent;
-    border-left: 9px solid #121AFF;
+    border-left: 9px solid #E4A318;
     border-right: 0
 }
 
@@ -10329,7 +10329,7 @@ C:\Users\Rafae .hm-faq {
     line-height: 1;
     letter-spacing: -.06em;
     font-weight: 800;
-    background: linear-gradient(90deg, #fff, #121AFF);
+    background: linear-gradient(90deg, #fff, #E4A318);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent
@@ -10401,8 +10401,8 @@ C:\Users\Rafae .hm-faq {
 }
 
 .bl-card:hover {
-    border-color: #121AFF;
-    box-shadow: 0 24px 50px rgba(18, 26, 255, .12);
+    border-color: #E4A318;
+    box-shadow: 0 24px 50px rgba(228, 163, 24, .12);
     transform: translateY(-4px)
 }
 
@@ -10460,7 +10460,7 @@ C:\Users\Rafae .hm-faq {
     font-style: normal;
     font-size: 13px;
     font-weight: 800;
-    color: #121AFF
+    color: #E4A318
 }
 
 .bl-card-ler svg {
@@ -10499,7 +10499,7 @@ C:\Users\Rafae .hm-faq {
     top: 0;
     height: 3px;
     width: 100%;
-    background: #121AFF;
+    background: #E4A318;
     transform-origin: left;
     transform: scaleX(0);
     z-index: 70
@@ -10600,7 +10600,7 @@ C:\Users\Rafae .hm-faq {
     width: 8px;
     height: 8px;
     border-radius: 2px;
-    background: #121AFF
+    background: #E4A318
 }
 
 .ps-corpo li+li {
@@ -10608,7 +10608,7 @@ C:\Users\Rafae .hm-faq {
 }
 
 .ps-corpo a {
-    color: #121AFF;
+    color: #E4A318;
     text-decoration: underline;
     text-underline-offset: 3px
 }
@@ -10630,7 +10630,7 @@ C:\Users\Rafae .hm-faq {
 .ps-cta {
     border-radius: 22px;
     padding: 28px;
-    background: radial-gradient(80% 70% at 100% 0%, rgba(18, 26, 255, .55), transparent 70%), #000;
+    background: radial-gradient(80% 70% at 100% 0%, rgba(228, 163, 24, .55), transparent 70%), #000;
     color: #fff
 }
 
@@ -10808,7 +10808,7 @@ C:\Users\Rafae .hm-faq {
     font-weight: 800;
     font-style: italic;
     padding-bottom: 10px;
-    border-bottom: 2px solid #121AFF
+    border-bottom: 2px solid #E4A318
 }
 
 .sv3-abas {
@@ -10834,7 +10834,7 @@ C:\Users\Rafae .hm-faq {
 .sv3-aba svg {
     width: 16px;
     height: 16px;
-    color: #121AFF;
+    color: #E4A318;
     transition: transform .3s
 }
 
@@ -10843,7 +10843,7 @@ C:\Users\Rafae .hm-faq {
 }
 
 .sv3-aba.ativo {
-    color: #121AFF
+    color: #E4A318
 }
 
 .sv3-painel[hidden] {
@@ -10879,7 +10879,7 @@ C:\Users\Rafae .hm-faq {
     border: 0;
     background: none;
     padding: 0;
-    color: #121AFF;
+    color: #E4A318;
     font-weight: 700;
     font-size: 14px;
     cursor: pointer;
@@ -10959,7 +10959,7 @@ C:\Users\Rafae .hm-faq {
 
 .sv3-tile:hover,
 .sv3-tile:focus {
-    background: #121AFF;
+    background: #E4A318;
     color: #fff
 }
 
@@ -10984,7 +10984,7 @@ C:\Users\Rafae .hm-faq {
     height: 18px;
     margin-left: 10px;
     vertical-align: -3px;
-    color: #121AFF;
+    color: #E4A318;
     transition: color .3s
 }
 
@@ -11089,7 +11089,7 @@ C:\Users\Rafae .hm-faq {
 }
 
 .in-hero-claro .in-kicker {
-    color: #121AFF;
+    color: #E4A318;
     opacity: 1;
     letter-spacing: .24em;
     font-weight: 800;
@@ -11102,7 +11102,7 @@ C:\Users\Rafae .hm-faq {
 }
 
 .in-hero-claro h1 em {
-    color: #121AFF;
+    color: #E4A318;
     font-weight: 300
 }
 
@@ -11111,7 +11111,7 @@ C:\Users\Rafae .hm-faq {
 }
 
 .op-btn-azul {
-    background: #121AFF;
+    background: #E4A318;
     border-radius: 999px;
     padding: 0 34px !important;
     font-size: 16px;
@@ -11151,7 +11151,7 @@ C:\Users\Rafae .hm-faq {
 }
 
 .in-hero-claro .op-noticias-tit i {
-    background: #121AFF;
+    background: #E4A318;
     animation: none
 }
 
@@ -11171,7 +11171,7 @@ C:\Users\Rafae .hm-faq {
     top: 14px;
     font-size: 40px;
     line-height: 1;
-    color: #121AFF;
+    color: #E4A318;
     font-weight: 900;
     font-style: italic
 }
@@ -11270,7 +11270,7 @@ C:\Users\Rafae .hm-faq {
     position: absolute;
     inset: -40%;
     z-index: -1;
-    background: radial-gradient(40% 50% at 25% 70%, var(--c1, #121AFF), transparent 70%), radial-gradient(35% 45% at 85% 20%, var(--c2, #121AFF), transparent 70%);
+    background: radial-gradient(40% 50% at 25% 70%, var(--c1, #E4A318), transparent 70%), radial-gradient(35% 45% at 85% 20%, var(--c2, #E4A318), transparent 70%);
     filter: blur(10px);
     opacity: .9;
     transition: transform 1.2s cubic-bezier(.16, .84, .3, 1)
@@ -11304,27 +11304,27 @@ C:\Users\Rafae .hm-faq {
 }
 
 .bl-c-design {
-    --c1: #121AFF;
+    --c1: #E4A318;
     --c2: #AE00FF
 }
 
 .bl-c-websit {
-    --c1: #121AFF;
+    --c1: #E4A318;
     --c2: #0A10C9
 }
 
 .bl-c-desenv {
     --c1: #0A10C9;
-    --c2: #121AFF
+    --c2: #E4A318
 }
 
 .bl-c-market {
-    --c1: #121AFF;
-    --c2: #121AFF
+    --c1: #E4A318;
+    --c2: #E4A318
 }
 
 .bl-c-negoci {
-    --c1: #121AFF;
+    --c1: #E4A318;
     --c2: #DCDDDE
 }
 
@@ -11342,7 +11342,7 @@ C:\Users\Rafae .hm-faq {
 }
 
 .bl-c-design {
-    --c1: #121AFF;
+    --c1: #E4A318;
     --c2: #4A52FF
 }
 
@@ -11523,7 +11523,7 @@ C:\Users\Rafae .hm-faq {
 }
 
 .sb-cargo {
-    color: #121AFF;
+    color: #E4A318;
     font-weight: 600;
     font-size: 14px;
     margin: 0 0 10px
@@ -11538,7 +11538,7 @@ C:\Users\Rafae .hm-faq {
 }
 
 .sb-perfil {
-    color: #121AFF;
+    color: #E4A318;
     font-weight: 600;
     font-size: 14px;
     text-decoration: none
@@ -11572,7 +11572,7 @@ C:\Users\Rafae .hm-faq {
     bottom: -120px;
     width: 260px;
     height: 260px;
-    background: radial-gradient(closest-side, rgba(18, 26, 255, .45), transparent);
+    background: radial-gradient(closest-side, rgba(228, 163, 24, .45), transparent);
     pointer-events: none
 }
 
@@ -11595,8 +11595,8 @@ C:\Users\Rafae .hm-faq {
     width: 34px;
     height: 34px;
     border-radius: 50%;
-    background: #121AFF;
-    box-shadow: 0 0 0 8px rgba(18, 26, 255, .2)
+    background: #E4A318;
+    box-shadow: 0 0 0 8px rgba(228, 163, 24, .2)
 }
 
 .sb-pin::after {
@@ -11633,7 +11633,7 @@ C:\Users\Rafae .hm-faq {
 }
 
 .sb-corpo a {
-    color: #121AFF
+    color: #E4A318
 }
 
 .sb-corpo .sb-local p {
@@ -11777,7 +11777,7 @@ C:\Users\Rafae .hm-faq {
 }
 
 .ct-topo .hm-contato-txt h1 em {
-    color: #121AFF
+    color: #E4A318
 }
 
 .ct-kicker {
@@ -11821,7 +11821,7 @@ C:\Users\Rafae .hm-faq {
 
 .ct-topo .hm-contato-txt h1 em,
 .ct-fim .hm-contato-txt h2 em {
-    color: #121AFF
+    color: #E4A318
 }
 
 .ct-fim {
@@ -11837,7 +11837,7 @@ C:\Users\Rafae .hm-faq {
 }
 
 .sb-kicker-escuro {
-    color: #121AFF !important;
+    color: #E4A318 !important;
     margin: 0 0 10px !important
 }
 
@@ -11933,8 +11933,8 @@ C:\Users\Rafae .hm-faq {
 }
 
 .ps-ouvir[aria-pressed="true"] {
-    background: #121AFF;
-    border-color: #121AFF
+    background: #E4A318;
+    border-color: #E4A318
 }
 
 .ps-ouvir-ic {
@@ -12028,8 +12028,8 @@ C:\Users\Rafae .hm-faq {
 }
 
 .ps-corpo .lendo {
-    background: linear-gradient(90deg, rgba(18, 26, 255, .09), transparent);
-    box-shadow: -14px 0 0 rgba(18, 26, 255, .09);
+    background: linear-gradient(90deg, rgba(228, 163, 24, .09), transparent);
+    box-shadow: -14px 0 0 rgba(228, 163, 24, .09);
     border-radius: 4px
 }
 
@@ -12037,7 +12037,7 @@ C:\Users\Rafae .hm-faq {
     margin: 2.2em 0 2.6em;
     padding: 28px 30px;
     border-radius: 20px;
-    background: radial-gradient(70% 90% at 100% 0%, rgba(18, 26, 255, .5), transparent 70%), #000;
+    background: radial-gradient(70% 90% at 100% 0%, rgba(228, 163, 24, .5), transparent 70%), #000;
     color: #fff
 }
 
@@ -12116,7 +12116,7 @@ C:\Users\Rafae .hm-faq {
     display: block;
     width: 100%;
     height: 100%;
-    background: #121AFF;
+    background: #E4A318;
     transform-origin: top;
     transform: scaleY(0)
 }
@@ -12150,7 +12150,7 @@ C:\Users\Rafae .hm-faq {
 }
 
 .ps-indice a.ativo {
-    color: #121AFF;
+    color: #E4A318;
     font-weight: 700
 }
 
@@ -12189,7 +12189,7 @@ C:\Users\Rafae .hm-faq {
 }
 
 .ps-indice-m a {
-    color: #121AFF
+    color: #E4A318
 }
 
 .ps-autor {
@@ -12214,7 +12214,7 @@ C:\Users\Rafae .hm-faq {
 }
 
 .ps-autor .in-kicker {
-    color: #121AFF;
+    color: #E4A318;
     opacity: 1;
     margin-bottom: 6px
 }
@@ -12230,7 +12230,7 @@ C:\Users\Rafae .hm-faq {
 }
 
 .ps-autor h2 a:hover {
-    color: #121AFF
+    color: #E4A318
 }
 
 .ps-autor-cargo {
@@ -12352,7 +12352,7 @@ C:\Users\Rafae .hm-faq {
     margin-top: 10px;
     font-size: 13px;
     font-weight: 700;
-    color: #121AFF
+    color: #E4A318
 }
 
 .au-in {
@@ -12695,7 +12695,7 @@ body {
     font-size: 1.15rem;
     font-weight: 600;
     padding: 9px 0 9px 14px;
-    border-left: 2px solid #121AFF;
+    border-left: 2px solid #E4A318;
     border-bottom: 0
 }
 
@@ -12704,7 +12704,7 @@ body {
     justify-content: center;
     font-size: 15px;
     border: 0;
-    background: #121AFF;
+    background: #E4A318;
     padding: 0 20px;
     min-height: 52px
 }
@@ -15085,7 +15085,7 @@ dialog.janela::backdrop {
 }
 
 .contato-card .form .form-erro {
-    color: #0B10C9
+    color: #C68B0E
 }
 
 @media (max-width:760px) {
@@ -16525,7 +16525,7 @@ html[lang="pt-PT"] .orcamento {
 :root {
     --azul: #E4A318;
     --eletrico: #C68B0E;
-    --vermelho: #121AFF;
+    --vermelho: #E4A318;
     --roxo: #B87A0B;
     --cinza: #DCDDDE
 }
@@ -16724,7 +16724,7 @@ html[lang="pt-PT"] .orcamento {
     width: 13px;
     height: 13px;
     border-radius: 50%;
-    background: #121AFF;
+    background: #E4A318;
     border: 2px solid #fff;
     animation: pulsa 1.8s ease-in-out infinite
 }
@@ -17114,14 +17114,14 @@ dialog.cadastro {
     position: absolute;
     right: 76px;
     top: 22px;
-    background: #121AFF;
+    background: #E4A318;
     color: #fff;
     font-weight: 800;
     font-size: 13px;
     padding: 8px 12px;
     border-radius: 10px;
     transform: rotate(8deg);
-    box-shadow: 0 10px 24px rgba(18,26,255, .45)
+    box-shadow: 0 10px 24px rgba(228, 163, 24, .45)
 }
 
 .cadastro .form {
@@ -17594,22 +17594,22 @@ dialog.janela::backdrop {
 
 .topo-fixo .btn-pequeno,
 .hero .hero-form .btn {
-    background: #121AFF;
-    box-shadow: 0 10px 26px rgba(18,26,255, .38)
+    background: #E4A318;
+    box-shadow: 0 10px 26px rgba(228, 163, 24, .38)
 }
 
 .topo-fixo .btn-pequeno:hover,
 .hero .hero-form .btn:hover {
-    background: #0B10C9
+    background: #C68B0E
 }
 
 .dock .destaque {
-    background: #121AFF;
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2), 0 8px 22px rgba(18,26,255, .35)
+    background: #E4A318;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2), 0 8px 22px rgba(228, 163, 24, .35)
 }
 
 .dock .destaque:hover {
-    background: #0B10C9
+    background: #C68B0E
 }
 
 .legal {
@@ -18158,17 +18158,17 @@ dialog.wq[open] {
 form.js-form button[type=submit].btn,
 .cad-enviar,
 .btn-vermelho {
-    background: #121AFF !important;
-    border-color: #121AFF !important;
+    background: #E4A318 !important;
+    border-color: #E4A318 !important;
     color: #fff !important;
-    box-shadow: 0 10px 26px rgba(18,26,255, .32) !important
+    box-shadow: 0 10px 26px rgba(228, 163, 24, .32) !important
 }
 
 form.js-form button[type=submit].btn:hover,
 .cad-enviar:hover,
 .btn-vermelho:hover {
-    background: #0B10C9 !important;
-    border-color: #0B10C9 !important
+    background: #C68B0E !important;
+    border-color: #C68B0E !important
 }
 
 .btn-whats {
@@ -19380,7 +19380,7 @@ form.js-form button[type=submit].btn:hover,
     margin: 10px 0 0;
     font-size: 13px;
     font-weight: 700;
-    color: #121AFF
+    color: #E4A318
 }
 
 .lead-acoes {
@@ -20797,7 +20797,7 @@ a.hm-b:hover .hm-b-cta svg {
 
 .b-mkt {
     grid-column: span 5;
-    background: #121AFF;
+    background: #E4A318;
     color: #fff
 }
 
@@ -21586,12 +21586,12 @@ a.hm-b:hover .hm-b-cta svg {
 }
 
 .pg-home .topo-fixo .btn-pequeno {
-    background: #121AFF;
-    box-shadow: 0 8px 24px rgba(18,26,255, .35)
+    background: #E4A318;
+    box-shadow: 0 8px 24px rgba(228, 163, 24, .35)
 }
 
 .pg-home .topo-fixo .btn-pequeno:hover {
-    background: #0B10C9
+    background: #C68B0E
 }
 
 @media (max-width:767px) {
@@ -21755,13 +21755,13 @@ C:\Users\Rafae .hm-faq {
 }
 
 .in-btn-vermelho {
-    background: #121AFF !important;
-    box-shadow: 0 10px 26px rgba(18,26,255, .35) !important;
+    background: #E4A318 !important;
+    box-shadow: 0 10px 26px rgba(228, 163, 24, .35) !important;
     color: #fff !important
 }
 
 .in-btn-vermelho:hover {
-    background: #0B10C9 !important
+    background: #C68B0E !important
 }
 
 .in-btn-vidro {
@@ -22256,18 +22256,18 @@ C:\Users\Rafae .hm-faq {
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: #121AFF;
-    box-shadow: 0 0 0 0 rgba(18,26,255, .6);
+    background: #E4A318;
+    box-shadow: 0 0 0 0 rgba(228, 163, 24, .6);
     animation: op-pulso 1.6s infinite
 }
 
 @keyframes op-pulso {
     70% {
-        box-shadow: 0 0 0 10px rgba(18,26,255, 0)
+        box-shadow: 0 0 0 10px rgba(228, 163, 24, 0)
     }
 
     100% {
-        box-shadow: 0 0 0 0 rgba(18,26,255, 0)
+        box-shadow: 0 0 0 0 rgba(228, 163, 24, 0)
     }
 }
 
@@ -22301,7 +22301,7 @@ C:\Users\Rafae .hm-faq {
     background: rgba(0, 0, 0, .35);
     border-radius: 14px;
     padding: 16px 18px;
-    border-left: 3px solid #121AFF
+    border-left: 3px solid #E4A318
 }
 
 .op-noticias-lista q {
@@ -22556,8 +22556,8 @@ C:\Users\Rafae .hm-faq {
 }
 
 .op-card.destaque .btn {
-    background: #121AFF;
-    border-color: #121AFF;
+    background: #E4A318;
+    border-color: #E4A318;
     color: #fff
 }
 
@@ -24062,7 +24062,7 @@ C:\Users\Rafae .hm-faq {
 }
 
 .bl-c-market {
-    --c1: #121AFF;
+    --c1: #E4A318;
     --c2: #E4A318
 }
 
@@ -25447,7 +25447,7 @@ body {
     justify-content: center;
     font-size: 15px;
     border: 0;
-    background: #121AFF;
+    background: #E4A318;
     padding: 0 20px;
     min-height: 52px
 }
@@ -25637,10 +25637,10 @@ body {
     filter: drop-shadow(0 0 18px rgba(228, 163, 24, .85)) !important
 }
 .dock .destaque,.btn.in-btn-vermelho,.btn.btn-vermelho,.in-btn-vermelho,.btn-vermelho,.op-card.destaque .btn,.mm-whats,.hm-c-fecha:hover{color:#FFFFFF!important}
-.dock .destaque:hover,.in-btn-vermelho:hover,.btn-vermelho:hover,.op-card.destaque .btn:hover,.mm-whats:hover{background:#0B10C9!important;color:#FFFFFF!important}
-.arcos .g-nucleo{fill:#0B0E1A!important;stroke:#F2C230!important;stroke-width:2.2!important;filter:drop-shadow(0 0 18px rgba(242,194,48,.92))!important}.chat-av{background:#0B0E1A!important;border:1.5px solid #E4A318!important}.chat-av img{width:23px!important;height:23px!important}
+.dock .destaque:hover,.in-btn-vermelho:hover,.btn-vermelho:hover,.op-card.destaque .btn:hover,.mm-whats:hover{background:#C68B0E!important;color:#FFFFFF!important}
+.arcos .g-nucleo{fill:#0B0E1A!important;stroke:#E4A318!important;stroke-width:2.2!important;filter:drop-shadow(0 0 18px rgba(242,194,48,.92))!important}.chat-av{background:#0B0E1A!important;border:1.5px solid #E4A318!important}.chat-av img{width:23px!important;height:23px!important}
 form.js-form button[type=submit].btn,form.js-form button[type=submit],.hm-form button[type=submit].btn,.cadastro .btn,.janela .btn,.cad-enviar,.btn.cad-enviar,.dock .destaque,.btn.in-btn-vermelho,.btn.btn-vermelho,.in-btn-vermelho,.btn-vermelho,.btn.s3-cta,.s3-cta,.btn.vb-btn,.vb-btn,.cs-scan .btn,.op-card.destaque .btn,.op-btn-azul,.btn.op-btn-azul,.mm .mm-whats,.mm-whats,.ed-botao.troca,.hm-c-fecha:hover,.ps-ouvir[aria-pressed="true"],.chat-form button,.chat-opcoes button:hover,.chat-opcoes a:hover,.seo-aba.ativo,.sv3-tile:hover,.sv3-tile:focus,.sv-todos,.s2-todos,.b-mkt,.cad-selo{color:#FFFFFF!important}
-form.js-form button[type=submit].btn:hover,.hm-form button[type=submit].btn:hover,.cadastro .btn:hover,.janela .btn:hover,.cad-enviar:hover,.dock .destaque:hover,.btn.in-btn-vermelho:hover,.btn.btn-vermelho:hover,.in-btn-vermelho:hover,.btn-vermelho:hover,.btn.s3-cta:hover,.s3-cta:hover,.btn.vb-btn:hover,.vb-btn:hover,.cs-scan .btn:hover,.op-card.destaque .btn:hover,.op-btn-azul:hover,.mm .mm-whats:hover,.mm-whats:hover{background:#0B10C9!important;color:#FFFFFF!important}
+form.js-form button[type=submit].btn:hover,.hm-form button[type=submit].btn:hover,.cadastro .btn:hover,.janela .btn:hover,.cad-enviar:hover,.dock .destaque:hover,.btn.in-btn-vermelho:hover,.btn.btn-vermelho:hover,.in-btn-vermelho:hover,.btn-vermelho:hover,.btn.s3-cta:hover,.s3-cta:hover,.btn.vb-btn:hover,.vb-btn:hover,.cs-scan .btn:hover,.op-card.destaque .btn:hover,.op-btn-azul:hover,.mm .mm-whats:hover,.mm-whats:hover{background:#C68B0E!important;color:#FFFFFF!important}
 
 html,body{overflow-x:clip!important}
 .gt-era{position:relative;height:calc(100vh + 3800px);background:#FFFFFF;color:#252A38}
@@ -25658,8 +25658,8 @@ html,body{overflow-x:clip!important}
 .gt-era-card{position:relative;height:100%;padding:clamp(22px,3vw,44px);display:flex;flex-direction:column;justify-content:space-between;box-sizing:border-box;will-change:transform}
 .gt-era-c1{flex:0 0 calc((100% - 8px) * 0.302);background:#EDEFF2;color:#252A38;z-index:1;border-radius:12px 0 0 12px;justify-content:center}
 .gt-era-c1 p{font-size:clamp(12.5px,1vw,14.5px);line-height:1.45;letter-spacing:-.02em;color:#252A38;margin:0}
-.gt-era-c2{flex:0 0 calc((100% - 8px) * 0.302);background:linear-gradient(160deg,#F5C836 0%,#F2C230 58%,#E4A318 100%);color:#141004;z-index:2;border-radius:12px;gap:20px;box-shadow:0 1px 1px 0 rgba(255,244,184,.85),0 14px 32px -12px rgba(228,163,24,.38)}
-.gt-era-c3{flex:1 1 0;background:#121AFF;color:#FFFFFF;z-index:3;border-radius:12px;gap:20px;box-shadow:0 1px 1px 0 #7CD6F4,0 0 19px 0 #AFBCFF}
+.gt-era-c2{flex:0 0 calc((100% - 8px) * 0.302);background:linear-gradient(160deg,#F5C836 0%,#E4A318 58%,#E4A318 100%);color:#141004;z-index:2;border-radius:12px;gap:20px;box-shadow:0 1px 1px 0 rgba(255,244,184,.85),0 14px 32px -12px rgba(228,163,24,.38)}
+.gt-era-c3{flex:1 1 0;background:#E4A318;color:#FFFFFF;z-index:3;border-radius:12px;gap:20px;box-shadow:0 1px 1px 0 #7CD6F4,0 0 19px 0 #AFBCFF}
 .gt-era-tag{font-size:clamp(15px,1.25vw,19px);font-weight:500;line-height:1.2;letter-spacing:-.03em;margin:0}
 .gt-era-c2 .gt-era-tag{color:#141004;font-weight:600}
 .gt-era-c3 .gt-era-tag{color:#FFFFFF}
@@ -25678,16 +25678,16 @@ html,body{overflow-x:clip!important}
 .gt-era.gt-era-static .gt-era-tray{display:none}
 .gt-era.gt-era-static .gt-era-cards{flex-direction:column;padding:0;gap:14px}
 .gt-era.gt-era-static .gt-era-card{flex:none;width:100%;height:auto;transform:none!important;border-radius:14px!important}
-.gt-era.gt-era-static .gt-era-c2{background:linear-gradient(160deg,#F5C836 0%,#F2C230 58%,#E4A318 100%);border:1px solid #D99B16}
+.gt-era.gt-era-static .gt-era-c2{background:linear-gradient(160deg,#F5C836 0%,#E4A318 58%,#E4A318 100%);border:1px solid #D99B16}
 .ct-canais .ct-card{grid-column:span 6}
 @media (max-width:600px){.ct-canais .ct-card{grid-column:span 12}}
 .topo-acesso{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 15px;border-radius:999px;font-size:13px;font-weight:700;letter-spacing:-.01em;text-decoration:none;color:#FFFFFF;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(10px);transition:background .25s,border-color .25s,color .25s,transform .2s,box-shadow .25s;white-space:nowrap}
-.topo-acesso svg{width:15px;height:15px;color:#F2C230;flex:none;transition:color .25s,transform .25s}
-.topo-acesso:hover{background:#F2C230;border-color:#F2C230;color:#0B0E1A!important;transform:translateY(-1px);box-shadow:0 8px 22px rgba(242,194,48,.32)}
+.topo-acesso svg{width:15px;height:15px;color:#E4A318;flex:none;transition:color .25s,transform .25s}
+.topo-acesso:hover{background:#E4A318;border-color:#E4A318;color:#0B0E1A!important;transform:translateY(-1px);box-shadow:0 8px 22px rgba(242,194,48,.32)}
 .topo-acesso:hover svg{color:#0B0E1A}
 .pg-home .topo-fixo:not(.rolou) .topo-acesso,.pg-claro .topo-fixo:not(.rolou) .topo-acesso{color:#0B0E1A;background:rgba(11,14,26,.05);border-color:rgba(11,14,26,.16)}
 .pg-home .topo-fixo:not(.rolou) .topo-acesso svg,.pg-claro .topo-fixo:not(.rolou) .topo-acesso svg{color:#D4940A}
-.pg-home .topo-fixo:not(.rolou) .topo-acesso:hover,.pg-claro .topo-fixo:not(.rolou) .topo-acesso:hover{background:#F2C230;border-color:#E4A318;color:#0B0E1A!important;box-shadow:0 8px 22px rgba(228,163,24,.32)}
+.pg-home .topo-fixo:not(.rolou) .topo-acesso:hover,.pg-claro .topo-fixo:not(.rolou) .topo-acesso:hover{background:#E4A318;border-color:#E4A318;color:#0B0E1A!important;box-shadow:0 8px 22px rgba(228,163,24,.32)}
 .pg-home .topo-fixo:not(.rolou) .topo-acesso:hover svg,.pg-claro .topo-fixo:not(.rolou) .topo-acesso:hover svg{color:#0B0E1A}
 @media (max-width:640px){.topo-acesso span{display:none}.topo-acesso{padding:0 11px;min-height:36px}}
 
@@ -25697,9 +25697,9 @@ html,body{overflow-x:clip!important}
 form.enviado,
 .hm-form.enviado,
 .contato-card .form.enviado {
-    background: linear-gradient(155deg, #063B5C 0%, #052940 100%) !important;
+    background: linear-gradient(155deg, #05060F 0%, #141008 100%) !important;
     border-color: rgba(242, 194, 48, 0.38) !important;
-    box-shadow: 0 24px 52px -16px rgba(4, 24, 38, 0.65) !important;
+    box-shadow: 0 24px 52px -16px rgba(5, 6, 15, 0.65) !important;
 }
 
 form.enviado .ok,
@@ -25711,8 +25711,8 @@ form.enviado .ok,
 .lead-form .ok {
     background:
         radial-gradient(110% 90% at 96% 0%, rgba(242, 194, 48, 0.22) 0%, transparent 58%),
-        linear-gradient(145deg, #0D547F 0%, #063B5C 55%, #052B44 100%) !important;
-    border: 1.5px solid #F2C230 !important;
+        linear-gradient(145deg, #1A1305 0%, #05060F 58%, #000000 100%) !important;
+    border: 1.5px solid #E4A318 !important;
     border-radius: 18px !important;
     padding: 28px 26px !important;
     color: #FFFFFF !important;
@@ -25740,8 +25740,8 @@ form.enviado .ok h3::before,
     width: 30px;
     height: 30px;
     border-radius: 999px;
-    background: linear-gradient(135deg, #F8CE4A 0%, #F2C230 100%);
-    color: #063B5C;
+    background: linear-gradient(135deg, #F8CE4A 0%, #E4A318 100%);
+    color: #05060F;
     font-size: 0.95rem;
     font-weight: 900;
     box-shadow: 0 6px 16px -4px rgba(242, 194, 48, 0.55);
@@ -25750,7 +25750,7 @@ form.enviado .ok h3::before,
 
 form.enviado .ok p,
 .ok p {
-    color: #E7F0F5 !important;
+    color: #F6F7FB !important;
     font-size: 0.96rem !important;
     line-height: 1.55 !important;
     margin: 0;
@@ -25759,7 +25759,7 @@ form.enviado .ok p,
 .gt-protocol-receipt {
     margin-top: 18px !important;
     padding-top: 16px;
-    border-top: 1px solid rgba(231, 240, 245, 0.16);
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -25773,21 +25773,21 @@ form.enviado .ok p,
     gap: 8px;
     padding: 9px 14px;
     border-radius: 12px;
-    background: rgba(4, 27, 44, 0.72);
+    background: rgba(5, 6, 15, 0.78);
     border: 1px solid rgba(242, 194, 48, 0.45);
 }
 
 .gt-protocol-label {
     font-size: 0.82rem;
     font-weight: 600;
-    color: #B8D4E6;
+    color: #D4D8E8;
 }
 
 .gt-protocol-code {
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     font-size: 0.92rem;
     font-weight: 800;
-    color: #F2C230;
+    color: #E4A318;
     letter-spacing: 0.02em;
 }
 
@@ -25797,8 +25797,8 @@ form.enviado .ok p,
     justify-content: center;
     padding: 10px 18px;
     border-radius: 999px;
-    background: linear-gradient(135deg, #F8CE4A 0%, #F2C230 55%, #E0B020 100%) !important;
-    color: #063B5C !important;
+    background: linear-gradient(135deg, #F8CE4A 0%, #E4A318 55%, #E0B020 100%) !important;
+    color: #05060F !important;
     font-size: 0.86rem;
     font-weight: 800 !important;
     text-decoration: none !important;
@@ -25809,13 +25809,13 @@ form.enviado .ok p,
 .gt-protocol-cta:hover {
     filter: brightness(1.05);
     transform: translateY(-1px);
-    color: #063B5C !important;
+    color: #05060F !important;
 }
 /* Paleta 3 Official Form Submit Buttons (.hm-form .btn) */
 .hm-form .btn,
 .in-contato .btn {
-    background: linear-gradient(135deg, #F8CE4A 0%, #F2C230 55%, #E0B020 100%) !important;
-    color: #063B5C !important;
+    background: linear-gradient(135deg, #F8CE4A 0%, #E4A318 55%, #E0B020 100%) !important;
+    color: #05060F !important;
     font-weight: 800 !important;
     border: 0 !important;
     box-shadow: 0 10px 26px -6px rgba(242, 194, 48, 0.45) !important;
@@ -25823,19 +25823,19 @@ form.enviado .ok p,
 .hm-form .btn:hover,
 .in-contato .btn:hover {
     background: #E0B020 !important;
-    color: #063B5C !important;
+    color: #05060F !important;
 }
 .hm-form .btn svg,
 .in-contato .btn svg {
-    color: #063B5C !important;
+    color: #05060F !important;
 }
 
 /* Onde encontrar a GundjaTech (.garantias.ct-canais) - Clean Editorial Light/Ice */
 .garantias.ct-canais {
     background:
-        radial-gradient(65% 55% at 50% 0%, rgba(22, 116, 154, 0.10) 0%, transparent 70%),
-        linear-gradient(180deg, #E7F0F5 0%, #F5F9FC 52%, #FFFFFF 100%) !important;
-    color: #063B5C !important;
+        radial-gradient(65% 55% at 50% 0%, rgba(228, 163, 24, 0.08) 0%, transparent 70%),
+        linear-gradient(180deg, #F6F7FB 0%, #FAFAFC 52%, #FFFFFF 100%) !important;
+    color: #05060F !important;
     margin: 0 !important;
     border-radius: 0 !important;
     padding: 96px 0 110px !important;
@@ -25847,29 +25847,29 @@ form.enviado .ok p,
 }
 
 .garantias.ct-canais .garantias-topo h2 {
-    color: #063B5C !important;
+    color: #05060F !important;
 }
 
 .garantias.ct-canais .garantias-topo h2 em {
-    color: #16749A !important;
+    color: #B87A0B !important;
     font-style: normal;
 }
 
 .garantias.ct-canais .garantias-topo p {
-    color: #3D5A6E !important;
+    color: #5A6175 !important;
     font-size: 15px !important;
 }
 
 .garantias.ct-canais .g-card.ct-card {
     background: #FFFFFF !important;
-    border: 1.5px solid #CFE0EB !important;
-    box-shadow: 0 18px 42px -16px rgba(6, 59, 92, 0.12) !important;
+    border: 1.5px solid #E4E8F2 !important;
+    box-shadow: 0 18px 42px -16px rgba(5, 6, 15, 0.08) !important;
     transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease !important;
 }
 
 .garantias.ct-canais .g-card.ct-card:hover {
-    border-color: #F2C230 !important;
-    box-shadow: 0 22px 48px -14px rgba(6, 59, 92, 0.18) !important;
+    border-color: #E4A318 !important;
+    box-shadow: 0 22px 48px -14px rgba(5, 6, 15, 0.14) !important;
     transform: translateY(-3px) !important;
 }
 
@@ -25880,7 +25880,7 @@ form.enviado .ok p,
     border-radius: 999px;
     background: rgba(242, 194, 48, 0.22) !important;
     border: 1px solid rgba(242, 194, 48, 0.55) !important;
-    color: #063B5C !important;
+    color: #05060F !important;
     font-weight: 800 !important;
     font-size: 11.5px !important;
     letter-spacing: 0.06em;
@@ -25889,34 +25889,34 @@ form.enviado .ok p,
 
 .garantias.ct-canais .g-card.ct-card h3,
 .garantias.ct-canais .g-card.ct-card h3 a {
-    color: #063B5C !important;
+    color: #05060F !important;
     font-weight: 800 !important;
 }
 
 .garantias.ct-canais .g-card.ct-card h3 a:hover {
-    color: #16749A !important;
+    color: #B87A0B !important;
 }
 
 .garantias.ct-canais .g-card.ct-card p {
-    color: #4A667A !important;
+    color: #5A6175 !important;
     font-size: 13.5px !important;
 }
 
 .garantias.ct-canais .ct-rodape {
-    color: #4A667A !important;
+    color: #5A6175 !important;
     margin-top: 34px !important;
 }
 
 .garantias.ct-canais .ct-rodape a {
-    color: #063B5C !important;
+    color: #05060F !important;
     font-weight: 700 !important;
     text-decoration: underline !important;
-    text-decoration-color: #F2C230 !important;
+    text-decoration-color: #E4A318 !important;
     text-underline-offset: 3px;
 }
 
 .garantias.ct-canais .ct-rodape a:hover {
-    color: #16749A !important;
+    color: #B87A0B !important;
 }
 
 
@@ -25937,7 +25937,7 @@ form.enviado .ok p,
     gap: 11px;
     padding: 5px 7px 5px 14px;
     border-radius: 999px;
-    background: rgba(6, 59, 92, 0.36);
+    background: rgba(5, 6, 15, 0.56);
     border: 1px solid rgba(255, 255, 255, 0.22);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
@@ -25950,17 +25950,17 @@ form.enviado .ok p,
 
 .gt-pub-user-btn:hover,
 .gt-pub-user.is-open .gt-pub-user-btn {
-    background: rgba(6, 59, 92, 0.72);
+    background: rgba(5, 6, 15, 0.86);
     border-color: rgba(242, 194, 48, 0.65);
-    box-shadow: 0 8px 24px -6px rgba(6, 59, 92, 0.45);
+    box-shadow: 0 8px 24px -6px rgba(5, 6, 15, 0.45);
 }
 
 .pg-home .topo-fixo:not(.rolou) .gt-pub-user-btn,
 .pg-claro .topo-fixo:not(.rolou) .gt-pub-user-btn {
     background: rgba(255, 255, 255, 0.88);
-    border-color: #C7D9E5;
-    color: #063B5C;
-    box-shadow: 0 4px 14px -4px rgba(6, 59, 92, 0.10);
+    border-color: #E4E8F2;
+    color: #05060F;
+    box-shadow: 0 4px 14px -4px rgba(5, 6, 15, 0.08);
 }
 
 .pg-home .topo-fixo:not(.rolou) .gt-pub-user-btn:hover,
@@ -25968,8 +25968,8 @@ form.enviado .ok p,
 .pg-home .topo-fixo:not(.rolou) .gt-pub-user.is-open .gt-pub-user-btn,
 .pg-claro .topo-fixo:not(.rolou) .gt-pub-user.is-open .gt-pub-user-btn {
     background: #FFFFFF;
-    border-color: #16749A;
-    box-shadow: 0 10px 24px -6px rgba(6, 59, 92, 0.16);
+    border-color: #B87A0B;
+    box-shadow: 0 10px 24px -6px rgba(5, 6, 15, 0.14);
 }
 
 .gt-pub-user-meta {
@@ -25990,18 +25990,18 @@ form.enviado .ok p,
 .gt-pub-user-email {
     font-size: 10.5px;
     font-weight: 500;
-    color: rgba(231, 240, 245, 0.78);
+    color: rgba(212, 216, 232, 0.82);
     white-space: nowrap;
 }
 
 .pg-home .topo-fixo:not(.rolou) .gt-pub-user-name,
 .pg-claro .topo-fixo:not(.rolou) .gt-pub-user-name {
-    color: #063B5C;
+    color: #05060F;
 }
 
 .pg-home .topo-fixo:not(.rolou) .gt-pub-user-email,
 .pg-claro .topo-fixo:not(.rolou) .gt-pub-user-email {
-    color: #5C788C;
+    color: #5A6175;
 }
 
 .gt-pub-user-avatar {
@@ -26009,8 +26009,8 @@ form.enviado .ok p,
     height: 36px;
     border-radius: 999px;
     padding: 2px;
-    background: linear-gradient(135deg, #F2C230 0%, #16749A 100%);
-    box-shadow: 0 4px 10px rgba(4, 24, 38, 0.25);
+    background: linear-gradient(135deg, #F5CA5C 0%, #B87A0B 100%);
+    box-shadow: 0 4px 10px rgba(5, 6, 15, 0.28);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -26021,8 +26021,8 @@ form.enviado .ok p,
     width: 100%;
     height: 100%;
     border-radius: 999px;
-    background: #063B5C;
-    color: #F2C230;
+    background: #05060F;
+    color: #E4A318;
     font-size: 12px;
     font-weight: 800;
     letter-spacing: 0.02em;
@@ -26037,9 +26037,9 @@ form.enviado .ok p,
     right: 0;
     width: 224px;
     background: #FFFFFF;
-    border: 1px solid #CFE0EB;
+    border: 1px solid #E4E8F2;
     border-radius: 16px;
-    box-shadow: 0 22px 48px -12px rgba(6, 59, 92, 0.24), 0 4px 14px rgba(6, 59, 92, 0.08);
+    box-shadow: 0 22px 48px -12px rgba(5, 6, 15, 0.22), 0 4px 14px rgba(5, 6, 15, 0.08);
     padding: 8px 0;
     z-index: 9999;
     display: none;
@@ -26055,19 +26055,19 @@ form.enviado .ok p,
     padding: 9px 16px;
     font-size: 12.5px;
     font-weight: 600;
-    color: #063B5C !important;
+    color: #05060F !important;
     text-decoration: none !important;
     line-height: 1.35;
     transition: background 0.15s ease, color 0.15s ease;
 }
 
 .gt-pub-user-item:hover {
-    background: #EEF5F9;
-    color: #16749A !important;
+    background: #FDF4DA;
+    color: #B87A0B !important;
 }
 
 .gt-pub-user-logout-form {
-    border-top: 1px solid #E2ECF2;
+    border-top: 1px solid #E4E8F2;
     margin: 4px 0 0 0;
     padding: 4px 0 0 0;
 }
@@ -26153,3 +26153,88 @@ video::-webkit-media-controls,video::-webkit-media-controls-panel,video::-webkit
 .chat-form button:hover{background:#F5CA5C!important;transform:translateY(-1px)}
 .chat-btn{background:#E4A318!important;color:#05060F!important;box-shadow:0 12px 28px rgba(5,6,15,.28)!important}
 @media (max-width:760px){.chatbox.aberto .chat-painel{width:min(392px,calc(100vw - 24px))!important;height:min(540px,76dvh)!important;border-radius:20px!important}.chat-form input{font-size:16px!important}}
+
+/* === GUNDJATECH OFFICIAL BRAND HARMONY (PRETO + DOURADO OURO + BRANCO) === */
+.dock .destaque,
+.s2-todos,
+.sv-todos,
+.cad-selo,
+form.js-form button[type=submit].btn,
+.cad-enviar,
+.btn-vermelho,
+.topo-fixo .btn-pequeno,
+.pg-home .topo-fixo .btn-pequeno,
+.hero .hero-form .btn,
+.hm-form .btn,
+.in-contato .btn,
+.gt-protocol-cta {
+  background: #E4A318 !important;
+  border-color: #E4A318 !important;
+  color: #05060F !important;
+  font-weight: 800 !important;
+  box-shadow: 0 10px 24px -6px rgba(228, 163, 24, 0.42) !important;
+}
+.dock .destaque:hover,
+.s2-todos:hover,
+.sv-todos:hover,
+form.js-form button[type=submit].btn:hover,
+.cad-enviar:hover,
+.btn-vermelho:hover,
+.topo-fixo .btn-pequeno:hover,
+.pg-home .topo-fixo .btn-pequeno:hover,
+.hero .hero-form .btn:hover,
+.hm-form .btn:hover,
+.in-contato .btn:hover,
+.gt-protocol-cta:hover {
+  background: #F5CA5C !important;
+  border-color: #F5CA5C !important;
+  color: #05060F !important;
+}
+.dock .destaque svg,
+.s2-todos svg,
+.sv-todos svg,
+.hm-form .btn svg,
+.in-contato .btn svg,
+.topo-fixo .btn-pequeno svg,
+.btn-vermelho svg {
+  color: #05060F !important;
+  stroke: currentColor;
+}
+.b-mkt {
+  background: linear-gradient(145deg, #F5CA5C 0%, #E4A318 100%) !important;
+  color: #05060F !important;
+}
+.b-mkt h3,
+.b-mkt p,
+.b-mkt li,
+.b-mkt .hm-b-kicker {
+  color: #05060F !important;
+}
+.b-mkt .hm-b-lista li::before {
+  background: #05060F !important;
+  box-shadow: 0 0 0 4px rgba(5, 6, 15, 0.14) !important;
+}
+.mm .mm-whats {
+  background: #25D366 !important;
+  color: #05060F !important;
+  font-weight: 800 !important;
+  border: 0 !important;
+}
+.mm .mm-whats:hover {
+  background: #1EBE5A !important;
+  color: #05060F !important;
+}
+.hm-c-fecha:hover {
+  background: #E4A318 !important;
+  border-color: #E4A318 !important;
+  color: #05060F !important;
+}
+.chat-ponto {
+  background: #E4A318 !important;
+  border: 2px solid #05060F !important;
+}
+.form-erro,
+.contato-card .form .form-erro,
+.hm-form .form-erro {
+  color: #DC2626 !important;
+}

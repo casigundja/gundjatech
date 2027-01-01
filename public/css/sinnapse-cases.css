@@ -2342,7 +2342,7 @@ dialog.janela::backdrop {
 }
 
 .contato-card .form .form-erro {
-    color: #0B10C9
+    color: #C68B0E
 }
 
 @media (max-width:760px) {
@@ -3782,7 +3782,7 @@ html[lang="pt-PT"] .orcamento {
 :root {
     --azul: #E4A318;
     --eletrico: #C68B0E;
-    --vermelho: #121AFF;
+    --vermelho: #E4A318;
     --roxo: #B87A0B;
     --cinza: #DCDDDE
 }
@@ -3981,7 +3981,7 @@ html[lang="pt-PT"] .orcamento {
     width: 13px;
     height: 13px;
     border-radius: 50%;
-    background: #121AFF;
+    background: #E4A318;
     border: 2px solid #fff;
     animation: pulsa 1.8s ease-in-out infinite
 }
@@ -4371,14 +4371,14 @@ dialog.cadastro {
     position: absolute;
     right: 76px;
     top: 22px;
-    background: #121AFF;
+    background: #E4A318;
     color: #fff;
     font-weight: 800;
     font-size: 13px;
     padding: 8px 12px;
     border-radius: 10px;
     transform: rotate(8deg);
-    box-shadow: 0 10px 24px rgba(18,26,255, .45)
+    box-shadow: 0 10px 24px rgba(228, 163, 24, .45)
 }
 
 .cadastro .form {
@@ -4851,22 +4851,22 @@ dialog.janela::backdrop {
 
 .topo-fixo .btn-pequeno,
 .hero .hero-form .btn {
-    background: #121AFF;
-    box-shadow: 0 10px 26px rgba(18,26,255, .38)
+    background: #E4A318;
+    box-shadow: 0 10px 26px rgba(228, 163, 24, .38)
 }
 
 .topo-fixo .btn-pequeno:hover,
 .hero .hero-form .btn:hover {
-    background: #0B10C9
+    background: #C68B0E
 }
 
 .dock .destaque {
-    background: #121AFF;
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2), 0 8px 22px rgba(18,26,255, .35)
+    background: #E4A318;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2), 0 8px 22px rgba(228, 163, 24, .35)
 }
 
 .dock .destaque:hover {
-    background: #0B10C9
+    background: #C68B0E
 }
 
 .legal {
@@ -5415,17 +5415,17 @@ dialog.wq[open] {
 form.js-form button[type=submit].btn,
 .cad-enviar,
 .btn-vermelho {
-    background: #121AFF !important;
-    border-color: #121AFF !important;
+    background: #E4A318 !important;
+    border-color: #E4A318 !important;
     color: #fff !important;
-    box-shadow: 0 10px 26px rgba(18,26,255, .32) !important
+    box-shadow: 0 10px 26px rgba(228, 163, 24, .32) !important
 }
 
 form.js-form button[type=submit].btn:hover,
 .cad-enviar:hover,
 .btn-vermelho:hover {
-    background: #0B10C9 !important;
-    border-color: #0B10C9 !important
+    background: #C68B0E !important;
+    border-color: #C68B0E !important
 }
 
 .btn-whats {
@@ -6637,7 +6637,7 @@ form.js-form button[type=submit].btn:hover,
     margin: 10px 0 0;
     font-size: 13px;
     font-weight: 700;
-    color: #121AFF
+    color: #E4A318
 }
 
 .lead-acoes {
@@ -8054,7 +8054,7 @@ a.hm-b:hover .hm-b-cta svg {
 
 .b-mkt {
     grid-column: span 5;
-    background: #121AFF;
+    background: #E4A318;
     color: #fff
 }
 
@@ -8843,12 +8843,12 @@ a.hm-b:hover .hm-b-cta svg {
 }
 
 .pg-home .topo-fixo .btn-pequeno {
-    background: #121AFF;
-    box-shadow: 0 8px 24px rgba(18,26,255, .35)
+    background: #E4A318;
+    box-shadow: 0 8px 24px rgba(228, 163, 24, .35)
 }
 
 .pg-home .topo-fixo .btn-pequeno:hover {
-    background: #0B10C9
+    background: #C68B0E
 }
 
 @media (max-width:767px) {
@@ -9012,13 +9012,13 @@ C:\Users\Rafae .hm-faq {
 }
 
 .in-btn-vermelho {
-    background: #121AFF !important;
-    box-shadow: 0 10px 26px rgba(18,26,255, .35) !important;
+    background: #E4A318 !important;
+    box-shadow: 0 10px 26px rgba(228, 163, 24, .35) !important;
     color: #fff !important
 }
 
 .in-btn-vermelho:hover {
-    background: #0B10C9 !important
+    background: #C68B0E !important
 }
 
 .in-btn-vidro {
@@ -9513,18 +9513,18 @@ C:\Users\Rafae .hm-faq {
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: #121AFF;
-    box-shadow: 0 0 0 0 rgba(18,26,255, .6);
+    background: #E4A318;
+    box-shadow: 0 0 0 0 rgba(228, 163, 24, .6);
     animation: op-pulso 1.6s infinite
 }
 
 @keyframes op-pulso {
     70% {
-        box-shadow: 0 0 0 10px rgba(18,26,255, 0)
+        box-shadow: 0 0 0 10px rgba(228, 163, 24, 0)
     }
 
     100% {
-        box-shadow: 0 0 0 0 rgba(18,26,255, 0)
+        box-shadow: 0 0 0 0 rgba(228, 163, 24, 0)
     }
 }
 
@@ -9558,7 +9558,7 @@ C:\Users\Rafae .hm-faq {
     background: rgba(0, 0, 0, .35);
     border-radius: 14px;
     padding: 16px 18px;
-    border-left: 3px solid #121AFF
+    border-left: 3px solid #E4A318
 }
 
 .op-noticias-lista q {
@@ -9813,8 +9813,8 @@ C:\Users\Rafae .hm-faq {
 }
 
 .op-card.destaque .btn {
-    background: #121AFF;
-    border-color: #121AFF;
+    background: #E4A318;
+    border-color: #E4A318;
     color: #fff
 }
 
@@ -11319,7 +11319,7 @@ C:\Users\Rafae .hm-faq {
 }
 
 .bl-c-market {
-    --c1: #121AFF;
+    --c1: #E4A318;
     --c2: #E4A318
 }
 
@@ -12704,7 +12704,7 @@ body {
     justify-content: center;
     font-size: 15px;
     border: 0;
-    background: #121AFF;
+    background: #E4A318;
     padding: 0 20px;
     min-height: 52px
 }
@@ -13067,17 +13067,17 @@ body {
 .cs-grade-2 .cs-card { aspect-ratio: 16/10 !important }
 @media (max-width:767px) { .cs-grade-2 { grid-template-columns: 1fr !important } .cs-grade-2 .cs-card { aspect-ratio: 4/3 !important } }
 .dock .destaque,.btn.in-btn-vermelho,.btn.btn-vermelho,.in-btn-vermelho,.btn-vermelho,.op-card.destaque .btn,.mm-whats,.hm-c-fecha:hover{color:#FFFFFF!important}
-.dock .destaque:hover,.in-btn-vermelho:hover,.btn-vermelho:hover,.op-card.destaque .btn:hover,.mm-whats:hover{background:#0B10C9!important;color:#FFFFFF!important}
-.arcos .g-nucleo{fill:#0B0E1A!important;stroke:#F2C230!important;stroke-width:2.2!important;filter:drop-shadow(0 0 18px rgba(242,194,48,.92))!important}.chat-av{background:#0B0E1A!important;border:1.5px solid #E4A318!important}.chat-av img{width:23px!important;height:23px!important}
+.dock .destaque:hover,.in-btn-vermelho:hover,.btn-vermelho:hover,.op-card.destaque .btn:hover,.mm-whats:hover{background:#C68B0E!important;color:#FFFFFF!important}
+.arcos .g-nucleo{fill:#0B0E1A!important;stroke:#E4A318!important;stroke-width:2.2!important;filter:drop-shadow(0 0 18px rgba(242,194,48,.92))!important}.chat-av{background:#0B0E1A!important;border:1.5px solid #E4A318!important}.chat-av img{width:23px!important;height:23px!important}
 form.js-form button[type=submit].btn,form.js-form button[type=submit],.hm-form button[type=submit].btn,.cadastro .btn,.janela .btn,.cad-enviar,.btn.cad-enviar,.dock .destaque,.btn.in-btn-vermelho,.btn.btn-vermelho,.in-btn-vermelho,.btn-vermelho,.btn.s3-cta,.s3-cta,.btn.vb-btn,.vb-btn,.cs-scan .btn,.op-card.destaque .btn,.op-btn-azul,.btn.op-btn-azul,.mm .mm-whats,.mm-whats,.ed-botao.troca,.hm-c-fecha:hover,.ps-ouvir[aria-pressed="true"],.chat-form button,.chat-opcoes button:hover,.chat-opcoes a:hover,.seo-aba.ativo,.sv3-tile:hover,.sv3-tile:focus,.sv-todos,.s2-todos,.b-mkt,.cad-selo{color:#FFFFFF!important}
-form.js-form button[type=submit].btn:hover,.hm-form button[type=submit].btn:hover,.cadastro .btn:hover,.janela .btn:hover,.cad-enviar:hover,.dock .destaque:hover,.btn.in-btn-vermelho:hover,.btn.btn-vermelho:hover,.in-btn-vermelho:hover,.btn-vermelho:hover,.btn.s3-cta:hover,.s3-cta:hover,.btn.vb-btn:hover,.vb-btn:hover,.cs-scan .btn:hover,.op-card.destaque .btn:hover,.op-btn-azul:hover,.mm .mm-whats:hover,.mm-whats:hover{background:#0B10C9!important;color:#FFFFFF!important}
+form.js-form button[type=submit].btn:hover,.hm-form button[type=submit].btn:hover,.cadastro .btn:hover,.janela .btn:hover,.cad-enviar:hover,.dock .destaque:hover,.btn.in-btn-vermelho:hover,.btn.btn-vermelho:hover,.in-btn-vermelho:hover,.btn-vermelho:hover,.btn.s3-cta:hover,.s3-cta:hover,.btn.vb-btn:hover,.vb-btn:hover,.cs-scan .btn:hover,.op-card.destaque .btn:hover,.op-btn-azul:hover,.mm .mm-whats:hover,.mm-whats:hover{background:#C68B0E!important;color:#FFFFFF!important}
 .topo-acesso{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 15px;border-radius:999px;font-size:13px;font-weight:700;letter-spacing:-.01em;text-decoration:none;color:#FFFFFF;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(10px);transition:background .25s,border-color .25s,color .25s,transform .2s,box-shadow .25s;white-space:nowrap}
-.topo-acesso svg{width:15px;height:15px;color:#F2C230;flex:none;transition:color .25s,transform .25s}
-.topo-acesso:hover{background:#F2C230;border-color:#F2C230;color:#0B0E1A!important;transform:translateY(-1px);box-shadow:0 8px 22px rgba(242,194,48,.32)}
+.topo-acesso svg{width:15px;height:15px;color:#E4A318;flex:none;transition:color .25s,transform .25s}
+.topo-acesso:hover{background:#E4A318;border-color:#E4A318;color:#0B0E1A!important;transform:translateY(-1px);box-shadow:0 8px 22px rgba(242,194,48,.32)}
 .topo-acesso:hover svg{color:#0B0E1A}
 .pg-home .topo-fixo:not(.rolou) .topo-acesso,.pg-claro .topo-fixo:not(.rolou) .topo-acesso{color:#0B0E1A;background:rgba(11,14,26,.05);border-color:rgba(11,14,26,.16)}
 .pg-home .topo-fixo:not(.rolou) .topo-acesso svg,.pg-claro .topo-fixo:not(.rolou) .topo-acesso svg{color:#D4940A}
-.pg-home .topo-fixo:not(.rolou) .topo-acesso:hover,.pg-claro .topo-fixo:not(.rolou) .topo-acesso:hover{background:#F2C230;border-color:#E4A318;color:#0B0E1A!important;box-shadow:0 8px 22px rgba(228,163,24,.32)}
+.pg-home .topo-fixo:not(.rolou) .topo-acesso:hover,.pg-claro .topo-fixo:not(.rolou) .topo-acesso:hover{background:#E4A318;border-color:#E4A318;color:#0B0E1A!important;box-shadow:0 8px 22px rgba(228,163,24,.32)}
 .pg-home .topo-fixo:not(.rolou) .topo-acesso:hover svg,.pg-claro .topo-fixo:not(.rolou) .topo-acesso:hover svg{color:#0B0E1A}
 @media (max-width:640px){.topo-acesso span{display:none}.topo-acesso{padding:0 11px;min-height:36px}}
 
@@ -13087,9 +13087,9 @@ form.js-form button[type=submit].btn:hover,.hm-form button[type=submit].btn:hove
 form.enviado,
 .hm-form.enviado,
 .contato-card .form.enviado {
-    background: linear-gradient(155deg, #063B5C 0%, #052940 100%) !important;
+    background: linear-gradient(155deg, #05060F 0%, #141008 100%) !important;
     border-color: rgba(242, 194, 48, 0.38) !important;
-    box-shadow: 0 24px 52px -16px rgba(4, 24, 38, 0.65) !important;
+    box-shadow: 0 24px 52px -16px rgba(5, 6, 15, 0.65) !important;
 }
 
 form.enviado .ok,
@@ -13101,8 +13101,8 @@ form.enviado .ok,
 .lead-form .ok {
     background:
         radial-gradient(110% 90% at 96% 0%, rgba(242, 194, 48, 0.22) 0%, transparent 58%),
-        linear-gradient(145deg, #0D547F 0%, #063B5C 55%, #052B44 100%) !important;
-    border: 1.5px solid #F2C230 !important;
+        linear-gradient(145deg, #1A1305 0%, #05060F 58%, #000000 100%) !important;
+    border: 1.5px solid #E4A318 !important;
     border-radius: 18px !important;
     padding: 28px 26px !important;
     color: #FFFFFF !important;
@@ -13130,8 +13130,8 @@ form.enviado .ok h3::before,
     width: 30px;
     height: 30px;
     border-radius: 999px;
-    background: linear-gradient(135deg, #F8CE4A 0%, #F2C230 100%);
-    color: #063B5C;
+    background: linear-gradient(135deg, #F8CE4A 0%, #E4A318 100%);
+    color: #05060F;
     font-size: 0.95rem;
     font-weight: 900;
     box-shadow: 0 6px 16px -4px rgba(242, 194, 48, 0.55);
@@ -13140,7 +13140,7 @@ form.enviado .ok h3::before,
 
 form.enviado .ok p,
 .ok p {
-    color: #E7F0F5 !important;
+    color: #F6F7FB !important;
     font-size: 0.96rem !important;
     line-height: 1.55 !important;
     margin: 0;
@@ -13149,7 +13149,7 @@ form.enviado .ok p,
 .gt-protocol-receipt {
     margin-top: 18px !important;
     padding-top: 16px;
-    border-top: 1px solid rgba(231, 240, 245, 0.16);
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -13163,21 +13163,21 @@ form.enviado .ok p,
     gap: 8px;
     padding: 9px 14px;
     border-radius: 12px;
-    background: rgba(4, 27, 44, 0.72);
+    background: rgba(5, 6, 15, 0.78);
     border: 1px solid rgba(242, 194, 48, 0.45);
 }
 
 .gt-protocol-label {
     font-size: 0.82rem;
     font-weight: 600;
-    color: #B8D4E6;
+    color: #D4D8E8;
 }
 
 .gt-protocol-code {
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     font-size: 0.92rem;
     font-weight: 800;
-    color: #F2C230;
+    color: #E4A318;
     letter-spacing: 0.02em;
 }
 
@@ -13187,8 +13187,8 @@ form.enviado .ok p,
     justify-content: center;
     padding: 10px 18px;
     border-radius: 999px;
-    background: linear-gradient(135deg, #F8CE4A 0%, #F2C230 55%, #E0B020 100%) !important;
-    color: #063B5C !important;
+    background: linear-gradient(135deg, #F8CE4A 0%, #E4A318 55%, #E0B020 100%) !important;
+    color: #05060F !important;
     font-size: 0.86rem;
     font-weight: 800 !important;
     text-decoration: none !important;
@@ -13199,13 +13199,13 @@ form.enviado .ok p,
 .gt-protocol-cta:hover {
     filter: brightness(1.05);
     transform: translateY(-1px);
-    color: #063B5C !important;
+    color: #05060F !important;
 }
 /* Paleta 3 Official Form Submit Buttons (.hm-form .btn) */
 .hm-form .btn,
 .in-contato .btn {
-    background: linear-gradient(135deg, #F8CE4A 0%, #F2C230 55%, #E0B020 100%) !important;
-    color: #063B5C !important;
+    background: linear-gradient(135deg, #F8CE4A 0%, #E4A318 55%, #E0B020 100%) !important;
+    color: #05060F !important;
     font-weight: 800 !important;
     border: 0 !important;
     box-shadow: 0 10px 26px -6px rgba(242, 194, 48, 0.45) !important;
@@ -13213,19 +13213,19 @@ form.enviado .ok p,
 .hm-form .btn:hover,
 .in-contato .btn:hover {
     background: #E0B020 !important;
-    color: #063B5C !important;
+    color: #05060F !important;
 }
 .hm-form .btn svg,
 .in-contato .btn svg {
-    color: #063B5C !important;
+    color: #05060F !important;
 }
 
 /* Onde encontrar a GundjaTech (.garantias.ct-canais) - Clean Editorial Light/Ice */
 .garantias.ct-canais {
     background:
-        radial-gradient(65% 55% at 50% 0%, rgba(22, 116, 154, 0.10) 0%, transparent 70%),
-        linear-gradient(180deg, #E7F0F5 0%, #F5F9FC 52%, #FFFFFF 100%) !important;
-    color: #063B5C !important;
+        radial-gradient(65% 55% at 50% 0%, rgba(228, 163, 24, 0.08) 0%, transparent 70%),
+        linear-gradient(180deg, #F6F7FB 0%, #FAFAFC 52%, #FFFFFF 100%) !important;
+    color: #05060F !important;
     margin: 0 !important;
     border-radius: 0 !important;
     padding: 96px 0 110px !important;
@@ -13237,29 +13237,29 @@ form.enviado .ok p,
 }
 
 .garantias.ct-canais .garantias-topo h2 {
-    color: #063B5C !important;
+    color: #05060F !important;
 }
 
 .garantias.ct-canais .garantias-topo h2 em {
-    color: #16749A !important;
+    color: #B87A0B !important;
     font-style: normal;
 }
 
 .garantias.ct-canais .garantias-topo p {
-    color: #3D5A6E !important;
+    color: #5A6175 !important;
     font-size: 15px !important;
 }
 
 .garantias.ct-canais .g-card.ct-card {
     background: #FFFFFF !important;
-    border: 1.5px solid #CFE0EB !important;
-    box-shadow: 0 18px 42px -16px rgba(6, 59, 92, 0.12) !important;
+    border: 1.5px solid #E4E8F2 !important;
+    box-shadow: 0 18px 42px -16px rgba(5, 6, 15, 0.08) !important;
     transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease !important;
 }
 
 .garantias.ct-canais .g-card.ct-card:hover {
-    border-color: #F2C230 !important;
-    box-shadow: 0 22px 48px -14px rgba(6, 59, 92, 0.18) !important;
+    border-color: #E4A318 !important;
+    box-shadow: 0 22px 48px -14px rgba(5, 6, 15, 0.14) !important;
     transform: translateY(-3px) !important;
 }
 
@@ -13270,7 +13270,7 @@ form.enviado .ok p,
     border-radius: 999px;
     background: rgba(242, 194, 48, 0.22) !important;
     border: 1px solid rgba(242, 194, 48, 0.55) !important;
-    color: #063B5C !important;
+    color: #05060F !important;
     font-weight: 800 !important;
     font-size: 11.5px !important;
     letter-spacing: 0.06em;
@@ -13279,34 +13279,34 @@ form.enviado .ok p,
 
 .garantias.ct-canais .g-card.ct-card h3,
 .garantias.ct-canais .g-card.ct-card h3 a {
-    color: #063B5C !important;
+    color: #05060F !important;
     font-weight: 800 !important;
 }
 
 .garantias.ct-canais .g-card.ct-card h3 a:hover {
-    color: #16749A !important;
+    color: #B87A0B !important;
 }
 
 .garantias.ct-canais .g-card.ct-card p {
-    color: #4A667A !important;
+    color: #5A6175 !important;
     font-size: 13.5px !important;
 }
 
 .garantias.ct-canais .ct-rodape {
-    color: #4A667A !important;
+    color: #5A6175 !important;
     margin-top: 34px !important;
 }
 
 .garantias.ct-canais .ct-rodape a {
-    color: #063B5C !important;
+    color: #05060F !important;
     font-weight: 700 !important;
     text-decoration: underline !important;
-    text-decoration-color: #F2C230 !important;
+    text-decoration-color: #E4A318 !important;
     text-underline-offset: 3px;
 }
 
 .garantias.ct-canais .ct-rodape a:hover {
-    color: #16749A !important;
+    color: #B87A0B !important;
 }
 
 
@@ -13327,7 +13327,7 @@ form.enviado .ok p,
     gap: 11px;
     padding: 5px 7px 5px 14px;
     border-radius: 999px;
-    background: rgba(6, 59, 92, 0.36);
+    background: rgba(5, 6, 15, 0.56);
     border: 1px solid rgba(255, 255, 255, 0.22);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
@@ -13340,17 +13340,17 @@ form.enviado .ok p,
 
 .gt-pub-user-btn:hover,
 .gt-pub-user.is-open .gt-pub-user-btn {
-    background: rgba(6, 59, 92, 0.72);
+    background: rgba(5, 6, 15, 0.86);
     border-color: rgba(242, 194, 48, 0.65);
-    box-shadow: 0 8px 24px -6px rgba(6, 59, 92, 0.45);
+    box-shadow: 0 8px 24px -6px rgba(5, 6, 15, 0.45);
 }
 
 .pg-home .topo-fixo:not(.rolou) .gt-pub-user-btn,
 .pg-claro .topo-fixo:not(.rolou) .gt-pub-user-btn {
     background: rgba(255, 255, 255, 0.88);
-    border-color: #C7D9E5;
-    color: #063B5C;
-    box-shadow: 0 4px 14px -4px rgba(6, 59, 92, 0.10);
+    border-color: #E4E8F2;
+    color: #05060F;
+    box-shadow: 0 4px 14px -4px rgba(5, 6, 15, 0.08);
 }
 
 .pg-home .topo-fixo:not(.rolou) .gt-pub-user-btn:hover,
@@ -13358,8 +13358,8 @@ form.enviado .ok p,
 .pg-home .topo-fixo:not(.rolou) .gt-pub-user.is-open .gt-pub-user-btn,
 .pg-claro .topo-fixo:not(.rolou) .gt-pub-user.is-open .gt-pub-user-btn {
     background: #FFFFFF;
-    border-color: #16749A;
-    box-shadow: 0 10px 24px -6px rgba(6, 59, 92, 0.16);
+    border-color: #B87A0B;
+    box-shadow: 0 10px 24px -6px rgba(5, 6, 15, 0.14);
 }
 
 .gt-pub-user-meta {
@@ -13380,18 +13380,18 @@ form.enviado .ok p,
 .gt-pub-user-email {
     font-size: 10.5px;
     font-weight: 500;
-    color: rgba(231, 240, 245, 0.78);
+    color: rgba(212, 216, 232, 0.82);
     white-space: nowrap;
 }
 
 .pg-home .topo-fixo:not(.rolou) .gt-pub-user-name,
 .pg-claro .topo-fixo:not(.rolou) .gt-pub-user-name {
-    color: #063B5C;
+    color: #05060F;
 }
 
 .pg-home .topo-fixo:not(.rolou) .gt-pub-user-email,
 .pg-claro .topo-fixo:not(.rolou) .gt-pub-user-email {
-    color: #5C788C;
+    color: #5A6175;
 }
 
 .gt-pub-user-avatar {
@@ -13399,8 +13399,8 @@ form.enviado .ok p,
     height: 36px;
     border-radius: 999px;
     padding: 2px;
-    background: linear-gradient(135deg, #F2C230 0%, #16749A 100%);
-    box-shadow: 0 4px 10px rgba(4, 24, 38, 0.25);
+    background: linear-gradient(135deg, #F5CA5C 0%, #B87A0B 100%);
+    box-shadow: 0 4px 10px rgba(5, 6, 15, 0.28);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -13411,8 +13411,8 @@ form.enviado .ok p,
     width: 100%;
     height: 100%;
     border-radius: 999px;
-    background: #063B5C;
-    color: #F2C230;
+    background: #05060F;
+    color: #E4A318;
     font-size: 12px;
     font-weight: 800;
     letter-spacing: 0.02em;
@@ -13427,9 +13427,9 @@ form.enviado .ok p,
     right: 0;
     width: 224px;
     background: #FFFFFF;
-    border: 1px solid #CFE0EB;
+    border: 1px solid #E4E8F2;
     border-radius: 16px;
-    box-shadow: 0 22px 48px -12px rgba(6, 59, 92, 0.24), 0 4px 14px rgba(6, 59, 92, 0.08);
+    box-shadow: 0 22px 48px -12px rgba(5, 6, 15, 0.22), 0 4px 14px rgba(5, 6, 15, 0.08);
     padding: 8px 0;
     z-index: 9999;
     display: none;
@@ -13445,19 +13445,19 @@ form.enviado .ok p,
     padding: 9px 16px;
     font-size: 12.5px;
     font-weight: 600;
-    color: #063B5C !important;
+    color: #05060F !important;
     text-decoration: none !important;
     line-height: 1.35;
     transition: background 0.15s ease, color 0.15s ease;
 }
 
 .gt-pub-user-item:hover {
-    background: #EEF5F9;
-    color: #16749A !important;
+    background: #FDF4DA;
+    color: #B87A0B !important;
 }
 
 .gt-pub-user-logout-form {
-    border-top: 1px solid #E2ECF2;
+    border-top: 1px solid #E4E8F2;
     margin: 4px 0 0 0;
     padding: 4px 0 0 0;
 }
@@ -13546,3 +13546,88 @@ video::-webkit-media-controls,video::-webkit-media-controls-panel,video::-webkit
 .chat-form button:hover{background:#F5CA5C!important;transform:translateY(-1px)}
 .chat-btn{background:#E4A318!important;color:#05060F!important;box-shadow:0 12px 28px rgba(5,6,15,.28)!important}
 @media (max-width:760px){.chatbox.aberto .chat-painel{width:min(392px,calc(100vw - 24px))!important;height:min(540px,76dvh)!important;border-radius:20px!important}.chat-form input{font-size:16px!important}}
+
+/* === GUNDJATECH OFFICIAL BRAND HARMONY (PRETO + DOURADO OURO + BRANCO) === */
+.dock .destaque,
+.s2-todos,
+.sv-todos,
+.cad-selo,
+form.js-form button[type=submit].btn,
+.cad-enviar,
+.btn-vermelho,
+.topo-fixo .btn-pequeno,
+.pg-home .topo-fixo .btn-pequeno,
+.hero .hero-form .btn,
+.hm-form .btn,
+.in-contato .btn,
+.gt-protocol-cta {
+  background: #E4A318 !important;
+  border-color: #E4A318 !important;
+  color: #05060F !important;
+  font-weight: 800 !important;
+  box-shadow: 0 10px 24px -6px rgba(228, 163, 24, 0.42) !important;
+}
+.dock .destaque:hover,
+.s2-todos:hover,
+.sv-todos:hover,
+form.js-form button[type=submit].btn:hover,
+.cad-enviar:hover,
+.btn-vermelho:hover,
+.topo-fixo .btn-pequeno:hover,
+.pg-home .topo-fixo .btn-pequeno:hover,
+.hero .hero-form .btn:hover,
+.hm-form .btn:hover,
+.in-contato .btn:hover,
+.gt-protocol-cta:hover {
+  background: #F5CA5C !important;
+  border-color: #F5CA5C !important;
+  color: #05060F !important;
+}
+.dock .destaque svg,
+.s2-todos svg,
+.sv-todos svg,
+.hm-form .btn svg,
+.in-contato .btn svg,
+.topo-fixo .btn-pequeno svg,
+.btn-vermelho svg {
+  color: #05060F !important;
+  stroke: currentColor;
+}
+.b-mkt {
+  background: linear-gradient(145deg, #F5CA5C 0%, #E4A318 100%) !important;
+  color: #05060F !important;
+}
+.b-mkt h3,
+.b-mkt p,
+.b-mkt li,
+.b-mkt .hm-b-kicker {
+  color: #05060F !important;
+}
+.b-mkt .hm-b-lista li::before {
+  background: #05060F !important;
+  box-shadow: 0 0 0 4px rgba(5, 6, 15, 0.14) !important;
+}
+.mm .mm-whats {
+  background: #25D366 !important;
+  color: #05060F !important;
+  font-weight: 800 !important;
+  border: 0 !important;
+}
+.mm .mm-whats:hover {
+  background: #1EBE5A !important;
+  color: #05060F !important;
+}
+.hm-c-fecha:hover {
+  background: #E4A318 !important;
+  border-color: #E4A318 !important;
+  color: #05060F !important;
+}
+.chat-ponto {
+  background: #E4A318 !important;
+  border: 2px solid #05060F !important;
+}
+.form-erro,
+.contato-card .form .form-erro,
+.hm-form .form-erro {
+  color: #DC2626 !important;
+}

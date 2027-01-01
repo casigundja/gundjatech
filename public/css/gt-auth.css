@@ -1,13 +1,12 @@
 /* ==========================================================================
    GUNDJATECH AUTHENTICATION SYSTEM — HARMONIOUS 2-PANEL ARCHITECTURAL SPLIT
-   Strict 60-30-10 Visual Hierarchy & Color Harmony:
-   - 60% Left Showcase: Deep Obsidian (#06070E) + warm ambient amber glows +
+   Aligned with the official GundjaTech public visual identity:
+   - Left Showcase: Deep Black (#05060F / #000000) + Warm Bronze (#5C3D04) glows +
      subtle 56px grid + editorial ZSE headline + pulsing Golden G-Nexus Radar
-   - 30% Right Workspace: Calm Warm Champagne (#F7F5F0, matching /admin & /portal)
-     + elevated Pure White (#FFFFFF) Auth Card with subtle blue-to-gold hairline
-   - 10% Intentional Accents:
-     * Golden Amber (#F2C230 / #E4A318): Brand light, radar core, editorial accent
-     * Electric Blue (#121AFF): Primary interactive CTA, focus state & radar blips
+   - Right Workspace: Neutral Light Gray (#F6F7FB) + Pure White (#FFFFFF) Auth Card
+   - Accents:
+     * Golden Yellow (#E4A318 / #F5CA5C): Primary interactive CTA, radar core, focus
+     * Warm Bronze (#B87A0B): Subtle links and secondary contrast on light surfaces
      * Emerald (#22C55E): Micro security telemetry indicators
    ========================================================================== */
 
@@ -26,24 +25,24 @@
 }
 
 :root {
-    --gt-obsidian: #041D30;
-    --gt-obsidian-soft: #063B5C;
-    --gt-canvas: #E7F0F5;
-    --gt-canvas-deep: #DCE8F0;
+    --gt-obsidian: #05060F;
+    --gt-obsidian-soft: #111320;
+    --gt-canvas: #F6F7FB;
+    --gt-canvas-deep: #ECEEF5;
     --gt-white: #FFFFFF;
-    --gt-ink: #063B5C;
-    --gt-ink-soft: #264F6A;
-    --gt-muted: #527287;
-    --gt-border: #CFE0EB;
-    --gt-input-border: #BDD2DF;
-    --gt-input-bg: #F6FAFC;
-    --gt-gold: #F2C230;
-    --gt-gold-bright: #F2C230;
+    --gt-ink: #0B1020;
+    --gt-ink-soft: #262C3F;
+    --gt-muted: #5A6175;
+    --gt-border: #E4E8F2;
+    --gt-input-border: #D5DBE9;
+    --gt-input-bg: #F6F7FB;
+    --gt-gold: #E4A318;
+    --gt-gold-bright: #F5CA5C;
     --gt-gold-glow: #FFE074;
-    --gt-gold-ink: #9A6B00;
-    --gt-gold-soft: #FEF7DC;
-    --gt-blue: #16749A;
-    --gt-blue-hover: #0E5A7A;
+    --gt-gold-ink: #B87A0B;
+    --gt-gold-soft: #FDF4DA;
+    --gt-blue: #B87A0B;
+    --gt-blue-hover: #8F5E06;
     --gt-ok: #22C55E;
 }
 
@@ -81,15 +80,15 @@ html, body {
     overflow: hidden;
     isolation: isolate;
     background:
-        radial-gradient(95% 75% at 18% 8%, rgba(242, 194, 48, .15) 0%, transparent 62%),
-        radial-gradient(80% 65% at 88% 92%, rgba(22, 116, 154, .28) 0%, transparent 60%),
-        linear-gradient(160deg, #063B5C 0%, #04243B 58%, #031A2B 100%);
+        radial-gradient(95% 75% at 18% 8%, rgba(228, 163, 24, .18) 0%, transparent 62%),
+        radial-gradient(80% 65% at 88% 92%, rgba(92, 61, 4, .42) 0%, transparent 60%),
+        linear-gradient(160deg, #05060F 0%, #0D0B07 58%, #000000 100%);
     color: #FFFFFF;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     padding: clamp(24px, 3vw, 40px) clamp(28px, 4.5vw, 68px);
-    border-right: 1px solid rgba(242, 194, 48, .22);
+    border-right: 1px solid rgba(228, 163, 24, .22);
 }
 
 /* Soft Animated Ambient Glows (Controlled opacity — atmospheric, never muddy) */
@@ -118,8 +117,8 @@ html, body {
     height: 460px;
     right: -160px;
     bottom: -180px;
-    opacity: .42;
-    background: radial-gradient(circle, #16749A 0%, rgba(22, 116, 154, .32) 45%, transparent 72%);
+    opacity: .38;
+    background: radial-gradient(circle, #B87A0B 0%, rgba(92, 61, 4, .35) 45%, transparent 72%);
     animation: gt-drift-2 32s ease-in-out infinite alternate;
 }
 
@@ -369,8 +368,8 @@ html, body {
     height: 7.5px;
     margin: -3.75px;
     border-radius: 50%;
-    background: var(--gt-blue);
-    box-shadow: 0 0 14px var(--gt-blue), 0 0 4px #7882FF;
+    background: #F5CA5C;
+    box-shadow: 0 0 14px #E4A318, 0 0 4px #FFE074;
     opacity: 0;
     animation: gt-blip-move 4.2s cubic-bezier(.5, 0, .9, .6) infinite;
 }
@@ -380,7 +379,7 @@ html, body {
     position: absolute;
     inset: -6px;
     border-radius: 50%;
-    border: 2px solid var(--gt-blue);
+    border: 2px solid #E4A318;
     opacity: 0;
     animation: inherit;
     animation-name: gt-blip-burst;
@@ -508,9 +507,9 @@ html, body {
     overflow: hidden;
     isolation: isolate;
     background:
-        radial-gradient(75% 55% at 88% 8%, rgba(242, 194, 48, .12) 0%, transparent 65%),
-        radial-gradient(65% 50% at 10% 94%, rgba(22, 116, 154, .10) 0%, transparent 62%),
-        linear-gradient(180deg, #F1F6FA 0%, var(--gt-canvas) 62%, var(--gt-canvas-deep) 100%);
+        radial-gradient(75% 55% at 88% 8%, rgba(228, 163, 24, .12) 0%, transparent 65%),
+        radial-gradient(65% 50% at 10% 94%, rgba(92, 61, 4, .06) 0%, transparent 62%),
+        linear-gradient(180deg, #FFFFFF 0%, var(--gt-canvas) 62%, var(--gt-canvas-deep) 100%);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -581,7 +580,7 @@ html, body {
     left: 0;
     right: 0;
     height: 3.5px;
-    background: linear-gradient(90deg, var(--gt-blue) 0%, var(--gt-gold) 62%, var(--gt-gold-bright) 100%);
+    background: linear-gradient(90deg, #05060F 0%, var(--gt-gold) 58%, var(--gt-gold-bright) 100%);
 }
 
 .gt-auth-shell.is-register .gt-auth-card {
@@ -643,7 +642,7 @@ html, body {
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    box-shadow: 0 4px 14px rgba(6, 59, 92, 0.06);
+    box-shadow: 0 4px 14px rgba(5, 6, 15, 0.06);
     transition: opacity 0.35s ease, transform 0.35s ease;
 }
 
@@ -748,8 +747,8 @@ html, body {
 
 .gt-input:focus {
     background: #FFFFFF;
-    border-color: var(--gt-blue);
-    box-shadow: 0 0 0 3.5px rgba(22, 116, 154, .16);
+    border-color: var(--gt-gold);
+    box-shadow: 0 0 0 3.5px rgba(228, 163, 24, .18);
 }
 
 /* Clean Override for Browser Autofill Blue/Yellow Fill */
@@ -834,7 +833,7 @@ html, body {
     text-decoration: underline;
 }
 
-/* Primary GundjaTech Golden Yellow CTA (Official Paleta 3 — #F2C230 + #063B5C 800) */
+/* Primary GundjaTech Golden Yellow CTA (#E4A318 / #F5CA5C + #05060F 800) */
 .gt-btn-submit {
     position: relative;
     overflow: hidden;
@@ -843,10 +842,10 @@ html, body {
     height: 50px;
     margin-top: 6px;
     padding: 0 20px;
-    border: 1px solid rgba(6, 59, 92, .12);
+    border: 1px solid rgba(5, 6, 15, .10);
     border-radius: 12px;
-    background: linear-gradient(135deg, #FAD65E 0%, #F2C230 52%, #E0B020 100%);
-    color: #063B5C;
+    background: linear-gradient(135deg, #F5CA5C 0%, #E4A318 56%, #C68B0E 100%);
+    color: #05060F;
     font-family: inherit;
     font-size: 14.5px;
     font-weight: 800;
@@ -857,9 +856,9 @@ html, body {
     gap: 10px;
     cursor: pointer;
     box-shadow:
-        0 10px 24px -8px rgba(242, 194, 48, .58),
-        0 2px 6px rgba(6, 59, 92, .08),
-        inset 0 1px 0 rgba(255, 255, 255, .58);
+        0 10px 24px -8px rgba(228, 163, 24, .54),
+        0 2px 6px rgba(5, 6, 15, .08),
+        inset 0 1px 0 rgba(255, 255, 255, .52);
     transition:
         transform .18s cubic-bezier(.22, 1, .36, 1),
         box-shadow .22s cubic-bezier(.22, 1, .36, 1),
@@ -884,11 +883,11 @@ html, body {
 }
 
 .gt-btn-submit:hover {
-    background: linear-gradient(135deg, #FFE074 0%, #F2C230 46%, #E0B020 100%);
+    background: linear-gradient(135deg, #FFE074 0%, #F5CA5C 48%, #E4A318 100%);
     box-shadow:
-        0 16px 32px -8px rgba(242, 194, 48, .72),
-        0 6px 14px -4px rgba(6, 59, 92, .14),
-        inset 0 1px 0 rgba(255, 255, 255, .72);
+        0 16px 32px -8px rgba(228, 163, 24, .68),
+        0 6px 14px -4px rgba(5, 6, 15, .14),
+        inset 0 1px 0 rgba(255, 255, 255, .68);
     transform: translateY(-2px);
 }
 
@@ -899,24 +898,24 @@ html, body {
 .gt-btn-submit:active {
     transform: translateY(0) scale(.985);
     box-shadow:
-        0 6px 16px -6px rgba(242, 194, 48, .52),
-        inset 0 2px 4px rgba(6, 59, 92, .14);
+        0 6px 16px -6px rgba(228, 163, 24, .5),
+        inset 0 2px 4px rgba(5, 6, 15, .14);
 }
 
 .gt-btn-submit:focus-visible {
     outline: none;
     box-shadow:
         0 0 0 3px #FFFFFF,
-        0 0 0 5.5px #063B5C,
-        0 12px 26px -8px rgba(242, 194, 48, .58);
+        0 0 0 5.5px #05060F,
+        0 12px 26px -8px rgba(228, 163, 24, .58);
 }
 
 .gt-btn-submit .gt-btn-spinner {
     display: none;
     width: 16px;
     height: 16px;
-    border: 2.2px solid rgba(6, 59, 92, .25);
-    border-top-color: #063B5C;
+    border: 2.2px solid rgba(5, 6, 15, .25);
+    border-top-color: #05060F;
     border-radius: 50%;
     animation: gtSpin .7s linear infinite;
 }

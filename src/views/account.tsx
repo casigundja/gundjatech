@@ -130,7 +130,7 @@ export const AccountView: FC<AccountViewProps> = ({ user, activeSession, success
                                         type="tel"
                                         name="phone"
                                         value={user.phone || ''}
-                                        placeholder="(11) 99999-9999"
+                                        placeholder="+244 / +55"
                                         class="w-full rounded-xl px-3.5 py-2.5 text-[13px]"
                                         style="font-variant-numeric: tabular-nums;"
                                     />
