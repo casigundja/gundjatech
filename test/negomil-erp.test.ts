@@ -116,6 +116,14 @@ describe('Centralização Negomil ERP & Consultoria TI (Fase 1)', () => {
             expect(res.status).toBe(200);
             const html = await res.text();
 
+            expect(html).toContain('sinnapse-ciber.css');
+            expect(html).toContain('class="pg-ciber"');
+            expect(html).toContain('ciber.0a4f78b3e0.js');
+            expect(html).toContain('class="hero cs-hero js-hero"');
+            expect(html).toContain('class="cs-camadas escuro"');
+            expect(html).toContain('class="cs-livre"');
+            expect(html).toContain('class="cs-passos"');
+            expect(html).toContain('class="cs-quem"');
             expect(html).toContain('Negomil ERP');
             expect(html).toContain('/img/erp/selo-negomil-agt.jpg');
             expect(html).toContain('FE/9/AGT/2025');

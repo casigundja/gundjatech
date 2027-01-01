@@ -84,3 +84,58 @@ export function renderPublicLayoutShell(opts: {
     .replace('<!--__GT_AUTH_SLOT__-->', renderPublicAuthSlot(opts.user))
     .replace('<!--__GT_MAIN_CONTENT__-->', opts.contentHtml);
 }
+
+export function renderCiberStyleLayoutShell(opts: {
+  title: string;
+  description: string;
+  url: string;
+  canonicalPath: string;
+  user?: PublicAuthUser | null;
+  mainHtml: string;
+  dockHtml?: string;
+  extraHeadHtml?: string;
+  extraBodyEndHtml?: string;
+  jsonLd?: Record<string, unknown>;
+}): string {
+  let html = PUBLIC_BLADE_TEMPLATES['ciberseguranca'];
+  const safeTitle = escapeHtml(opts.title);
+  const safeDesc = escapeHtml(opts.description);
+  const safeUrl = escapeHtml(opts.url);
+  const safeCanonical = escapeHtml(opts.canonicalPath);
+
+  html = html.replace(/<title>[\s\S]*?<\/title>/, `<title>${safeTitle}</title>`);
+  html = html.replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${safeDesc}">`);
+  html = html.replace(/<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="${safeCanonical}">`);
+  html = html.replace(/<link rel="alternate" hreflang="pt-BR" href="[^"]*">/, `<link rel="alternate" hreflang="pt-BR" href="${safeCanonical}">`);
+  html = html.replace(/<link rel="alternate" hreflang="x-default" href="[^"]*">/, `<link rel="alternate" hreflang="x-default" href="${safeCanonical}">`);
+  html = html.replace(/<meta property="og:url" content="[^"]*">/, `<meta property="og:url" content="${safeUrl}">`);
+  html = html.replace(/<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="${safeTitle}">`);
+  html = html.replace(/<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${safeDesc}">`);
+  html = html.replace(/<meta name="twitter:title" content="[^"]*">/, `<meta name="twitter:title" content="${safeTitle}">`);
+  html = html.replace(/<meta name="twitter:description" content="[^"]*">/, `<meta name="twitter:description" content="${safeDesc}">`);
+
+  if (opts.jsonLd) {
+    const safeJsonLd = JSON.stringify(opts.jsonLd).replace(/</g, '\\u003c');
+    html = html.replace(
+      /<script type="application\/ld\+json">[\s\S]*?<\/script>/,
+      `<script type="application/ld+json">${safeJsonLd}</script>`
+    );
+  }
+
+  if (opts.extraHeadHtml) {
+    html = html.replace('</head>', `${opts.extraHeadHtml}\n</head>`);
+  }
+
+  html = html.replace('<!--__GT_AUTH_SLOT__-->', renderPublicAuthSlot(opts.user));
+  html = html.replace(/<main id="topo">[\s\S]*?<\/main>/, `<main id="topo">\n${opts.mainHtml}\n</main>`);
+
+  if (opts.dockHtml) {
+    html = html.replace(/<nav class="dock"[\s\S]*?<\/div>\s*<button type="button" class="topo-btn js-topo">/, `${opts.dockHtml}\n<button type="button" class="topo-btn js-topo">`);
+  }
+
+  if (opts.extraBodyEndHtml) {
+    html = html.replace('</body>', `${opts.extraBodyEndHtml}\n</body>`);
+  }
+
+  return html;
+}
