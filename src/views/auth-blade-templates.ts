@@ -47,3 +47,199 @@ export function renderAuthBladePage(
   }
   return html;
 }
+
+export function renderAuthStatusPage(opts: {
+  pageTitle: string;
+  badge: string;
+  heading: string;
+  message: string;
+  detail?: string;
+  tone: 'error' | 'success' | 'info';
+  primaryCta: { label: string; href: string };
+  secondaryCta?: { label: string; href: string };
+}): string {
+  const accentBg =
+    opts.tone === 'error'
+      ? '#FEF2F2'
+      : opts.tone === 'success'
+      ? '#FDF4DA'
+      : '#F6F7FB';
+  const accentBorder =
+    opts.tone === 'error'
+      ? '#FECACA'
+      : opts.tone === 'success'
+      ? '#E4A318'
+      : '#E4E8F2';
+  const accentColor =
+    opts.tone === 'error'
+      ? '#B91C1C'
+      : opts.tone === 'success'
+      ? '#5C3D04'
+      : '#05060F';
+  const iconSvg =
+    opts.tone === 'error'
+      ? `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`
+      : opts.tone === 'success'
+      ? `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`
+      : `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>`;
+
+  return `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>${escapeHtml(opts.pageTitle)} • GundjaTech</title>
+    <link rel="icon" type="image/svg+xml" href="/img/favicon.svg?v=gt-icon4">
+    <link rel="icon" href="/favicon.ico?v=gt-icon4" sizes="any">
+    <link rel="icon" href="/img/favicon-32x32.png?v=gt-icon4" type="image/png" sizes="32x32">
+    <link rel="preload" href="/fonts/ZalandoSansExpanded-Regular.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/ZalandoSansExpanded-Bold.woff2" as="font" type="font/woff2" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/gt-auth.css?v=12">
+</head>
+<body>
+    <div class="gt-auth-shell">
+        <section class="gt-showcase">
+            <i class="gt-glow g1" aria-hidden="true"></i>
+            <i class="gt-glow g2" aria-hidden="true"></i>
+            <div class="gt-grid-fx" aria-hidden="true"></div>
+            <div class="gt-dots-fx" aria-hidden="true"></div>
+
+            <div class="gt-showcase-top">
+                <a href="/" class="gt-back-link">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M19 12H5M12 19l-7-7 7-7"/>
+                    </svg>
+                    Voltar ao site
+                </a>
+                <span class="gt-live-status">
+                    <i></i>
+                    Proteção ativa
+                </span>
+            </div>
+
+            <div class="gt-showcase-body">
+                <div class="gt-sec-pill">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                        <path d="m9 12 2 2 4-4"/>
+                    </svg>
+                    <span>Ambiente protegido por <b>GundjaTech Security</b></span>
+                </div>
+
+                <h2 class="gt-hero-title">
+                    Acesso seguro<br>
+                    e contínuo à <span class="accent">sua operação.</span>
+                </h2>
+                <p class="gt-hero-desc">
+                    Todos os links de autenticação e recuperação são assinados criptograficamente e têm validade temporária para proteger sua conta.
+                </p>
+
+                <div class="gt-radar-wrap">
+                    <div class="gt-radar">
+                        <svg viewBox="0 0 400 400" class="gt-radar-svg">
+                            <defs>
+                                <radialGradient id="gtRadarStatus" cx=".5" cy=".5" r=".5">
+                                    <stop offset="0" stop-color="#E4A318"/>
+                                    <stop offset=".6" stop-color="#E4A318"/>
+                                    <stop offset="1" stop-color="#E4A318" stop-opacity="0"/>
+                                </radialGradient>
+                            </defs>
+                            <circle cx="200" cy="200" r="186" class="gt-radar-ring"/>
+                            <circle cx="200" cy="200" r="152" class="gt-radar-ring"/>
+                            <circle cx="200" cy="200" r="118" class="gt-radar-ring"/>
+                            <circle cx="200" cy="200" r="84" class="gt-radar-ring"/>
+                            <circle cx="200" cy="200" r="50" class="gt-radar-ring r1"/>
+                            <circle cx="200" cy="200" r="186" class="gt-radar-arc a1"/>
+                            <circle cx="200" cy="200" r="118" class="gt-radar-arc a2"/>
+                            <circle cx="200" cy="200" r="50" fill="url(#gtRadarStatus)"/>
+                        </svg>
+                        <div class="gt-radar-core">
+                            <img width="198" height="188" src="/img/simbolo-branco.svg?v=4" alt="">
+                        </div>
+                        <i class="gt-blip b1"></i>
+                        <i class="gt-blip b2"></i>
+                        <i class="gt-blip b3"></i>
+                        <i class="gt-blip b4"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="gt-showcase-foot">
+                <p class="gt-trust-mini">
+                    <span>Uso único</span>
+                    <span>Criptografado</span>
+                    <span>Confidencial</span>
+                </p>
+                <p class="gt-showcase-brand">Gundja<span>Tech</span> Security</p>
+            </div>
+        </section>
+
+        <main class="gt-workspace">
+            <div class="gt-workspace-top">
+                <span class="gt-eco-pill">
+                    <i style="background:#E4A318"></i>
+                    <i style="background:#1C2033"></i>
+                    <span>GundjaTech Security</span>
+                </span>
+            </div>
+
+            <section class="gt-auth-card" aria-labelledby="status-heading" style="text-align:center;">
+                <div class="gt-card-logo">
+                    <a href="/" aria-label="GundjaTech, página inicial">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 300" width="48" height="42" aria-hidden="true">
+                            <defs>
+                                <linearGradient id="gtStMain" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stop-color="#1C2033"/>
+                                    <stop offset="100%" stop-color="#05060F"/>
+                                </linearGradient>
+                                <linearGradient id="gtStTop" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stop-color="#151828"/>
+                                    <stop offset="100%" stop-color="#000000"/>
+                                </linearGradient>
+                                <linearGradient id="gtStGold" x1="0%" y1="0%" x2="100%" y2="0%">
+                                    <stop offset="0%" stop-color="#FFE074"/>
+                                    <stop offset="100%" stop-color="#E4A318"/>
+                                </linearGradient>
+                            </defs>
+                            <path d="M 236 0 L 138 0 C 119 0.3, 126 1.3, 123 2 C 116 4.7, 111.8 4.7, 107 6 C 90 12, 74 20, 59 30 C 42.5 44.3, 27.3 61.8, 19 75 C 9.3 94.8, 1.3 121, 1 127 L 1 152 L 2 145 C 8 129, 24 104, 39 88 C 53.8 75.5, 72.2 64.5, 94 55 C 122.5 46.3, 139 42.5, 148 42 C 174.5 42.5, 193.8 40.5, 201 34 L 236 0 Z" fill="url(#gtStTop)"/>
+                            <path d="M 15 118 C 7.3 133, 1.3 148, 1 154 C 1.5 167.7, 7 190.5, 10 198 C 17.2 213.7, 27.7 230.2, 33 236 C 45.3 249.2, 60.7 260.8, 79 271 C 101 279, 104.5 283, 125 283 C 145.5 283, 203.5 281.3, 224 279 C 244.5 276.7, 255 264.7, 259 261 C 268.3 252, 278.8 235.7, 281 231 C 285.8 204.2, 286.5 155.7, 286 142 L 282 137 L 167 137 C 161 138.5, 157 145, 157 145 L 143 176 L 228 176 C 230.3 185.3, 230.7 209.5, 230 220 C 228.2 235, 220 252, 217 256 C 212 262, 196.2 272.5, 193 274 L 189 274 L 190 234 L 158 238 C 129.3 236.3, 103.7 228.8, 96 224 C 79 211.3, 63.2 191.7, 60 186 C 52.3 164.8, 50.3 156.5, 50 149 C 50.7 133, 54.7 114.2, 58 107 C 67.2 89.7, 80.7 72.2, 87 67 L 110 52 L 84 60 C 62.8 70.8, 37.5 90.2, 31 97 C 24.5 103.8, 19.3 111, 15 118 Z" fill="url(#gtStMain)"/>
+                            <path d="M 323 54 C 315.8 44.7, 308.2 39, 300 36 C 289.5 35.7, 281.7 36.8, 270 43 C 260.2 54.2, 269.3 59.3, 251 60 C 232.7 60.7, 165.8 60.7, 147 61 C 133.3 63.2, 119 68, 105 76 C 90 89, 80 103, 73 117 C 69.5 130, 68.3 146.8, 69 153 C 72 166.7, 78 180.7, 81 185 C 87.3 193.8, 104.7 207.3, 109 210 L 121 214 L 109 202 C 103 193, 96.3 177.7, 95 170 C 93.7 162.3, 95.7 140.8, 99 133 C 103.5 123.5, 115.8 109.3, 120 106 C 127.8 100.8, 123.8 95.7, 145 95 C 166.2 94.3, 237.3 93.3, 259 95 C 271.3 103, 278.7 107, 294 107 C 305.3 103, 313.7 97.7, 323 85 C 326.5 70.5, 325.2 57.7, 323 54 Z" fill="url(#gtStGold)"/>
+                            <circle cx="290.5" cy="71.4" r="15.1" fill="#E4A318"/>
+                        </svg>
+                    </a>
+                </div>
+
+                <div style="width:56px;height:56px;border-radius:16px;background:${accentBg};border:1px solid ${accentBorder};color:${accentColor};display:inline-flex;align-items:center;justify-content:center;margin:0 auto 14px;">
+                    ${iconSvg}
+                </div>
+
+                <div style="margin-bottom:10px;">
+                    <span style="display:inline-block;padding:4px 12px;border-radius:999px;background:${accentBg};border:1px solid ${accentBorder};color:${accentColor};font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;">
+                        ${escapeHtml(opts.badge)}
+                    </span>
+                </div>
+
+                <h1 id="status-heading" class="gt-card-title" style="margin-top:4px;">${escapeHtml(opts.heading)}</h1>
+                <p class="gt-card-sub" style="margin-bottom:${opts.detail ? '14px' : '24px'};line-height:1.6;">
+                    ${escapeHtml(opts.message)}
+                </p>
+
+                ${opts.detail ? `<div style="background:#F6F7FB;border:1px solid #E4E8F2;border-left:3px solid #E4A318;border-radius:10px;padding:12px 14px;margin-bottom:22px;font-size:12.5px;color:#5A6175;line-height:1.55;text-align:left;">${escapeHtml(opts.detail)}</div>` : ''}
+
+                <a href="${escapeHtml(opts.primaryCta.href)}" class="gt-btn-submit" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;width:100%;">
+                    ${escapeHtml(opts.primaryCta.label)}
+                </a>
+
+                ${opts.secondaryCta ? `<div class="gt-divider" aria-hidden="true">ou</div>
+                <a href="${escapeHtml(opts.secondaryCta.href)}" class="gt-btn-outline">
+                    ${escapeHtml(opts.secondaryCta.label)}
+                </a>` : ''}
+            </section>
+
+            <p class="gt-login-signature">Juntos somos Gundja<span>Tech</span></p>
+        </main>
+    </div>
+</body>
+</html>`;
+}

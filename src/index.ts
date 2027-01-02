@@ -3,6 +3,7 @@ import { Env, AppVariables } from './types/env';
 import { securityHeaders, csrfProtection } from './middleware/security';
 import { attachSession } from './middleware/auth';
 import { pruneExpiredSessions } from './lib/session';
+import { renderAuthStatusPage } from './views/auth-blade-templates';
 
 import { healthRoutes } from './routes/health';
 import { authRoutes } from './routes/auth';
@@ -101,23 +102,18 @@ app.notFound((c) => {
     if (c.req.path.startsWith('/api/') || c.req.header('accept')?.includes('application/json')) {
         return c.json({ error: 'Not Found', message: 'Endpoint não encontrado.' }, 404);
     }
-    return c.html(`<!DOCTYPE html>
-        <html lang="pt-BR">
-        <head>
-            <meta charset="utf-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1.0">
-            <title>404 • GundjaTech</title>
-        </head>
-        <body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(60% 55% at 80% 10%,rgba(228,163,24,.18),transparent 65%),#05060F;color:#FFFFFF;font-family:'Plus Jakarta Sans',system-ui,-apple-system,sans-serif;">
-            <div style="max-width:440px;width:100%;background:#0D101D;border:1px solid rgba(228,163,24,.32);border-radius:18px;padding:38px 28px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.5);">
-                <div style="font-size:18px;font-weight:800;margin-bottom:14px;">Gundja<span style="color:#E4A318;">Tech</span></div>
-                <h1 style="color:#E4A318;font-size:52px;margin:0 0 8px;line-height:1;">404</h1>
-                <p style="font-size:15px;color:#C9CCE0;margin:0 0 24px;">Página não encontrada ou endereço movido.</p>
-                <a href="/" style="display:inline-block;background:#E4A318;color:#05060F;padding:12px 26px;border-radius:999px;font-weight:800;font-size:14px;text-decoration:none;">Voltar ao início</a>
-            </div>
-        </body>
-        </html>
-    `, 404);
+    return c.html(
+        renderAuthStatusPage({
+            pageTitle: '404 • Página não encontrada',
+            badge: 'Erro 404',
+            heading: 'Página não encontrada',
+            message: 'O endereço acessado não existe ou foi movido para uma nova rota na plataforma GundjaTech.',
+            tone: 'info',
+            primaryCta: { label: 'Voltar ao início', href: '/' },
+            secondaryCta: { label: 'Solicitar serviço', href: '/solicitar-servico' }
+        }),
+        404
+    );
 });
 
 // Error Handler (fail-closed: apenas development/local/test expõem detalhes internos)
