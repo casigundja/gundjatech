@@ -2,9 +2,9 @@ import { Hono } from 'hono';
 import { Env, AppVariables } from '../../types/env';
 import { getRequestBody } from '../../lib/request';
 import { logActivity, getRequestAuditMeta } from '../../lib/audit';
-import { sendInvoiceNoticeEmail, sendEmail, renderEmailTemplate, escapeEmailHtml } from '../../lib/email';
 import { loadBankPaymentSettings, renderOfficialPaymentReceiptHtml } from '../../lib/pix';
-import { formatMoney, normalizeCurrency } from '../../lib/erp';
+import { dispatchInvoiceNotifications } from '../../lib/protocol-notify';
+import { normalizeCurrency } from '../../lib/erp';
 import { AdminFinanceView } from '../../views/admin/finance';
 
 export function createAdminFinanceRoutes(deps: {
@@ -89,6 +89,13 @@ export function createAdminFinanceRoutes(deps: {
     routes.post('/financeiro', async (c) => {
         const db = c.env.DB;
         const body = await getRequestBody(c);
+        const wantsJson =
+            String(c.req.header('accept') || '').toLowerCase().includes('application/json') ||
+            String(c.req.header('x-requested-with') || '').toLowerCase() === 'xmlhttprequest';
+        const fail = (msg: string, field?: string) =>
+            wantsJson
+                ? c.json({ ok: false, error: msg, field: field || null }, 422)
+                : c.redirect('/admin/financeiro?error=' + encodeURIComponent(msg));
 
         const clientId = Number(body.client_id);
         const typeRaw = String(body.type || 'income').trim();
@@ -102,7 +109,8 @@ export function createAdminFinanceRoutes(deps: {
         const invoiceNumber = String(body.invoice_number || '').trim() || null;
 
         if (!Number.isInteger(clientId) || clientId <= 0 || !description || !Number.isFinite(amount) || amount <= 0 || !dueDate) {
-            return c.redirect('/admin/financeiro?error=' + encodeURIComponent('Preencha todos os campos obrigatórios com um valor positivo válido.'));
+            const badField = !clientId ? 'client_id' : !description ? 'description' : !Number.isFinite(amount) || amount <= 0 ? 'amount' : 'due_date';
+            return fail('Preencha todos os campos obrigatórios com um valor positivo válido.', badField);
         }
 
         let insertRes: any;
@@ -118,31 +126,42 @@ export function createAdminFinanceRoutes(deps: {
             ).bind(clientId, txType, description, amount, dueDate, paymentMethod, invoiceNumber).run();
         }
 
+        const newTxId = Number(insertRes.meta?.last_row_id || 0);
         await logActivity(db, {
             userId: c.get('user')?.id ?? null,
             action: 'admin.invoice_created',
             modelType: 'FinancialTransaction',
-            modelId: Number(insertRes.meta?.last_row_id || 0) || null,
+            modelId: newTxId || null,
             ...getRequestAuditMeta(c),
             metadata: { client_id: clientId, type: txType, amount, currency, due_date: dueDate }
         });
 
-        try {
-            const client = await db.prepare(`SELECT name, email FROM clients WHERE id = ?`).bind(clientId).first<{ name: string; email: string }>();
-            if (client && client.email) {
-                await sendInvoiceNoticeEmail(c.env, client.email, client.name, {
-                    description,
-                    amount,
-                    dueDate,
-                    invoiceNumber: invoiceNumber || undefined,
-                    currency
-                });
+        if (txType === 'income') {
+            try {
+                const client = await db.prepare(`SELECT name, company, email, phone FROM clients WHERE id = ?`).bind(clientId).first<any>();
+                if (client) {
+                    await dispatchInvoiceNotifications(c.env, {
+                        mode: 'created',
+                        transactionId: newTxId,
+                        description,
+                        amount,
+                        currency,
+                        dueDate,
+                        invoiceNumber: invoiceNumber || null,
+                        clientId,
+                        clientName: client.company || client.name || 'Cliente',
+                        email: client.email || null,
+                        phone: client.phone || null
+                    });
+                }
+            } catch (mailErr) {
+                console.error('Erro ao despachar notificação de fatura:', mailErr);
             }
-        } catch (mailErr) {
-            console.error('Erro ao despachar e-mail de fatura:', mailErr);
         }
 
-        return c.redirect('/admin/financeiro?success=Fatura cadastrada com sucesso');
+        const okUrl = '/admin/financeiro?success=' + encodeURIComponent('Fatura cadastrada com sucesso');
+        if (wantsJson) return c.json({ ok: true, redirect: okUrl }, 201);
+        return c.redirect(okUrl);
     });
 
     routes.get('/financeiro/:id/comprovante', async (c) => {
@@ -258,25 +277,22 @@ export function createAdminFinanceRoutes(deps: {
 
         if (txType === 'income' && txClientId) {
             try {
-                const client = await db.prepare(`SELECT name, company, email FROM clients WHERE id = ?`).bind(txClientId).first<any>();
-                if (client?.email && !String(client.email).endsWith('.local')) {
-                    const appUrl = (c.env.APP_URL || 'https://gundjatech.com').replace(/\/$/, '');
-                    const valFmt = formatMoney(txAmount, row.currency);
-                    const receiptUrl = `${appUrl}/portal/financeiro/${id}/recibo`;
-                    await sendEmail(c.env, {
-                        to: client.email,
-                        subject: `Pagamento Confirmado • Recibo Oficial GundjaTech #${id}`,
-                        html: renderEmailTemplate(
-                            'Pagamento Confirmado',
-                            `<p>Olá, <strong>${escapeEmailHtml(client.company || client.name)}</strong>!</p>
-                             <p>Confirmamos o recebimento de <strong>${escapeEmailHtml(valFmt)}</strong> referente a <strong>${escapeEmailHtml(txDesc)}</strong>.</p>
-                             <p>Seu <strong>Recibo Oficial de Quitação</strong> já está disponível no Portal do Cliente.</p>`,
-                            { text: 'Acessar Recibo de Quitação (PDF)', url: receiptUrl }
-                        )
+                const client = await db.prepare(`SELECT name, company, email, phone FROM clients WHERE id = ?`).bind(txClientId).first<any>();
+                if (client) {
+                    await dispatchInvoiceNotifications(c.env, {
+                        mode: 'paid',
+                        transactionId: Number(id) || 0,
+                        description: txDesc,
+                        amount: txAmount,
+                        currency: row.currency || 'BRL',
+                        clientId: txClientId,
+                        clientName: client.company || client.name || 'Cliente',
+                        email: client.email || null,
+                        phone: client.phone || null
                     });
                 }
             } catch (mailErr) {
-                console.error('Erro ao enviar recibo por e-mail:', mailErr);
+                console.error('Erro ao enviar confirmação/recibo de pagamento:', mailErr);
             }
         }
 

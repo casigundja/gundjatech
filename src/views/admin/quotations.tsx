@@ -70,15 +70,26 @@ export const AdminQuotationsView: FC<AdminQuotationsProps> = ({
                         </svg>
                         <span>{linkedRequest?.protocol ? `Voltar para Solicitação ${linkedRequest.protocol}` : 'Voltar para Orçamentos'}</span>
                     </a>
-                    <div class="gt-detail-toolbar-actions">
-                        <button type="button" onclick="window.print()" class="gt-btn-outline gt-btn-sm" title="Imprimir ou salvar proposta comercial em PDF">
+                    <div class="gt-detail-toolbar-actions flex items-center gap-2 flex-wrap">
+                        {quotationDetail.status !== 'draft' && (
+                            <form action={`/admin/orcamentos/${quotationDetail.id}/reenviar`} method="post" class="m-0">
+                                <button type="submit" data-loading-text="Reenviando..." class="gt-btn-outline gt-btn-sm" title="Reenviar proposta por E-mail e WhatsApp cadastrados">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="m22 2-7 20-4-9-9-4Z" />
+                                        <path d="M22 2 11 13" />
+                                    </svg>
+                                    <span>Reenviar Proposta</span>
+                                </button>
+                            </form>
+                        )}
+                        <a href={`/admin/orcamentos/${quotationDetail.id}/imprimir`} target="_blank" rel="noopener noreferrer" class="gt-btn-outline gt-btn-sm" title="Abrir proposta comercial A4 pronta para imprimir ou salvar em PDF">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <polyline points="6 9 6 2 18 2 18 9" />
                                 <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
                                 <rect width="12" height="8" x="6" y="14" />
                             </svg>
-                            <span>Imprimir / PDF</span>
-                        </button>
+                            <span>Proposta PDF (A4)</span>
+                        </a>
                     </div>
                 </div>
 

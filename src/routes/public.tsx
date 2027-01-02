@@ -4,7 +4,8 @@ import { renderPublicBladePage, renderPublicLayoutShell } from '../views/public-
 import { getRequestBody } from '../lib/request';
 import { validateUploadMagicBytes } from '../lib/storage';
 import { sendNewLeadStaffNotification } from '../lib/email';
-import { dispatchRequestProtocolNotifications } from '../lib/protocol-notify';
+import { dispatchRequestProtocolNotifications, formatDeliveryTimelineNote } from '../lib/protocol-notify';
+import { hmacSign } from '../lib/crypto';
 import { recordRequestTimeline } from '../lib/timeline';
 import { rateLimit } from '../middleware/security';
 import { getSocialFeed, renderSocialFeedCardsHtml, renderSocialCarouselControlsHtml } from '../services/social-feed';
@@ -260,7 +261,7 @@ publicRoutes.get('/solicitar-servico', async (c) => {
     const waSent = c.req.query('wa') === '1';
     const rawProtocol = (c.req.query('protocol') || '').trim().toUpperCase();
 
-    let submitted: { protocol: string; serviceTitle?: string | null; whatsappSent?: boolean } | null = null;
+    let submitted: { protocol: string; serviceTitle?: string | null; whatsappSent?: boolean; signupClaimUrl?: string | null } | null = null;
     if (enviado && /^GNDJ-\d{8}-[A-Z0-9]{4}$/.test(rawProtocol)) {
         let serviceTitle: string | null = null;
         if (c.env?.DB) {
@@ -276,7 +277,14 @@ publicRoutes.get('/solicitar-servico', async (c) => {
                 serviceTitle = found?.service_title || null;
             } catch {}
         }
-        submitted = { protocol: rawProtocol, serviceTitle, whatsappSent: waSent };
+        let signupClaimUrl: string | null = null;
+        if (!user && c.env?.SESSION_SECRET) {
+            try {
+                const claimSig = await hmacSign(`signup-claim:${rawProtocol}`, c.env.SESSION_SECRET);
+                signupClaimUrl = `/cadastro?protocol=${encodeURIComponent(rawProtocol)}&claim=${encodeURIComponent(claimSig)}`;
+            } catch {}
+        }
+        submitted = { protocol: rawProtocol, serviceTitle, whatsappSent: waSent, signupClaimUrl };
     }
 
     c.header('Cache-Control', 'private, no-cache, no-store, must-revalidate');
@@ -536,6 +544,7 @@ publicRoutes.post(
 
                 const notifyRes = await dispatchRequestProtocolNotifications(c.env, {
                     userId: c.get('user')?.id ?? null,
+                    clientId,
                     name: contactName,
                     email,
                     phone,
@@ -543,6 +552,14 @@ publicRoutes.post(
                     serviceTitle: requestTitle
                 });
                 protocolWhatsAppSent = notifyRes.whatsappSent;
+                await recordRequestTimeline(c.env.DB, {
+                    serviceRequestId: requestId,
+                    userId: null,
+                    action: 'edited',
+                    fromStatus: 'new',
+                    toStatus: 'new',
+                    notes: formatDeliveryTimelineNote('Disparo automático de protocolo', notifyRes)
+                });
 
                 await sendNewLeadStaffNotification(c.env, {
                     name: contactName,
@@ -820,13 +837,22 @@ publicRoutes.post('/solicitar-orcamento', rateLimit({ keyPrefix: 'public_quote',
                 }
             }
 
-            await dispatchRequestProtocolNotifications(c.env, {
+            const quoteNotify = await dispatchRequestProtocolNotifications(c.env, {
                 userId: c.get('user')?.id ?? null,
+                clientId,
                 name: contactName,
                 email,
                 phone,
                 protocol,
                 serviceTitle: title
+            });
+            await recordRequestTimeline(c.env.DB, {
+                serviceRequestId: requestId,
+                userId: null,
+                action: 'edited',
+                fromStatus: 'new',
+                toStatus: 'new',
+                notes: formatDeliveryTimelineNote('Disparo automático de protocolo', quoteNotify)
             });
             await sendNewLeadStaffNotification(c.env, {
                 name: contactName,
@@ -1136,13 +1162,22 @@ publicRoutes.post('/api/lead', rateLimit({ keyPrefix: 'public_lead', maxRequests
                     protocol,
                     extraTo: extraNotifyTo
                 });
-                await dispatchRequestProtocolNotifications(c.env, {
+                const leadNotify = await dispatchRequestProtocolNotifications(c.env, {
                     userId: c.get('user')?.id ?? null,
+                    clientId,
                     name: nome,
                     email: rawEmail || null,
                     phone: telefone || null,
                     protocol,
                     serviceTitle: reqTitle
+                });
+                await recordRequestTimeline(c.env.DB, {
+                    serviceRequestId: requestId,
+                    userId: null,
+                    action: 'edited',
+                    fromStatus: 'new',
+                    toStatus: 'new',
+                    notes: formatDeliveryTimelineNote('Disparo automático de protocolo', leadNotify)
                 });
             } catch {}
         }

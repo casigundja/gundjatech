@@ -53,21 +53,36 @@ export const PortalQuotationsView: FC<PortalQuotationsProps> = ({
                             </div>
                         </div>
 
-                        {canAct && (
-                            <div class="flex items-center gap-2.5 flex-wrap">
-                                <form action={`/portal/orcamentos/${quotationDetail.id}/recusar`} method="post" class="m-0">
-                                    <button type="submit" class="gt-btn-danger-ghost gt-btn-sm">
-                                        <span>Recusar Proposta</span>
-                                    </button>
-                                </form>
-                                <form action={`/portal/orcamentos/${quotationDetail.id}/aprovar`} method="post" class="m-0">
-                                    <button type="submit" class="gt-btn-primary gt-btn-sm">
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
-                                        <span>Aprovar Orçamento</span>
-                                    </button>
-                                </form>
-                            </div>
-                        )}
+                        <div class="flex items-center gap-2.5 flex-wrap">
+                            <a
+                                href={`/portal/orcamentos/${quotationDetail.id}/imprimir`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="gt-btn-outline gt-btn-sm"
+                            >
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <polyline points="6 9 6 2 18 2 18 9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                                    <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                                    <rect width="12" height="8" x="6" y="14" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                                </svg>
+                                <span>Baixar / Imprimir PDF</span>
+                            </a>
+                            {canAct && (
+                                <>
+                                    <form action={`/portal/orcamentos/${quotationDetail.id}/recusar`} method="post" class="m-0">
+                                        <button type="submit" class="gt-btn-danger-ghost gt-btn-sm">
+                                            <span>Recusar Proposta</span>
+                                        </button>
+                                    </form>
+                                    <form action={`/portal/orcamentos/${quotationDetail.id}/aprovar`} method="post" class="m-0">
+                                        <button type="submit" class="gt-btn-primary gt-btn-sm">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                                            <span>Aprovar Orçamento</span>
+                                        </button>
+                                    </form>
+                                </>
+                            )}
+                        </div>
                     </div>
 
                     {quotationDetail.notes && (

@@ -11,7 +11,7 @@ import { verifyPassword, hashPassword, validatePasswordPolicy, MAX_PASSWORD_LENG
 import { createSession, destroySession, destroyAllUserSessions, destroyAllUserSessionsExcept } from '../lib/session';
 import { findUserByEmail, createUser, updateUserPassword } from '../lib/users';
 import { logActivity, getRequestAuditMeta } from '../lib/audit';
-import { generateRandomToken, sha256Hex, timingSafeEqual } from '../lib/crypto';
+import { generateRandomToken, sha256Hex, timingSafeEqual, hmacVerify } from '../lib/crypto';
 import { sendPasswordResetEmail, sendPortalInviteEmail, sendEmail, renderEmailTemplate, escapeEmailHtml } from '../lib/email';
 import { renderAuthBladePage } from '../views/auth-blade-templates';
 
@@ -281,12 +281,45 @@ authRoutes.post('/logout-all', requireAuth, async (c) => {
 // ----------------------------------------------------
 // CADASTRO / REGISTRO (Estrutura idêntica a resources/views/auth/register.blade.php)
 // ----------------------------------------------------
-authRoutes.get('/cadastro', requireGuest, (c) => {
+authRoutes.get('/cadastro', requireGuest, async (c) => {
+    let email = c.req.query('email') || null;
+    let name: string | null = null;
+    let company: string | null = null;
+    let phone: string | null = null;
+    let status = c.req.query('status') || null;
+
+    const protocol = (c.req.query('protocol') || '').trim().toUpperCase();
+    const claim = (c.req.query('claim') || '').trim();
+    if (protocol && claim && /^GNDJ-\d{8}-[A-Z0-9]{4}$/.test(protocol) && c.env?.SESSION_SECRET && c.env?.DB) {
+        try {
+            const validClaim = await hmacVerify(`signup-claim:${protocol}`, claim, c.env.SESSION_SECRET);
+            if (validClaim) {
+                const reqRow = await c.env.DB.prepare(
+                    `SELECT name, email, phone, company FROM service_requests WHERE protocol = ? LIMIT 1`
+                )
+                    .bind(protocol)
+                    .first<{ name?: string | null; email?: string | null; phone?: string | null; company?: string | null }>();
+                if (reqRow) {
+                    name = reqRow.name || null;
+                    email = reqRow.email || email;
+                    phone = reqRow.phone || null;
+                    company = reqRow.company || null;
+                    if (!status) {
+                        status = `Dados da solicitação ${protocol} preenchidos! Defina apenas sua senha para acompanhar tudo no Portal do Cliente.`;
+                    }
+                }
+            }
+        } catch {}
+    }
+
     return c.html(
         renderAuthBladePage('register', {
             error: c.req.query('error') || null,
-            status: c.req.query('status') || null,
-            email: c.req.query('email') || null
+            status,
+            email,
+            name,
+            company,
+            phone
         })
     );
 });

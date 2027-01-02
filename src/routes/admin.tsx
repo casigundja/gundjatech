@@ -16,7 +16,15 @@ import { hashPassword, validatePasswordPolicy } from '../lib/password';
 import { logActivity, getRequestAuditMeta } from '../lib/audit';
 import { getAdminDashboardStats, sanitizeDashboardPeriod } from '../lib/admin';
 import { validateUploadMagicBytes } from '../lib/storage';
-import { dispatchRequestProtocolNotifications } from '../lib/protocol-notify';
+import {
+    dispatchRequestProtocolNotifications,
+    dispatchQuotationSentNotifications,
+    dispatchStageCompletedNotifications,
+    formatDeliveryTimelineNote
+} from '../lib/protocol-notify';
+import { renderPrintableQuotationHtml } from '../lib/quotation-print';
+import { loadBankPaymentSettings } from '../lib/pix';
+import { PROJECT_STAGE_TEMPLATES } from '../lib/channels';
 import {
     getProjectStagesForContext,
     isNegomilErpContext,
@@ -461,6 +469,11 @@ adminRoutes.get('/clientes/novo', async (c) => {
 adminRoutes.post('/clientes', async (c) => {
     const db = c.env.DB;
     const body = await getRequestBody(c);
+    const wantsJson = wantsJsonResponse(c);
+    const fail = (msg: string, field?: string, status = 422) =>
+        wantsJson
+            ? c.json({ ok: false, error: msg, field: field || null }, status as any)
+            : c.redirect(`/admin/clientes?error=${encodeURIComponent(msg)}`);
 
     const name = String(body.name || '').trim();
     const company = String(body.company || '').trim() || null;
@@ -473,7 +486,10 @@ adminRoutes.post('/clientes', async (c) => {
     const notes = String(body.notes || '').trim() || null;
 
     if (!name || !email) {
-        return c.redirect('/admin/clientes?error=Nome e E-mail são obrigatórios');
+        return fail('Nome e E-mail são obrigatórios.', !name ? 'name' : 'email');
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return fail('Informe um endereço de e-mail válido.', 'email');
     }
 
     try {
@@ -482,9 +498,11 @@ adminRoutes.post('/clientes', async (c) => {
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))`
         ).bind(name, company, trade_name, email, phone, document, segment, status, notes).run();
 
-        return c.redirect('/admin/clientes?success=Cliente cadastrado com sucesso');
+        const okUrl = '/admin/clientes?success=' + encodeURIComponent('Cliente cadastrado com sucesso');
+        if (wantsJson) return c.json({ ok: true, redirect: okUrl }, 201);
+        return c.redirect(okUrl);
     } catch (err: any) {
-        return c.redirect(`/admin/clientes?error=${encodeURIComponent(err.message || 'Erro ao cadastrar cliente')}`);
+        return fail(err?.message || 'Erro ao cadastrar cliente', undefined, 400);
     }
 });
 
@@ -912,6 +930,42 @@ adminRoutes.post('/solicitacoes/limpar-chats', async (c) => {
         console.error('[Limpar Chats Avulsos] Falha:', err);
         return c.redirect('/admin/solicitacoes?error=' + encodeURIComponent('Não foi possível limpar os chats avulsos no momento.'));
     }
+});
+
+adminRoutes.post('/solicitacoes/:id/reenviar-protocolo', async (c) => {
+    const user = c.get('user')!;
+    const db = c.env.DB;
+    const id = Number(c.req.param('id'));
+
+    const reqRow = await db.prepare(`SELECT * FROM service_requests WHERE id = ?`).bind(id).first<any>();
+    if (!reqRow) {
+        return c.redirect('/admin/solicitacoes?error=Solicitação não encontrada.');
+    }
+
+    const notifyRes = await dispatchRequestProtocolNotifications(c.env, {
+        userId: reqRow.user_id ? Number(reqRow.user_id) : null,
+        clientId: reqRow.client_id ? Number(reqRow.client_id) : null,
+        name: reqRow.name || reqRow.company || 'Cliente',
+        email: reqRow.email || null,
+        phone: reqRow.phone || null,
+        protocol: reqRow.protocol || `REQ-${id}`,
+        serviceTitle: reqRow.service_title || reqRow.title || 'Solicitação GundjaTech'
+    });
+
+    const summaryNote = formatDeliveryTimelineNote('Reenvio manual de protocolo', notifyRes);
+    await recordRequestTimeline(db, {
+        serviceRequestId: id,
+        userId: user.id,
+        action: 'edited',
+        fromStatus: reqRow.status,
+        toStatus: reqRow.status,
+        notes: summaryNote
+    });
+
+    if (notifyRes.emailSent || notifyRes.whatsappSent) {
+        return c.redirect(`/admin/solicitacoes/${id}?success=${encodeURIComponent(summaryNote)}`);
+    }
+    return c.redirect(`/admin/solicitacoes/${id}?error=${encodeURIComponent(summaryNote)}`);
 });
 
 adminRoutes.get('/solicitacoes/:id', async (c) => {
@@ -3626,6 +3680,11 @@ adminRoutes.get('/projetos', async (c) => {
 adminRoutes.post('/projetos', async (c) => {
     const db = c.env.DB;
     const body = await getRequestBody(c);
+    const wantsJson = wantsJsonResponse(c);
+    const fail = (msg: string, field?: string, status = 422) =>
+        wantsJson
+            ? c.json({ ok: false, error: msg, field: field || null }, status as any)
+            : c.redirect(`/admin/projetos?error=${encodeURIComponent(msg)}`);
 
     const clientId = Number(body.client_id);
     const title = String(body.title || '').trim();
@@ -3634,7 +3693,7 @@ adminRoutes.post('/projetos', async (c) => {
     const expectedEndDate = String(body.expected_end_date || '').trim() || null;
 
     if (!clientId || !title) {
-        return c.redirect('/admin/projetos?error=Cliente e Título são obrigatórios');
+        return fail('Cliente e Título são obrigatórios.', !clientId ? 'client_id' : 'title');
     }
 
     const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '') + '-' + Date.now();
@@ -3645,9 +3704,11 @@ adminRoutes.post('/projetos', async (c) => {
              VALUES (?, ?, ?, ?, ?, 'planning', 0, ?, ?, datetime('now'), datetime('now'))`
         ).bind(clientId, title, title, slug, description, startDate, expectedEndDate).run();
 
-        return c.redirect('/admin/projetos?success=Projeto cadastrado com sucesso');
+        const okUrl = '/admin/projetos?success=' + encodeURIComponent('Projeto cadastrado com sucesso');
+        if (wantsJson) return c.json({ ok: true, redirect: okUrl }, 201);
+        return c.redirect(okUrl);
     } catch (err: any) {
-        return c.redirect(`/admin/projetos?error=${encodeURIComponent(err.message || 'Erro ao criar projeto')}`);
+        return fail(err?.message || 'Erro ao criar projeto', undefined, 400);
     }
 });
 
@@ -4095,10 +4156,11 @@ adminRoutes.post('/projetos/:id/etapas/:stageId/excluir', async (c) => {
     return c.redirect(`/admin/projetos/${id}?success=${encodeURIComponent('Etapa removida do cronograma')}`);
 });
 
-adminRoutes.post('/projetos/:id/etapas/:stageId/toggle', async (c) => {
+adminRoutes.post('/projetos/:id/etapas/modelo', async (c) => {
     const db = c.env.DB;
     const id = Number(c.req.param('id'));
-    const stageId = Number(c.req.param('stageId'));
+    const body = await getRequestBody(c);
+    const templateKey = String(body.template || '').trim();
 
     const parentProject = await db.prepare(`SELECT status FROM projects WHERE id = ?`).bind(id).first<{ status?: string }>();
     if (parentProject?.status === 'completed' || parentProject?.status === 'canceled') {
@@ -4107,7 +4169,96 @@ adminRoutes.post('/projetos/:id/etapas/:stageId/toggle', async (c) => {
         );
     }
 
-    const current = await db.prepare(`SELECT status FROM project_stages WHERE id = ? AND project_id = ?`).bind(stageId, id).first<{ status: string }>();
+    const preset = PROJECT_STAGE_TEMPLATES.find((t) => t.key === templateKey);
+    if (!preset) {
+        return c.redirect(`/admin/projetos/${id}?error=${encodeURIComponent('Modelo de etapas inválido.')}`);
+    }
+
+    let orderBase = 0;
+    try {
+        const orderRow = await db.prepare(
+            `SELECT COALESCE(MAX(sort_order), 0) AS max_order, COUNT(*) AS cnt FROM project_stages WHERE project_id = ?`
+        ).bind(id).first<{ max_order?: number; cnt?: number }>();
+        orderBase = Math.max(Number(orderRow?.max_order || 0), Number(orderRow?.cnt || 0));
+    } catch { }
+
+    for (let i = 0; i < preset.stages.length; i++) {
+        const st = preset.stages[i];
+        await db.prepare(
+            `INSERT INTO project_stages (project_id, title, description, status, sort_order, created_at, updated_at)
+             VALUES (?, ?, ?, 'pending', ?, datetime('now'), datetime('now'))`
+        ).bind(id, st.title, st.description, orderBase + i + 1).run();
+    }
+
+    await recalculateProjectProgressFromStages(db, id);
+    await logActivity(db, {
+        userId: c.get('user')?.id ?? null,
+        action: 'project.stages_template_applied',
+        modelType: 'Project',
+        modelId: id,
+        ...getRequestAuditMeta(c),
+        metadata: { template: preset.key, count: preset.stages.length }
+    });
+
+    return c.redirect(`/admin/projetos/${id}?success=${encodeURIComponent(`Modelo "${preset.label}" aplicado ao cronograma!`)}`);
+});
+
+adminRoutes.post('/projetos/:id/etapas/:stageId/mover', async (c) => {
+    const db = c.env.DB;
+    const id = Number(c.req.param('id'));
+    const stageId = Number(c.req.param('stageId'));
+    const body = await getRequestBody(c);
+    const direction = String(body.direction || '').trim() === 'down' ? 'down' : 'up';
+
+    const parentProject = await db.prepare(`SELECT status FROM projects WHERE id = ?`).bind(id).first<{ status?: string }>();
+    if (parentProject?.status === 'completed' || parentProject?.status === 'canceled') {
+        return c.redirect(
+            `/admin/projetos/${id}?error=${encodeURIComponent('Trava de Fase: Não é permitido reordenar etapas de um projeto já concluído ou cancelado.')}`
+        );
+    }
+
+    const stagesRes = await db.prepare(
+        `SELECT id, sort_order FROM project_stages WHERE project_id = ? ORDER BY sort_order ASC, id ASC`
+    ).bind(id).all();
+    const list = ((stagesRes?.results || []) as Array<{ id: number; sort_order: number }>).slice();
+    const idx = list.findIndex((s) => Number(s.id) === stageId);
+    if (idx < 0) {
+        return c.redirect(`/admin/projetos/${id}?error=${encodeURIComponent('Etapa não encontrada neste projeto.')}`);
+    }
+
+    const swapIdx = direction === 'up' ? idx - 1 : idx + 1;
+    if (swapIdx >= 0 && swapIdx < list.length) {
+        const tmp = list[idx];
+        list[idx] = list[swapIdx];
+        list[swapIdx] = tmp;
+        for (let i = 0; i < list.length; i++) {
+            await db.prepare(
+                `UPDATE project_stages SET sort_order = ?, updated_at = datetime('now') WHERE id = ? AND project_id = ?`
+            ).bind(i + 1, list[i].id, id).run();
+        }
+    }
+
+    return c.redirect(`/admin/projetos/${id}?success=${encodeURIComponent('Ordem das etapas atualizada')}`);
+});
+
+adminRoutes.post('/projetos/:id/etapas/:stageId/toggle', async (c) => {
+    const db = c.env.DB;
+    const id = Number(c.req.param('id'));
+    const stageId = Number(c.req.param('stageId'));
+
+    const parentProject = await db.prepare(
+        `SELECT p.status, p.title, p.name, p.client_id, cl.name AS client_name, cl.company AS client_company, cl.email AS client_email, cl.phone AS client_phone
+         FROM projects p
+         LEFT JOIN clients cl ON cl.id = p.client_id
+         WHERE p.id = ?`
+    ).bind(id).first<any>();
+    if (parentProject?.status === 'completed' || parentProject?.status === 'canceled') {
+        return c.redirect(
+            `/admin/projetos/${id}?error=${encodeURIComponent('Trava de Fase: Não é permitido alterar etapas de um projeto já concluído ou cancelado.')}`
+        );
+    }
+
+    const current = await db.prepare(`SELECT status, title FROM project_stages WHERE id = ? AND project_id = ?`).bind(stageId, id).first<{ status: string; title?: string }>();
     if (!current) {
         return c.redirect(`/admin/projetos/${id}?error=${encodeURIComponent('Etapa não encontrada neste projeto.')}`);
     }
@@ -4121,6 +4272,29 @@ adminRoutes.post('/projetos/:id/etapas/:stageId/toggle', async (c) => {
 
     // Recalcula automaticamente o progresso e a fase do projeto com base nas etapas concluídas
     await recalculateProjectProgressFromStages(db, id);
+
+    // Notifica o cliente por E-mail + WhatsApp quando uma etapa é marcada como concluída
+    if (nextStatus === 'completed' && parentProject) {
+        try {
+            const stRes = await db.prepare(`SELECT status FROM project_stages WHERE project_id = ?`).bind(id).all();
+            const allSt = (stRes?.results || []) as Array<{ status: string }>;
+            const doneCount = allSt.filter((s) => s.status === 'completed').length;
+            const totalCount = Math.max(1, allSt.length);
+            const progRow = await db.prepare(`SELECT progress_percentage FROM projects WHERE id = ?`).bind(id).first<{ progress_percentage?: number }>();
+            await dispatchStageCompletedNotifications(c.env, {
+                projectId: id,
+                projectTitle: parentProject.title || parentProject.name || `Projeto #${id}`,
+                stageTitle: current.title || `Etapa #${stageId}`,
+                completedCount: doneCount,
+                totalCount,
+                progressPercentage: Number(progRow?.progress_percentage ?? Math.round((doneCount / totalCount) * 100)),
+                clientId: parentProject.client_id ? Number(parentProject.client_id) : null,
+                clientName: parentProject.client_company || parentProject.client_name || 'Cliente',
+                email: parentProject.client_email || null,
+                phone: parentProject.client_phone || null
+            });
+        } catch { }
+    }
 
     return c.redirect(`/admin/projetos/${id}?success=Status da etapa e progresso do projeto atualizados`);
 });
@@ -4413,6 +4587,91 @@ adminRoutes.post('/orcamentos', async (c) => {
     return c.redirect('/admin/orcamentos?success=Orçamento criado com sucesso!');
 });
 
+adminRoutes.get('/orcamentos/:id/imprimir', async (c) => {
+    const db = c.env.DB;
+    const id = Number(c.req.param('id'));
+    if (!id) return c.redirect('/admin/orcamentos');
+
+    const quotation = await db.prepare(
+        `SELECT q.*, cl.name as client_name, cl.company, cl.email as client_email, cl.phone as client_phone, cl.document as client_document
+         FROM quotations q
+         LEFT JOIN clients cl ON q.client_id = cl.id
+         WHERE q.id = ?`
+    ).bind(id).first<any>();
+
+    if (!quotation) {
+        return c.text('Orçamento não encontrado.', 404);
+    }
+
+    const items = ((await db.prepare(`SELECT * FROM quotation_items WHERE quotation_id = ? ORDER BY id ASC`).bind(id).all()).results || []) as any[];
+    const bankSettings = await loadBankPaymentSettings(db);
+    const appUrl = (c.env?.APP_URL || new URL(c.req.url).origin || 'https://gundjatech.com').replace(/\/+$/, '');
+
+    return c.html(
+        renderPrintableQuotationHtml({
+            quotation,
+            items,
+            client: {
+                name: quotation.client_name,
+                company: quotation.company,
+                email: quotation.client_email,
+                phone: quotation.client_phone,
+                document: quotation.client_document
+            },
+            bankSettings,
+            appUrl,
+            backHref: `/admin/orcamentos/${id}`
+        })
+    );
+});
+
+adminRoutes.post('/orcamentos/:id/reenviar', async (c) => {
+    const user = c.get('user')!;
+    const db = c.env.DB;
+    const id = Number(c.req.param('id'));
+
+    const quotation = await db.prepare(
+        `SELECT q.*, cl.name AS client_name, cl.company AS client_company, cl.email AS client_email, cl.phone AS client_phone
+         FROM quotations q
+         LEFT JOIN clients cl ON cl.id = q.client_id
+         WHERE q.id = ?`
+    ).bind(id).first<any>();
+
+    if (!quotation) {
+        return c.redirect('/admin/orcamentos?error=Orçamento não encontrado.');
+    }
+
+    const notifyRes = await dispatchQuotationSentNotifications(c.env, {
+        quotationId: id,
+        referenceCode: quotation.reference_code,
+        title: quotation.title || `Orçamento #${id}`,
+        finalAmount: Number(quotation.final_amount ?? quotation.total_amount ?? 0),
+        currency: quotation.currency || 'BRL',
+        expiresAt: quotation.expires_at || null,
+        clientId: quotation.client_id ? Number(quotation.client_id) : null,
+        clientName: quotation.client_company || quotation.client_name || 'Cliente',
+        email: quotation.client_email || null,
+        phone: quotation.client_phone || null
+    });
+
+    const summary = formatDeliveryTimelineNote(`Proposta ${quotation.reference_code || `#${id}`} enviada`, notifyRes);
+    if (quotation.service_request_id) {
+        await recordRequestTimeline(db, {
+            serviceRequestId: Number(quotation.service_request_id),
+            userId: user.id,
+            action: 'quotation_sent',
+            fromStatus: null,
+            toStatus: 'quotation_sent',
+            notes: summary
+        });
+    }
+
+    if (notifyRes.emailSent || notifyRes.whatsappSent) {
+        return c.redirect(`/admin/orcamentos/${id}?success=${encodeURIComponent(summary)}`);
+    }
+    return c.redirect(`/admin/orcamentos/${id}?error=${encodeURIComponent(summary)}`);
+});
+
 adminRoutes.get('/orcamentos/:id', async (c) => {
     const user = c.get('user')!;
     const db = c.env.DB;
@@ -4627,6 +4886,33 @@ adminRoutes.post('/orcamentos/:id', async (c) => {
                     baseUrl: new URL(c.req.url).origin
                 });
             } catch { }
+            if (prevStatus !== 'sent') {
+                try {
+                    const clInfo = await db.prepare(`SELECT name, company, email, phone FROM clients WHERE id = ?`).bind(prevQuote.client_id).first<any>();
+                    const notifyRes = await dispatchQuotationSentNotifications(c.env, {
+                        quotationId: id,
+                        referenceCode: prevQuote.reference_code,
+                        title,
+                        finalAmount,
+                        currency,
+                        expiresAt,
+                        clientId: Number(prevQuote.client_id),
+                        clientName: clInfo?.company || clInfo?.name || 'Cliente',
+                        email: clientEmailInput || clInfo?.email || null,
+                        phone: clInfo?.phone || null
+                    });
+                    if (prevQuote.service_request_id) {
+                        await recordRequestTimeline(db, {
+                            serviceRequestId: Number(prevQuote.service_request_id),
+                            userId: user.id,
+                            action: 'quotation_sent',
+                            fromStatus: null,
+                            toStatus: 'quotation_sent',
+                            notes: formatDeliveryTimelineNote(`Envio da proposta ${prevQuote.reference_code || `#${id}`}`, notifyRes)
+                        });
+                    }
+                } catch { }
+            }
         } else if (status === 'rejected' || status === 'expired') {
             try {
                 await autoRevokeIdlePortalUser(db, c.env, Number(prevQuote.client_id));
@@ -4819,6 +5105,31 @@ adminRoutes.post('/orcamentos/:id/status', async (c) => {
                     sendInviteEmail: true,
                     baseUrl: new URL(c.req.url).origin
                 });
+            } catch { }
+            try {
+                const clInfo = await db.prepare(`SELECT name, company, email, phone FROM clients WHERE id = ?`).bind(quotation.client_id).first<any>();
+                const notifyRes = await dispatchQuotationSentNotifications(c.env, {
+                    quotationId: id,
+                    referenceCode: quotation.reference_code,
+                    title: quotation.title || `Orçamento #${id}`,
+                    finalAmount: Number(quotation.final_amount ?? quotation.total_amount ?? 0),
+                    currency: quotation.currency || 'BRL',
+                    expiresAt: quotation.expires_at || null,
+                    clientId: Number(quotation.client_id),
+                    clientName: clInfo?.company || clInfo?.name || 'Cliente',
+                    email: clInfo?.email || null,
+                    phone: clInfo?.phone || null
+                });
+                if (quotation.service_request_id) {
+                    await recordRequestTimeline(db, {
+                        serviceRequestId: Number(quotation.service_request_id),
+                        userId: user.id,
+                        action: 'quotation_sent',
+                        fromStatus: null,
+                        toStatus: 'quotation_sent',
+                        notes: formatDeliveryTimelineNote(`Envio da proposta ${quotation.reference_code || `#${id}`}`, notifyRes)
+                    });
+                }
             } catch { }
         } else if (status === 'rejected' || status === 'expired') {
             try {

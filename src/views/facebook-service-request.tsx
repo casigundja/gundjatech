@@ -35,6 +35,7 @@ export interface FacebookServiceRequestProps {
         protocol: string;
         serviceTitle?: string | null;
         whatsappSent?: boolean;
+        signupClaimUrl?: string | null;
     } | null;
 }
 
@@ -478,6 +479,13 @@ export function renderFacebookServiceRequestHtml(props: FacebookServiceRequestPr
                    <svg><use href="#i-whats"/></svg>
                    <span>Agilizar atendimento no WhatsApp</span>
                  </a>
+                 ${
+                     submitted.signupClaimUrl
+                         ? `<a href="${escapeHtml(submitted.signupClaimUrl)}" style="display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:999px;border:1px solid rgba(228,163,24,.55);background:rgba(228,163,24,.12);color:#F5CA5C;font-size:.84rem;font-weight:800;text-decoration:none;">
+                              <span>Criar acesso ao Portal com estes dados &rarr;</span>
+                            </a>`
+                         : ''
+                 }
                </div>
 
                <a href="/solicitar-servico" class="gt-fb-receipt-new">Enviar uma nova solicitação</a>

@@ -50,7 +50,7 @@ export const AdminServicesView: FC<AdminServicesProps> = ({
                     </a>
                 </div>
 
-                <form action="/admin/servicos" method="post" class="gt-grid-detail items-start">
+                <form action="/admin/servicos" method="post" data-ajax-modal="1" autocomplete="off" class="gt-grid-detail items-start">
                     {/* Coluna Principal: Dados do Serviço */}
                     <section class="gtb-card gtb-kpi-gold space-y-5 min-w-0">
                         <div>

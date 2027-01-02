@@ -2,6 +2,7 @@ import type { FC } from 'hono/jsx';
 import { AdminLayout } from './layout';
 import { hasPermission } from '../../lib/rbac';
 import { UserRole } from '../../types/env';
+import { PROJECT_STAGE_TEMPLATES } from '../../lib/channels';
 
 interface AdminProjectsProps {
     currentUser: any;
@@ -270,7 +271,37 @@ export const AdminProjectsView: FC<AdminProjectsProps> = ({
                                                     </div>
 
                                                     {!isLocked && (
-                                                        <div class="inline-flex items-center gap-1.5 shrink-0">
+                                                        <div class="inline-flex items-center gap-1 shrink-0 flex-wrap justify-end">
+                                                            {stages.length > 1 && (
+                                                                <>
+                                                                    <form action={`/admin/projetos/${projectDetail.id}/etapas/${s.id}/mover`} method="post" class="m-0">
+                                                                        <input type="hidden" name="direction" value="up" />
+                                                                        <button
+                                                                            type="submit"
+                                                                            disabled={idx === 0}
+                                                                            class="gt-btn-outline gt-btn-icon-only"
+                                                                            style={idx === 0 ? 'opacity:0.35;cursor:not-allowed;' : ''}
+                                                                            title="Mover etapa para cima"
+                                                                            aria-label="Mover etapa para cima"
+                                                                        >
+                                                                            ↑
+                                                                        </button>
+                                                                    </form>
+                                                                    <form action={`/admin/projetos/${projectDetail.id}/etapas/${s.id}/mover`} method="post" class="m-0">
+                                                                        <input type="hidden" name="direction" value="down" />
+                                                                        <button
+                                                                            type="submit"
+                                                                            disabled={idx === stages.length - 1}
+                                                                            class="gt-btn-outline gt-btn-icon-only"
+                                                                            style={idx === stages.length - 1 ? 'opacity:0.35;cursor:not-allowed;' : ''}
+                                                                            title="Mover etapa para baixo"
+                                                                            aria-label="Mover etapa para baixo"
+                                                                        >
+                                                                            ↓
+                                                                        </button>
+                                                                    </form>
+                                                                </>
+                                                            )}
                                                             <button
                                                                 type="button"
                                                                 class="gt-btn-outline gt-btn-xs"
@@ -383,37 +414,54 @@ export const AdminProjectsView: FC<AdminProjectsProps> = ({
                             </div>
                         </div>
 
-                        {/* Adicionar Nova Etapa */}
+                        {/* Modelos Prontos & Adicionar Nova Etapa */}
                         {projectDetail.status !== 'completed' && projectDetail.status !== 'canceled' && (
-                            <form action={`/admin/projetos/${projectDetail.id}/etapas`} method="post" class="gtb-surface-box rounded-xl p-3 space-y-2">
-                                <label class="block text-[10px] font-extrabold uppercase tracking-wider text-[#16749A]">
-                                    Adicionar Nova Etapa
-                                </label>
-                                <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+                            <div class="space-y-2.5">
+                                <form action={`/admin/projetos/${projectDetail.id}/etapas/modelo`} method="post" class="gtb-surface-box rounded-xl p-3 flex items-center justify-between gap-2 flex-wrap sm:flex-nowrap">
+                                    <div class="flex items-center gap-2 flex-1 min-w-0">
+                                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#F2C230] shrink-0">Modelo:</span>
+                                        <select name="template" required class="flex-1 min-w-0 rounded-xl px-2.5 py-1.5 text-xs">
+                                            <option value="">Aplicar cronograma padrão...</option>
+                                            {PROJECT_STAGE_TEMPLATES.map((tpl) => (
+                                                <option value={tpl.key}>{tpl.label} ({tpl.stages.length} etapas)</option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                    <button type="submit" data-loading-text="Aplicando..." class="gt-btn-outline gt-btn-xs shrink-0">
+                                        Aplicar modelo
+                                    </button>
+                                </form>
+
+                                <form action={`/admin/projetos/${projectDetail.id}/etapas`} method="post" class="gtb-surface-box rounded-xl p-3 space-y-2">
+                                    <label class="block text-[10px] font-extrabold uppercase tracking-wider text-[#16749A]">
+                                        Adicionar Nova Etapa
+                                    </label>
+                                    <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+                                        <input
+                                            type="text"
+                                            name="title"
+                                            required
+                                            maxlength={200}
+                                            placeholder="Ex: Configuração DNS, SSL Cloudflare e Deploy"
+                                            class="flex-1 min-w-0 rounded-xl px-3 py-1.5 text-xs"
+                                        />
+                                        <button type="submit" data-loading-text="..." class="gt-btn-primary gt-btn-xs shrink-0">
+                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                                <path d="M5 12h14" />
+                                                <path d="M12 5v14" />
+                                            </svg>
+                                            <span>Adicionar</span>
+                                        </button>
+                                    </div>
                                     <input
                                         type="text"
-                                        name="title"
-                                        required
-                                        maxlength={200}
-                                        placeholder="Ex: Configuração DNS, SSL Cloudflare e Deploy"
-                                        class="flex-1 min-w-0 rounded-xl px-3 py-1.5 text-xs"
+                                        name="description"
+                                        maxlength={1000}
+                                        placeholder="Descrição ou entregável da etapa (opcional)"
+                                        class="w-full rounded-xl px-3 py-1.5 text-xs"
                                     />
-                                    <button type="submit" data-loading-text="..." class="gt-btn-primary gt-btn-xs shrink-0">
-                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                                            <path d="M5 12h14" />
-                                            <path d="M12 5v14" />
-                                        </svg>
-                                        <span>Adicionar</span>
-                                    </button>
-                                </div>
-                                <input
-                                    type="text"
-                                    name="description"
-                                    maxlength={1000}
-                                    placeholder="Descrição ou entregável da etapa (opcional)"
-                                    class="w-full rounded-xl px-3 py-1.5 text-xs"
-                                />
-                            </form>
+                                </form>
+                            </div>
                         )}
                     </section>
 
@@ -823,7 +871,7 @@ export const AdminProjectsView: FC<AdminProjectsProps> = ({
                         </button>
                     </div>
 
-                    <form action="/admin/projetos" method="post" class="space-y-4">
+                    <form action="/admin/projetos" method="post" data-ajax-modal="1" autocomplete="off" class="space-y-4">
                         <div>
                             <label class="block text-[10px] font-extrabold uppercase tracking-wider text-[#8C95AA] mb-1.5">Cliente Vinculado *</label>
                             <select name="client_id" required class="w-full rounded-xl px-3.5 py-2 text-xs">

@@ -293,7 +293,8 @@ describe('Landing Page de Solicitação de Serviço para Facebook (/solicitar-se
         expect(saved.description).toContain('Urgência: Urgente (esta semana)');
         expect(saved.description).toContain('Campanha: botao_pagina_fb');
         expect(saved.internal_notes).toContain('fbclid=IwAR_test_fbclid');
-        expect(insertedHistories.length).toBe(1);
+        // 1 registro de criação + 1 registro de status de entrega (E-mail / WhatsApp) na timeline
+        expect(insertedHistories.length).toBe(2);
 
         // Acessar a tela de confirmação (Thank-You no modelo oficial .hm-form.enviado + .gt-protocol-receipt)
         const confirmRes = await app.request(`https://gundjatech.com${location}`, undefined, env);

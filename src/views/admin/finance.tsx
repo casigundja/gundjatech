@@ -391,7 +391,7 @@ export const AdminFinanceView: FC<AdminFinanceProps> = ({
                         </button>
                     </div>
 
-                    <form action="/admin/financeiro" method="post" class="space-y-4">
+                    <form action="/admin/financeiro" method="post" data-ajax-modal="1" autocomplete="off" class="space-y-4">
                         <div class="gt-grid-2">
                             <div>
                                 <label class="block text-[10.5px] font-extrabold uppercase tracking-wider text-[#8C95AA] mb-1.5">Cliente *</label>

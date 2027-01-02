@@ -1159,6 +1159,84 @@ export const AdminLayout: FC<PropsWithChildren<AdminLayoutProps>> = ({
                     })();
 
                     // --------------------------------------------------------
+                    // PROTEÇÃO SEM PERDA DE DADOS EM MODAIS (data-ajax-modal="1")
+                    // Mantém o modal aberto e todos os campos preenchidos em caso de erro
+                    // --------------------------------------------------------
+                    (function initAjaxModalForms() {
+                        function bindAjaxForm(form) {
+                            if (!form || form.dataset.gtAjaxBound === '1') return;
+                            form.dataset.gtAjaxBound = '1';
+                            form.addEventListener('submit', function (ev) {
+                                if (form.getAttribute('data-dirty-guard') === '1' && form.dataset.gtDirty !== '1') {
+                                    ev.preventDefault();
+                                    return;
+                                }
+                                ev.preventDefault();
+                                var errBox = form.querySelector('.gt-ajax-form-err');
+                                if (!errBox) {
+                                    errBox = document.createElement('div');
+                                    errBox.className = 'gt-ajax-form-err hidden rounded-xl px-3.5 py-2.5 border border-red-500/35 bg-red-500/10 text-xs font-bold text-red-500';
+                                    errBox.setAttribute('role', 'alert');
+                                    form.insertBefore(errBox, form.firstChild);
+                                }
+                                errBox.textContent = '';
+                                errBox.classList.add('hidden');
+
+                                var btn = ev.submitter || form.querySelector('button[type="submit"]');
+                                var origHtml = btn ? btn.innerHTML : '';
+                                var loadLbl = (btn && btn.getAttribute('data-loading-text')) || 'Salvando...';
+                                if (btn) {
+                                    btn.disabled = true;
+                                    btn.innerHTML = '<span class="gt-btn-spinner" aria-hidden="true"></span><span>' + loadLbl + '</span>';
+                                }
+
+                                var payload = new URLSearchParams(new FormData(form));
+                                fetch(form.action, {
+                                    method: 'POST',
+                                    headers: {
+                                        'Accept': 'application/json',
+                                        'X-Requested-With': 'XMLHttpRequest',
+                                        'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'
+                                    },
+                                    body: payload.toString()
+                                })
+                                .then(function (resp) {
+                                    return resp.json().catch(function () { return null; }).then(function (data) {
+                                        return { ok: resp.ok, data: data };
+                                    });
+                                })
+                                .then(function (res) {
+                                    if (res.ok && res.data && res.data.ok) {
+                                        window.location.href = res.data.redirect || window.location.pathname;
+                                        return;
+                                    }
+                                    if (btn) { btn.disabled = false; btn.innerHTML = origHtml; }
+                                    errBox.textContent = (res.data && (res.data.error || res.data.message)) || 'Verifique os dados informados e tente novamente.';
+                                    errBox.classList.remove('hidden');
+                                    if (res.data && res.data.field) {
+                                        var bad = form.querySelector('[name="' + res.data.field + '"]');
+                                        if (bad) { bad.focus(); if (bad.select) bad.select(); }
+                                    }
+                                })
+                                .catch(function () {
+                                    if (btn) { btn.disabled = false; btn.innerHTML = origHtml; }
+                                    errBox.textContent = 'Erro de conexão ao salvar. Seus dados continuam preenchidos — tente novamente.';
+                                    errBox.classList.remove('hidden');
+                                });
+                            });
+                        }
+
+                        function scanAjax() {
+                            document.querySelectorAll('form[data-ajax-modal="1"]').forEach(bindAjaxForm);
+                        }
+                        if (document.readyState === 'loading') {
+                            document.addEventListener('DOMContentLoaded', scanAjax);
+                        } else {
+                            scanAjax();
+                        }
+                    })();
+
+                    // --------------------------------------------------------
                     // CUSTOM SELECT CORPORATIVO PARA MODAIS (GundjaTech UI)
                     // --------------------------------------------------------
                     (function initCustomModalSelects() {

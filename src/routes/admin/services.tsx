@@ -100,6 +100,13 @@ adminServicesRoutes.get('/servicos/novo', async (c) => {
 adminServicesRoutes.post('/servicos', async (c) => {
     const db = c.env.DB;
     const body = await getRequestBody(c);
+    const wantsJson =
+        String(c.req.header('accept') || '').toLowerCase().includes('application/json') ||
+        String(c.req.header('x-requested-with') || '').toLowerCase() === 'xmlhttprequest';
+    const fail = (msg: string, field?: string, status = 422) =>
+        wantsJson
+            ? c.json({ ok: false, error: msg, field: field || null }, status as any)
+            : c.redirect(`/admin/servicos?error=${encodeURIComponent(msg)}`);
 
     const title = String(body.title || body.name || '').trim().slice(0, 160);
     const rawSlug = String(body.slug || '').trim();
@@ -119,7 +126,7 @@ adminServicesRoutes.post('/servicos', async (c) => {
     const is_featured = body.is_featured === '1' || body.is_featured === 1 || body.is_featured === 'on' || body.is_featured === true ? 1 : 0;
 
     if (!title) {
-        return c.redirect('/admin/servicos?error=Título do serviço é obrigatório');
+        return fail('Título do serviço é obrigatório.', 'title');
     }
 
     const baseSlug = slugifyService(rawSlug || title);
@@ -140,10 +147,12 @@ adminServicesRoutes.post('/servicos', async (c) => {
             metadata: { slug, category, price, is_active }
         });
 
-        return c.redirect('/admin/servicos?success=Pacote de serviço cadastrado com sucesso');
+        const okUrl = '/admin/servicos?success=' + encodeURIComponent('Pacote de serviço cadastrado com sucesso');
+        if (wantsJson) return c.json({ ok: true, redirect: okUrl }, 201);
+        return c.redirect(okUrl);
     } catch (err: any) {
         console.error('[Admin Services] Erro ao cadastrar serviço:', err);
-        return c.redirect(`/admin/servicos?error=${encodeURIComponent('Não foi possível salvar o serviço. Verifique os dados informados.')}`);
+        return fail('Não foi possível salvar o serviço. Verifique os dados informados.', undefined, 400);
     }
 });
 

@@ -1,6 +1,7 @@
 import type { FC } from 'hono/jsx';
 import { AdminLayout } from './layout';
 import { formatMoney, isNegomilErpContext } from '../../lib/erp';
+import { resolveRequestChannel } from '../../lib/channels';
 
 interface AdminRequestsProps {
     currentUser: any;
@@ -176,6 +177,21 @@ export const AdminRequestsView: FC<AdminRequestsProps> = ({
                         </a>
 
                         <div class="flex items-center gap-2 flex-wrap">
+                            <form action={`/admin/solicitacoes/${requestDetail.id}/reenviar-protocolo`} method="post" class="m-0">
+                                <button
+                                    type="submit"
+                                    data-loading-text="Enviando..."
+                                    class="gt-btn-outline gt-btn-sm"
+                                    title="Reenviar protocolo para E-mail e WhatsApp cadastrados"
+                                >
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="m22 2-7 20-4-9-9-4Z" />
+                                        <path d="M22 2 11 13" />
+                                    </svg>
+                                    <span>Reenviar Protocolo</span>
+                                </button>
+                            </form>
+
                             <button
                                 type="button"
                                 onclick="var p=document.getElementById('gt-profile-menu');if(p)p.classList.add('hidden');var n=document.getElementById('gt-notif-dropdown');if(n)n.classList.add('hidden');var m=document.getElementById('gt-edit-request-modal');if(m){m.classList.remove('hidden');var first=m.querySelector('input[name=service_title]');if(first)setTimeout(function(){first.focus();},50);}"
@@ -951,6 +967,7 @@ export const AdminRequestsView: FC<AdminRequestsProps> = ({
                                 <tr class="border-b border-white/10 text-[10.5px] uppercase tracking-wider text-[#8C95AA]">
                                     <th class="py-3.5 px-5">Protocolo</th>
                                     <th class="py-3.5 px-5">Demanda / Título</th>
+                                    <th class="py-3.5 px-5">Origem</th>
                                     <th class="py-3.5 px-5">Cliente / Contato</th>
                                     <th class="py-3.5 px-5">Status</th>
                                     <th class="py-3.5 px-5 text-right">Ações</th>
@@ -959,6 +976,7 @@ export const AdminRequestsView: FC<AdminRequestsProps> = ({
                             <tbody class="divide-y divide-white/5">
                                 {requests.map((r: any) => {
                                     const meta = STATUS_META[r.status] || { label: r.status || 'Novo', badgeClass: 'gt-badge-warning' };
+                                    const channelMeta = resolveRequestChannel(r);
                                     const isErpRow = isNegomilErpContext({
                                         title: r.title,
                                         serviceTitle: r.service_title,
@@ -981,10 +999,15 @@ export const AdminRequestsView: FC<AdminRequestsProps> = ({
                                                     >
                                                         {r.service_title || r.title}
                                                     </a>
-                                                    {isErpRow && (
+                                                    {isErpRow && channelMeta.key !== 'negomil_erp' && (
                                                         <span class="gt-badge gt-badge-warning shrink-0" style="font-size: 9.5px; padding: 2px 7px;">ERP</span>
                                                     )}
                                                 </div>
+                                            </td>
+                                            <td class="py-3.5 px-5 whitespace-nowrap">
+                                                <span class={`gt-badge ${channelMeta.badgeClass}`} style="font-size: 10px; padding: 2px 8px;">
+                                                    {channelMeta.label}
+                                                </span>
                                             </td>
                                             <td class="py-3.5 px-5">
                                                 <div

@@ -1,8 +1,18 @@
+import { resolveRequestChannel } from './channels';
+
 export interface MonthlyRevenuePoint {
     ym: string;
     label: string;
     revenue: number;
     pending: number;
+}
+
+export interface ChannelMetricPoint {
+    key: string;
+    label: string;
+    badgeClass: string;
+    total: number;
+    approved: number;
 }
 
 export interface AdminDashboardData {
@@ -25,6 +35,7 @@ export interface AdminDashboardData {
     openConversations: number;
     domainsExpiringSoon: number;
     monthlySeries: MonthlyRevenuePoint[];
+    channelBreakdown: ChannelMetricPoint[];
     recentRequests: any[];
     recentClients: any[];
     recentConversations: any[];
@@ -79,7 +90,8 @@ export async function getAdminDashboardStats(db: D1Database, periodDays = 30): P
         recentClients,
         periodClientsRow,
         periodRequestsRow,
-        monthlyFinRows
+        monthlyFinRows,
+        channelRows
     ] = await Promise.all([
         db.prepare(
             `SELECT 
@@ -153,8 +165,25 @@ export async function getAdminDashboardStats(db: D1Database, periodDays = 30): P
              FROM financial_transactions
              WHERE COALESCE(paid_at, due_date, created_at) >= ?
              GROUP BY ym`
-        ).bind(seriesStartIso).all<{ ym: string; paid_sum: number; pend_sum: number }>().catch(() => ({ results: [] }))
+        ).bind(seriesStartIso).all<{ ym: string; paid_sum: number; pend_sum: number }>().catch(() => ({ results: [] })),
+        db.prepare(
+            `SELECT protocol, title, service_title, description, internal_notes, user_id, status
+             FROM service_requests
+             ORDER BY id DESC LIMIT 200`
+        ).all<any>().catch(() => ({ results: [] }))
     ]);
+
+    const channelMap = new Map<string, ChannelMetricPoint>();
+    for (const r of channelRows?.results || []) {
+        const ch = resolveRequestChannel(r);
+        const cur = channelMap.get(ch.key) || { key: ch.key, label: ch.label, badgeClass: ch.badgeClass, total: 0, approved: 0 };
+        cur.total += 1;
+        if (r.status === 'approved' || r.status === 'in_progress' || r.status === 'completed') {
+            cur.approved += 1;
+        }
+        channelMap.set(ch.key, cur);
+    }
+    const channelBreakdown = Array.from(channelMap.values()).sort((a, b) => b.total - a.total);
 
     const byMonth = new Map<string, { revenue: number; pending: number }>();
     for (const row of monthlyFinRows?.results || []) {
@@ -197,6 +226,7 @@ export async function getAdminDashboardStats(db: D1Database, periodDays = 30): P
         openConversations,
         domainsExpiringSoon: domainsExpiringSoonList.length,
         monthlySeries,
+        channelBreakdown,
         recentRequests: recentRequests.results || [],
         recentClients: recentClients.results || [],
         recentConversations,

@@ -14,7 +14,8 @@ import {
     verifyGatewayPaymentPaid
 } from '../services/pix-gateway';
 import { sendEmail, renderEmailTemplate, escapeEmailHtml } from '../lib/email';
-import { dispatchRequestProtocolNotifications } from '../lib/protocol-notify';
+import { dispatchRequestProtocolNotifications, formatDeliveryTimelineNote } from '../lib/protocol-notify';
+import { renderPrintableQuotationHtml } from '../lib/quotation-print';
 import { recordRequestTimeline } from '../lib/timeline';
 import { logActivity, getRequestAuditMeta } from '../lib/audit';
 import { AutonomousCrmAgent } from '../services/ai-crm-agent';
@@ -292,6 +293,34 @@ portalRoutes.get('/orcamentos', async (c) => {
             successMessage={c.req.query('success')}
             errorMessage={c.req.query('error')}
         />
+    );
+});
+
+portalRoutes.get('/orcamentos/:id/imprimir', async (c) => {
+    const { db, client } = await getClientContext(c);
+    const quoteId = Number(c.req.param('id'));
+
+    const quote = await db.prepare(
+        'SELECT * FROM quotations WHERE id = ? AND client_id = ? AND status != "draft"'
+    ).bind(quoteId, client.id).first();
+
+    if (!quote) {
+        return c.text('Orçamento não encontrado.', 404);
+    }
+
+    const items = ((await db.prepare('SELECT * FROM quotation_items WHERE quotation_id = ? ORDER BY id ASC').bind(quoteId).all()).results || []) as any[];
+    const bankSettings = await loadBankPaymentSettings(db);
+    const appUrl = (c.env?.APP_URL || new URL(c.req.url).origin || 'https://gundjatech.com').replace(/\/+$/, '');
+
+    return c.html(
+        renderPrintableQuotationHtml({
+            quotation: quote,
+            items,
+            client,
+            bankSettings,
+            appUrl,
+            backHref: `/portal/orcamentos/${quoteId}`
+        })
     );
 });
 
@@ -689,15 +718,24 @@ portalRoutes.post('/solicitacoes', async (c) => {
             : 'Solicitação aberta diretamente pelo Portal do Cliente.'
     });
 
-    // Envia protocolo para o e-mail e WhatsApp cadastrados do cliente
+    // Envia protocolo para o e-mail e WhatsApp cadastrados do cliente e registra na timeline
     try {
-        await dispatchRequestProtocolNotifications(c.env, {
+        const notifyRes = await dispatchRequestProtocolNotifications(c.env, {
             userId: user.id,
+            clientId: client.id,
             name: user.name || client.name,
             email: user.email || client.email,
             phone: user.phone || client.phone || null,
             protocol,
             serviceTitle: title
+        });
+        await recordRequestTimeline(db, {
+            serviceRequestId: newReqId,
+            userId: user.id,
+            action: 'edited',
+            fromStatus: 'new',
+            toStatus: 'new',
+            notes: formatDeliveryTimelineNote('Disparo automático de protocolo', notifyRes)
         });
     } catch {}
 

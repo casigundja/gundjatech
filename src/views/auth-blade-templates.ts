@@ -11,7 +11,15 @@ function escapeHtml(str: string): string {
 
 export function renderAuthBladePage(
   key: 'login' | 'register' | 'forgot' | 'reset',
-  opts?: { error?: string | null; status?: string | null; email?: string | null; token?: string | null }
+  opts?: {
+    error?: string | null;
+    status?: string | null;
+    email?: string | null;
+    token?: string | null;
+    name?: string | null;
+    company?: string | null;
+    phone?: string | null;
+  }
 ): string {
   let html = AUTH_BLADE_TEMPLATES[key] || AUTH_BLADE_TEMPLATES.login;
   const errHtml = opts?.error
@@ -20,9 +28,22 @@ export function renderAuthBladePage(
   const statusHtml = opts?.status
     ? `<div class="gt-alert gt-alert-ok" role="status"><span>${escapeHtml(opts.status)}</span><button type="button" class="gt-alert-close-btn" onclick="this.parentElement.remove()" title="Fechar aviso">&times;</button></div>`
     : '';
-  return html
+  html = html
     .replace('<!--__GT_ALERT_STATUS__-->', statusHtml)
     .replace('<!--__GT_ALERT_ERROR__-->', errHtml)
     .replace(/<!--__GT_EMAIL_VAL__-->/g, escapeHtml(opts?.email || ''))
     .replace(/<!--__GT_TOKEN_VAL__-->/g, escapeHtml(opts?.token || ''));
+
+  if (key === 'register') {
+    if (opts?.name) {
+      html = html.replace(/(id="name"[\s\S]*?)value=""/, `$1value="${escapeHtml(opts.name)}"`);
+    }
+    if (opts?.company) {
+      html = html.replace(/(id="company_name"[\s\S]*?)value=""/, `$1value="${escapeHtml(opts.company)}"`);
+    }
+    if (opts?.phone) {
+      html = html.replace(/(id="phone"[\s\S]*?)value=""/, `$1value="${escapeHtml(opts.phone)}"`);
+    }
+  }
+  return html;
 }

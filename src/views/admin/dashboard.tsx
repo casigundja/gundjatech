@@ -297,6 +297,46 @@ export const AdminDashboardView: FC<AdminDashboardProps> = ({
                 </section>
             </div>
 
+            {/* ROW 2B: ORIGEM DOS LEADS & CANAIS */}
+            {Array.isArray(stats.channelBreakdown) && stats.channelBreakdown.length > 0 && (() => {
+                const totalCh = stats.channelBreakdown.reduce((acc, item) => acc + Number(item.total || 0), 0);
+                return (
+                    <section class="gtb-card !p-4 space-y-3">
+                        <div class="flex items-center justify-between gap-3 flex-wrap">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="gtb-icon-box !w-7 !h-7 shrink-0" aria-hidden="true">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/></svg>
+                                </span>
+                                <h2 class="text-xs sm:text-sm font-bold text-white">Origem das Solicitações (Canais de Aquisição)</h2>
+                            </div>
+                            <a href="/admin/solicitacoes" class="text-xs font-bold text-[#F2C230] hover:underline no-underline">
+                                Abrir central &rarr;
+                            </a>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+                            {stats.channelBreakdown.map((ch) => {
+                                const countVal = Number(ch.total || 0);
+                                const pct = totalCh > 0 ? Math.round((countVal / totalCh) * 100) : 0;
+                                return (
+                                    <div class="gtb-surface-box rounded-xl px-3 py-2.5 space-y-1.5">
+                                        <div class="flex items-center justify-between gap-1.5">
+                                            <span class={`gt-badge ${ch.badgeClass}`} style="font-size: 9.5px; padding: 2px 7px;">{ch.label}</span>
+                                            <span class="text-xs font-extrabold text-white" style="font-variant-numeric: tabular-nums;">{countVal}</span>
+                                        </div>
+                                        <div class="w-full h-1.5 rounded-full overflow-hidden" style="background: rgba(140, 149, 170, 0.18);">
+                                            <div style={`width: ${Math.max(pct, countVal > 0 ? 8 : 0)}%; height: 100%; background: #E4A318; border-radius: 999px;`} />
+                                        </div>
+                                        <div class="text-[10px] text-[#8C95AA]">
+                                            {pct}%{ch.approved > 0 ? ` · ${ch.approved} aprov.` : ' do total'}
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </section>
+                );
+            })()}
+
             {/* ROW 3: LIVE OPERATIONAL RECORDS (Últimas Solicitações & Clientes Recentes) */}
             <div class="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
                 <section class="gtb-card !p-5 gt-dash-card-list">

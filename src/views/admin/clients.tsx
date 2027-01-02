@@ -56,7 +56,7 @@ export const AdminClientsView: FC<AdminClientsProps> = ({
                     </a>
                 </div>
 
-                <form action="/admin/clientes" method="post" class="gt-grid-detail items-start">
+                <form action="/admin/clientes" method="post" data-ajax-modal="1" autocomplete="off" class="gt-grid-detail items-start">
                     <section class="gtb-card gtb-kpi-gold space-y-5 min-w-0">
                         <div>
                             <h1 class="gt-font-display text-xl font-extrabold text-white">Cadastrar Novo Cliente / Lead</h1>
