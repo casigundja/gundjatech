@@ -242,7 +242,7 @@ export const AccountView: FC<AccountViewProps> = ({ user, activeSession, success
                         <div class="flex items-center gap-3.5 pb-4 border-b border-white/10">
                             <div
                                 class="shrink-0 flex items-center justify-center"
-                                style="width: 48px; height: 48px; border-radius: 999px; padding: 2px; background: linear-gradient(135deg, #F2C230 0%, #16749A 100%); box-shadow: 0 6px 16px -6px rgba(6, 59, 92, 0.4);"
+                                style="width: 48px; height: 48px; border-radius: 999px; padding: 2px; background: linear-gradient(135deg, #E4A318 0%, #5C3D04 100%); box-shadow: 0 6px 16px -6px rgba(5, 6, 15, 0.45);"
                             >
                                 <div
                                     class="gtb-avatar-inner w-full h-full flex items-center justify-center text-sm font-extrabold tracking-tight"
@@ -288,7 +288,7 @@ export const AccountView: FC<AccountViewProps> = ({ user, activeSession, success
                         </p>
 
                         {activeSession && (
-                            <div class="rounded-xl p-3 space-y-1.5 text-[11px]" style="background: rgba(6, 59, 92, 0.45); border: 1px solid rgba(22, 116, 154, 0.35);">
+                            <div class="rounded-xl p-3 space-y-1.5 text-[11px]" style="background: rgba(228, 163, 24, 0.08); border: 1px solid rgba(228, 163, 24, 0.28);">
                                 <div class="flex items-center justify-between gap-2">
                                     <span class="text-[#8C95AA]">Dispositivo atual</span>
                                     <span class="font-semibold text-white truncate">{summarizeUserAgent(activeSession.user_agent)}</span>
@@ -296,7 +296,7 @@ export const AccountView: FC<AccountViewProps> = ({ user, activeSession, success
                                 {activeSession.ip_address && (
                                     <div class="flex items-center justify-between gap-2">
                                         <span class="text-[#8C95AA]">IP da sessão</span>
-                                        <span class="font-semibold text-[#E7F0F5]" style="font-variant-numeric: tabular-nums;">{activeSession.ip_address}</span>
+                                        <span class="font-semibold text-white" style="font-variant-numeric: tabular-nums;">{activeSession.ip_address}</span>
                                     </div>
                                 )}
                             </div>

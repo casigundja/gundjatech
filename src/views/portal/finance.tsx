@@ -277,9 +277,9 @@ export const PortalFinanceView: FC<PortalFinanceProps> = ({
                                 <svg style="width: 22px; height: 22px;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M5 13l4 4L19 7" /></svg>
                             </div>
                             <div class="min-w-0">
-                                <div class="text-[10px] font-bold uppercase tracking-wider text-[#059669]">Liquidação Confirmada</div>
-                                <h3 class="gt-font-display text-base font-extrabold text-[#063B5C] mt-0.5">Pagamento confirmado</h3>
-                                <p class="text-xs text-[#64748B] mt-1 leading-relaxed">
+                                <div class="text-[10px] font-bold uppercase tracking-wider text-[#B87A0B]">Liquidação Confirmada</div>
+                                <h3 class="gt-font-display text-base font-extrabold text-[#05060F] mt-0.5">Pagamento confirmado</h3>
+                                <p class="text-xs text-[#5A6175] mt-1 leading-relaxed">
                                     Recebimento validado automaticamente. O recibo oficial já está disponível e as notificações foram enviadas.
                                 </p>
                             </div>
@@ -287,24 +287,24 @@ export const PortalFinanceView: FC<PortalFinanceProps> = ({
 
                         <div class="gt-checkout-panel">
                             <div class="gt-checkout-row">
-                                <span class="text-[#64748B]">Situação</span>
-                                <span style="display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 999px; background: #ECFDF5; border: 1px solid #A7F3D0; color: #047857; font-size: 11px; font-weight: 700;">Quitado</span>
+                                <span class="text-[#5A6175]">Situação</span>
+                                <span style="display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 999px; background: #FDF4DA; border: 1px solid #E4A318; color: #5C3D04; font-size: 11px; font-weight: 700;">Quitado</span>
                             </div>
                             <div class="gt-checkout-row">
-                                <span class="text-[#64748B]">Valor liquidado</span>
-                                <strong id="gt-pay-ok-amount" class="font-mono text-[#063B5C] font-extrabold">—</strong>
+                                <span class="text-[#5A6175]">Valor liquidado</span>
+                                <strong id="gt-pay-ok-amount" class="font-mono text-[#05060F] font-extrabold">—</strong>
                             </div>
                             <div class="gt-checkout-row">
-                                <span class="text-[#64748B]">Método</span>
-                                <strong class="text-[#063B5C] font-semibold">PIX Instantâneo</strong>
+                                <span class="text-[#5A6175]">Método</span>
+                                <strong class="text-[#05060F] font-semibold">PIX Instantâneo</strong>
                             </div>
                             <div class="gt-checkout-row">
-                                <span class="text-[#64748B]">Referência</span>
-                                <strong id="gt-pay-ok-txid" class="font-mono text-[#16749A] font-semibold">—</strong>
+                                <span class="text-[#5A6175]">Referência</span>
+                                <strong id="gt-pay-ok-txid" class="font-mono text-[#B87A0B] font-semibold">—</strong>
                             </div>
                             <div class="gt-checkout-row">
-                                <span class="text-[#64748B]">Confirmado em</span>
-                                <strong id="gt-pay-ok-date" class="font-mono text-[#063B5C] font-semibold">—</strong>
+                                <span class="text-[#5A6175]">Confirmado em</span>
+                                <strong id="gt-pay-ok-date" class="font-mono text-[#05060F] font-semibold">—</strong>
                             </div>
                         </div>
 
@@ -338,21 +338,21 @@ export const PortalFinanceView: FC<PortalFinanceProps> = ({
                         {/* Conteúdo Pagamento Angola (AOA — IBAN / Multicaixa Express) */}
                         <div id="gt-pay-pane-aoa" class="hidden space-y-3.5">
                             <div class="gt-checkout-panel">
-                                <div class="text-[11px] font-extrabold uppercase tracking-wider text-[#16749A] mb-2">
+                                <div class="text-[11px] font-extrabold uppercase tracking-wider text-[#B87A0B] mb-2">
                                     Pagamento em Angola (Kwanzas · AOA)
                                 </div>
                                 <div class="gt-checkout-row">
-                                    <span class="text-[#64748B]">Banco</span>
-                                    <strong class="text-[#063B5C] font-semibold text-right">{bankSettings.aoaBankName || 'Consultar suporte Angola'}</strong>
+                                    <span class="text-[#5A6175]">Banco</span>
+                                    <strong class="text-[#05060F] font-semibold text-right">{bankSettings.aoaBankName || 'Consultar suporte Angola'}</strong>
                                 </div>
                                 <div class="gt-checkout-row">
-                                    <span class="text-[#64748B]">Titular</span>
-                                    <strong class="text-[#063B5C] font-semibold">{bankSettings.aoaHolder || bankSettings.pixHolder}</strong>
+                                    <span class="text-[#5A6175]">Titular</span>
+                                    <strong class="text-[#05060F] font-semibold">{bankSettings.aoaHolder || bankSettings.pixHolder}</strong>
                                 </div>
                                 {bankSettings.aoaMulticaixa && (
                                     <div class="gt-checkout-row">
-                                        <span class="text-[#64748B]">Multicaixa Express</span>
-                                        <strong class="font-mono text-[#063B5C] font-semibold">{bankSettings.aoaMulticaixa}</strong>
+                                        <span class="text-[#5A6175]">Multicaixa Express</span>
+                                        <strong class="font-mono text-[#05060F] font-semibold">{bankSettings.aoaMulticaixa}</strong>
                                     </div>
                                 )}
                             </div>
@@ -388,28 +388,28 @@ export const PortalFinanceView: FC<PortalFinanceProps> = ({
                                 <div class="min-w-0 flex-1 space-y-2.5 text-xs">
                                     {pixGatewayProvider !== 'static' && (
                                         <div class="gt-checkout-live">
-                                            <span style="width:7px;height:7px;border-radius:999px;background:#16749A;display:inline-block;" class="animate-pulse"></span>
+                                            <span style="width:7px;height:7px;border-radius:999px;background:#E4A318;display:inline-block;" class="animate-pulse"></span>
                                             <span>Confirmação automática ativa</span>
                                         </div>
                                     )}
                                     <div>
-                                        <div class="font-bold text-[#063B5C] text-[13px]">Escaneie no app do seu banco</div>
-                                        <p class="text-[11.5px] text-[#64748B] mt-0.5 leading-relaxed">
+                                        <div class="font-bold text-[#05060F] text-[13px]">Escaneie no app do seu banco</div>
+                                        <p class="text-[11.5px] text-[#5A6175] mt-0.5 leading-relaxed">
                                             Valor e recebedor já preenchidos no padrão Banco Central.
                                         </p>
                                     </div>
                                     <div class="pt-1">
                                         <div class="gt-checkout-row">
-                                            <span class="text-[#64748B]">Beneficiário</span>
-                                            <strong class="text-[#063B5C] font-semibold">{bankSettings.pixHolder}</strong>
+                                            <span class="text-[#5A6175]">Beneficiário</span>
+                                            <strong class="text-[#05060F] font-semibold">{bankSettings.pixHolder}</strong>
                                         </div>
                                         <div class="gt-checkout-row">
-                                            <span class="text-[#64748B]">CNPJ</span>
-                                            <strong class="font-mono text-[#063B5C] font-semibold">{bankSettings.bankCnpj}</strong>
+                                            <span class="text-[#5A6175]">CNPJ</span>
+                                            <strong class="font-mono text-[#05060F] font-semibold">{bankSettings.bankCnpj}</strong>
                                         </div>
                                         <div class="gt-checkout-row">
-                                            <span class="text-[#64748B]">Referência</span>
-                                            <strong id="gt-pay-txid" class="font-mono text-[#16749A] font-semibold">—</strong>
+                                            <span class="text-[#5A6175]">Referência</span>
+                                            <strong id="gt-pay-txid" class="font-mono text-[#B87A0B] font-semibold">—</strong>
                                         </div>
                                     </div>
                                 </div>
@@ -435,24 +435,24 @@ export const PortalFinanceView: FC<PortalFinanceProps> = ({
                         <div id="gt-pay-pane-ted" class="hidden">
                             <div class="gt-checkout-panel">
                                 <div class="gt-checkout-row">
-                                    <span class="text-[#64748B]">Instituição</span>
-                                    <strong class="text-[#063B5C] font-semibold text-right">{bankSettings.bankName}</strong>
+                                    <span class="text-[#5A6175]">Instituição</span>
+                                    <strong class="text-[#05060F] font-semibold text-right">{bankSettings.bankName}</strong>
                                 </div>
                                 <div class="gt-checkout-row">
-                                    <span class="text-[#64748B]">Agência</span>
-                                    <strong class="font-mono text-[#063B5C] font-semibold">{bankSettings.bankAgency}</strong>
+                                    <span class="text-[#5A6175]">Agência</span>
+                                    <strong class="font-mono text-[#05060F] font-semibold">{bankSettings.bankAgency}</strong>
                                 </div>
                                 <div class="gt-checkout-row">
-                                    <span class="text-[#64748B]">Conta Corrente</span>
-                                    <strong class="font-mono text-[#063B5C] font-semibold">{bankSettings.bankAccount}</strong>
+                                    <span class="text-[#5A6175]">Conta Corrente</span>
+                                    <strong class="font-mono text-[#05060F] font-semibold">{bankSettings.bankAccount}</strong>
                                 </div>
                                 <div class="gt-checkout-row">
-                                    <span class="text-[#64748B]">CNPJ</span>
-                                    <strong class="font-mono text-[#063B5C] font-semibold">{bankSettings.bankCnpj}</strong>
+                                    <span class="text-[#5A6175]">CNPJ</span>
+                                    <strong class="font-mono text-[#05060F] font-semibold">{bankSettings.bankCnpj}</strong>
                                 </div>
                                 <div class="gt-checkout-row">
-                                    <span class="text-[#64748B]">Favorecido</span>
-                                    <strong class="text-[#063B5C] font-semibold">{bankSettings.pixHolder}</strong>
+                                    <span class="text-[#5A6175]">Favorecido</span>
+                                    <strong class="text-[#05060F] font-semibold">{bankSettings.pixHolder}</strong>
                                 </div>
                             </div>
                         </div>
@@ -481,15 +481,15 @@ export const PortalFinanceView: FC<PortalFinanceProps> = ({
                                         class="hidden"
                                     />
                                     <div class="flex items-center gap-3 min-w-0">
-                                        <span class="w-8 h-8 rounded-lg bg-[#E7F0F5] text-[#063B5C] flex items-center justify-center shrink-0">
+                                        <span class="w-8 h-8 rounded-lg bg-[#FDF4DA] text-[#5C3D04] flex items-center justify-center shrink-0">
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
                                         </span>
                                         <div class="min-w-0">
-                                            <div id="gt-pay-file-name" class="text-xs font-bold text-[#063B5C] truncate">Anexar comprovante (PDF, JPG ou PNG)</div>
-                                            <div class="text-[10.5px] text-[#64748B]">Máx. 8 MB • Recibo oficial liberado após conferência</div>
+                                            <div id="gt-pay-file-name" class="text-xs font-bold text-[#05060F] truncate">Anexar comprovante (PDF, JPG ou PNG)</div>
+                                            <div class="text-[10.5px] text-[#5A6175]">Máx. 8 MB • Recibo oficial liberado após conferência</div>
                                         </div>
                                     </div>
-                                    <span class="text-[11px] font-bold text-[#16749A] shrink-0">Selecionar</span>
+                                    <span class="text-[11px] font-bold text-[#B87A0B] shrink-0">Selecionar</span>
                                 </label>
                             </div>
                             <div class="gt-checkout-footer">

@@ -548,12 +548,16 @@ authRoutes.post('/redefinir-senha', rateLimit({ keyPrefix: 'auth_reset', maxRequ
         if (isExpired) {
             await c.env.DB.prepare(`DELETE FROM password_reset_tokens WHERE email = ?`).bind(email).run();
         }
-        return c.html(`
-            <body style="font-family: sans-serif; background: #063B5C; color: #fff; text-align: center; padding: 80px 20px;">
-                <h2 style="color: #f87171;">Token Inválido ou Expirado</h2>
-                <p>O link de recuperação utilizado não é mais válido. Por favor, solicite um novo.</p>
-                <a href="/esqueci-minha-senha" style="color: #F2C230;">Solicitar novo link</a>
-            </body>
+        return c.html(`<!DOCTYPE html>
+            <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>Link Expirado • GundjaTech</title></head>
+            <body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(60% 55% at 80% 10%,rgba(228,163,24,.18),transparent 65%),#05060F;color:#FFFFFF;font-family:'Plus Jakarta Sans',system-ui,-apple-system,sans-serif;">
+                <div style="max-width:440px;width:100%;background:#0D101D;border:1px solid rgba(228,163,24,.32);border-radius:18px;padding:34px 28px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.5);">
+                    <div style="font-size:20px;font-weight:800;margin-bottom:18px;">Gundja<span style="color:#E4A318;">Tech</span></div>
+                    <h2 style="color:#FCA5A5;margin:0 0 10px;font-size:20px;">Token Inválido ou Expirado</h2>
+                    <p style="color:#C9CCE0;font-size:14px;line-height:1.6;margin:0 0 24px;">O link de recuperação utilizado não é mais válido. Solicite um novo link para redefinir sua senha.</p>
+                    <a href="/esqueci-minha-senha" style="display:inline-block;background:#E4A318;color:#05060F;padding:12px 24px;text-decoration:none;font-weight:800;font-size:14px;border-radius:999px;">Solicitar novo link</a>
+                </div>
+            </body></html>
         `, 400);
     }
 
@@ -577,11 +581,15 @@ authRoutes.post('/redefinir-senha', rateLimit({ keyPrefix: 'auth_reset', maxRequ
         ...getRequestAuditMeta(c)
     });
 
-    return c.html(`
-        <body style="font-family: sans-serif; background: #063B5C; color: #fff; text-align: center; padding: 80px 20px;">
-            <h2 style="color: #F2C230;">Senha Alterada com Sucesso!</h2>
-            <p style="color: #E7F0F5; margin: 16px 0;">Sua nova senha já está ativa. Você pode agora fazer login com segurança.</p>
-            <a href="/login" style="background: #F2C230; color: #063B5C; padding: 12px 24px; text-decoration: none; font-weight: bold; border-radius: 8px;">Ir para o Login</a>
-        </body>
+    return c.html(`<!DOCTYPE html>
+        <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>Senha Alterada • GundjaTech</title></head>
+        <body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(60% 55% at 80% 10%,rgba(228,163,24,.18),transparent 65%),#05060F;color:#FFFFFF;font-family:'Plus Jakarta Sans',system-ui,-apple-system,sans-serif;">
+            <div style="max-width:440px;width:100%;background:#0D101D;border:1px solid rgba(228,163,24,.35);border-radius:18px;padding:34px 28px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.5);">
+                <div style="font-size:20px;font-weight:800;margin-bottom:18px;">Gundja<span style="color:#E4A318;">Tech</span></div>
+                <h2 style="color:#F5CA5C;margin:0 0 10px;font-size:20px;">Senha Alterada com Sucesso!</h2>
+                <p style="color:#C9CCE0;font-size:14px;line-height:1.6;margin:0 0 24px;">Sua nova senha já está ativa. Você pode agora acessar o Portal com segurança.</p>
+                <a href="/login" style="display:inline-block;background:#E4A318;color:#05060F;padding:12px 26px;text-decoration:none;font-weight:800;font-size:14px;border-radius:999px;">Ir para o Login</a>
+            </div>
+        </body></html>
     `);
 });

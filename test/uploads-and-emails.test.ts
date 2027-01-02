@@ -319,14 +319,15 @@ describe('Fase 4 • Módulo 7: Uploads R2 Storage & E-mails Transacionais', () 
             { text: 'Acessar Plataforma', url: 'https://gundjatech.com/portal' }
         );
 
-        // Validação da Paleta 3
-        expect(html).toContain('Gundja<span style="color: #F2C230;">Tech</span>');
-        expect(html).toContain('#063B5C'); // Azul Petróleo
-        expect(html).toContain('#F2C230'); // Amarelo Ouro
+        // Validação da Identidade Oficial GundjaTech (Preto Profundo + Dourado Ouro + Branco/Cinza Neutro)
+        expect(html).toContain('Gundja<span style="color: #E4A318;">Tech</span>');
+        expect(html).toContain('#05060F'); // Preto Profundo
+        expect(html).toContain('#E4A318'); // Dourado Ouro
+        expect(html).not.toContain('#063B5C'); // Sem azul petróleo legado
         expect(html).toContain('Acessar Plataforma');
         expect(html).toContain('https://gundjatech.com/portal');
-        expect(html).toContain('GundjaTech Soluções Digitais');
-        expect(html).toContain('São Paulo, SP');
+        expect(html).toContain('GundjaTech Engenharia Digital');
+        expect(html).toContain('Angola &amp; Brasil');
 
         // Garante escape de HTML em títulos dinâmicos
         const xssHtml = renderEmailTemplate('<script>alert(1)</script>', '<p>Ok</p>');

@@ -237,12 +237,12 @@ export async function dispatchQuotationSentNotifications(
                 `Proposta Comercial Disponível • ${ref}`,
                 `<p>Olá, <strong>${escapeEmailHtml(params.clientName || 'Cliente')}</strong>!</p>
                  <p>A sua proposta comercial <strong>${escapeEmailHtml(params.title)}</strong> (${escapeEmailHtml(ref)}) já está disponível para revisão e aprovação no Portal do Cliente.</p>
-                 <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:16px;margin:16px 0;">
-                   <p style="margin:0 0 6px;"><strong>Investimento:</strong> ${escapeEmailHtml(formattedAmount)}</p>
-                   ${validTxt ? `<p style="margin:0;"><strong>Validade:</strong> até ${escapeEmailHtml(validTxt)}</p>` : ''}
+                 <div style="background:#FDF4DA;border:1px solid #F0D993;border-left:4px solid #E4A318;border-radius:10px;padding:16px;margin:16px 0;">
+                   <p style="margin:0 0 6px;color:#05060F;"><strong>Investimento:</strong> ${escapeEmailHtml(formattedAmount)}</p>
+                   ${validTxt ? `<p style="margin:0;color:#5C3D04;"><strong>Validade:</strong> até ${escapeEmailHtml(validTxt)}</p>` : ''}
                  </div>
                  <p>Acesse o portal para consultar os itens detalhados, imprimir em PDF ou aprovar online com 1 clique.</p>`,
-                { text: 'Ver e Aprovar Proposta →', url: portalUrl }
+                { text: 'Ver e Aprovar Proposta', url: portalUrl }
             );
             const res = await sendEmail(env, {
                 to: targetEmail,
@@ -323,11 +323,11 @@ export async function dispatchStageCompletedNotifications(
                 `Etapa Concluída • ${params.projectTitle}`,
                 `<p>Olá, <strong>${escapeEmailHtml(params.clientName || 'Cliente')}</strong>!</p>
                  <p>Temos uma atualização do seu projeto <strong>${escapeEmailHtml(params.projectTitle)}</strong>:</p>
-                 <div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;padding:14px 16px;margin:16px 0;">
-                   <p style="margin:0 0 6px;color:#065f46;"><strong>✓ Etapa concluída:</strong> ${escapeEmailHtml(params.stageTitle)}</p>
-                   <p style="margin:0;color:#047857;font-size:13px;">Progresso atual: <strong>${params.progressPercentage}%</strong> (${params.completedCount} de ${params.totalCount} etapas concluídas)</p>
+                 <div style="background:#FDF4DA;border:1px solid #F0D993;border-left:4px solid #E4A318;border-radius:10px;padding:14px 16px;margin:16px 0;">
+                   <p style="margin:0 0 6px;color:#05060F;"><strong>✓ Etapa concluída:</strong> ${escapeEmailHtml(params.stageTitle)}</p>
+                   <p style="margin:0;color:#5C3D04;font-size:13px;">Progresso atual: <strong>${params.progressPercentage}%</strong> (${params.completedCount} de ${params.totalCount} etapas concluídas)</p>
                  </div>`,
-                { text: 'Acompanhar Cronograma no Portal →', url: projectUrl }
+                { text: 'Acompanhar Cronograma no Portal', url: projectUrl }
             );
             const res = await sendEmail(env, {
                 to: targetEmail,
@@ -422,12 +422,12 @@ export async function dispatchInvoiceNotifications(
                     'Pagamento Confirmado • Recibo Oficial GundjaTech',
                     `<p>Olá, <strong>${escapeEmailHtml(params.clientName || 'Cliente')}</strong>!</p>
                      <p>Confirmamos o recebimento do pagamento da sua fatura:</p>
-                     <div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;padding:14px 16px;margin:16px 0;">
-                       <p style="margin:0 0 6px;"><strong>Descrição:</strong> ${escapeEmailHtml(params.description)}</p>
-                       <p style="margin:0;"><strong>Valor liquidado:</strong> ${escapeEmailHtml(formattedAmount)}</p>
+                     <div style="background:#FDF4DA;border:1px solid #F0D993;border-left:4px solid #E4A318;border-radius:10px;padding:14px 16px;margin:16px 0;">
+                       <p style="margin:0 0 6px;color:#05060F;"><strong>Descrição:</strong> ${escapeEmailHtml(params.description)}</p>
+                       <p style="margin:0;color:#5C3D04;"><strong>Valor liquidado:</strong> ${escapeEmailHtml(formattedAmount)}</p>
                      </div>
                      <p>O recibo oficial já está disponível para consulta e impressão no Portal do Cliente.</p>`,
-                    { text: 'Emitir Recibo Oficial →', url: financeUrl }
+                    { text: 'Emitir Recibo Oficial', url: financeUrl }
                 );
                 const res = await sendEmail(env, {
                     to: targetEmail,

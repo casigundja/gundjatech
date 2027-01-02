@@ -261,14 +261,14 @@ adminRoutes.get('/relatorio/exportar', async (c) => {
   body, table { font-family: 'Segoe UI', Calibri, Arial, sans-serif; font-size: 10pt; color: #1E293B; }
   table { border-collapse: collapse; table-layout: fixed; }
   td, th { padding: 8px 12px; vertical-align: middle; white-space: nowrap; mso-number-format: "\\@"; }
-  .doc-title { background-color: #063B5C; color: #FFFFFF; font-size: 13pt; font-weight: bold; border: 1px solid #063B5C; }
-  .doc-meta { background-color: #F8FAFC; color: #475569; font-size: 9.5pt; border-left: 1px solid #CBD5E1; border-right: 1px solid #CBD5E1; border-bottom: 1.5px solid #063B5C; }
-  .sec-title { background-color: #FFFFFF; color: #063B5C; font-size: 10.5pt; font-weight: bold; border-bottom: 1.5px solid #063B5C; padding-top: 14px; padding-bottom: 6px; }
-  .tbl-head { background-color: #F1F5F9; color: #063B5C; font-size: 9pt; font-weight: bold; text-transform: uppercase; border-top: 1px solid #CBD5E1; border-bottom: 1px solid #94A3B8; border-left: 1px solid #E2E8F0; border-right: 1px solid #E2E8F0; }
-  .cell { background-color: #FFFFFF; color: #1E293B; border: 1px solid #E2E8F0; }
-  .cell-muted { background-color: #FFFFFF; color: #475569; border: 1px solid #E2E8F0; }
-  .cell-strong { background-color: #FFFFFF; color: #0F172A; font-weight: bold; border: 1px solid #E2E8F0; }
-  .cell-num { background-color: #FFFFFF; color: #063B5C; font-weight: bold; text-align: right; border: 1px solid #E2E8F0; }
+  .doc-title { background-color: #05060F; color: #FFFFFF; font-size: 13pt; font-weight: bold; border: 1px solid #05060F; border-bottom: 3px solid #E4A318; }
+  .doc-meta { background-color: #F6F7FB; color: #5A6175; font-size: 9.5pt; border-left: 1px solid #E4E8F2; border-right: 1px solid #E4E8F2; border-bottom: 1.5px solid #E4A318; }
+  .sec-title { background-color: #FFFFFF; color: #05060F; font-size: 10.5pt; font-weight: bold; border-bottom: 1.5px solid #E4A318; padding-top: 14px; padding-bottom: 6px; }
+  .tbl-head { background-color: #F6F7FB; color: #05060F; font-size: 9pt; font-weight: bold; text-transform: uppercase; border-top: 1px solid #E4E8F2; border-bottom: 1px solid #D5DBE9; border-left: 1px solid #E4E8F2; border-right: 1px solid #E4E8F2; }
+  .cell { background-color: #FFFFFF; color: #0B1020; border: 1px solid #E4E8F2; }
+  .cell-muted { background-color: #FFFFFF; color: #5A6175; border: 1px solid #E4E8F2; }
+  .cell-strong { background-color: #FFFFFF; color: #05060F; font-weight: bold; border: 1px solid #E4E8F2; }
+  .cell-num { background-color: #FFFFFF; color: #05060F; font-weight: bold; text-align: right; border: 1px solid #E4E8F2; }
   .cell-empty { background-color: #FFFFFF; color: #64748B; font-style: italic; text-align: center; border: 1px solid #E2E8F0; }
   .doc-footer { background-color: #F8FAFC; color: #64748B; font-size: 8.5pt; text-align: left; border-top: 1px solid #CBD5E1; }
 </style>
