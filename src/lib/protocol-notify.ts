@@ -246,7 +246,7 @@ export async function dispatchQuotationSentNotifications(
             );
             const res = await sendEmail(env, {
                 to: targetEmail,
-                subject: `Proposta Comercial ${ref} • ${params.title} | GundjaTech`,
+                subject: `Proposta comercial ${ref}: ${params.title} - GundjaTech`,
                 html
             });
             if (res?.success) emailSent = true;
@@ -331,7 +331,7 @@ export async function dispatchStageCompletedNotifications(
             );
             const res = await sendEmail(env, {
                 to: targetEmail,
-                subject: `✓ Etapa concluída: ${params.stageTitle} • ${params.projectTitle}`,
+                subject: `Etapa concluída: ${params.stageTitle} - ${params.projectTitle}`,
                 html
             });
             if (res?.success) emailSent = true;
@@ -431,7 +431,7 @@ export async function dispatchInvoiceNotifications(
                 );
                 const res = await sendEmail(env, {
                     to: targetEmail,
-                    subject: `✓ Pagamento Confirmado (${formattedAmount}) • GundjaTech`,
+                    subject: `Pagamento confirmado (${formattedAmount}) - GundjaTech`,
                     html
                 });
                 if (res?.success) emailSent = true;

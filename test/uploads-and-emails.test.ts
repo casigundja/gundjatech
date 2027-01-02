@@ -246,6 +246,9 @@ describe('Fase 4 • Módulo 7: Uploads R2 Storage & E-mails Transacionais', () 
             const payload = JSON.parse(init?.body as string);
             expect(payload.to).toEqual(['lead@empresa.com']);
             expect(payload.subject).toBe('Proposta Comercial GundjaTech');
+            expect(payload.reply_to).toBe('contato@gundjatech.com');
+            expect(payload.headers?.['X-Entity-Ref-ID']).toMatch(/^gt-/);
+            expect(payload.text).toContain('https://gundjatech.com/portal');
 
             return new Response(JSON.stringify({ id: 're_real_msg_987654' }), {
                 status: 200,
@@ -256,7 +259,7 @@ describe('Fase 4 • Módulo 7: Uploads R2 Storage & E-mails Transacionais', () 
         const res = await sendEmail(envWithKey as any, {
             to: 'lead@empresa.com',
             subject: 'Proposta Comercial GundjaTech',
-            html: '<p>Segue a proposta</p>'
+            html: '<p>Segue a proposta</p><p><a href="https://gundjatech.com/portal">Acessar Portal</a></p>'
         });
 
         expect(res.success).toBe(true);

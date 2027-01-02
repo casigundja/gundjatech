@@ -46,6 +46,62 @@ function sanitizeActionUrl(url?: string | null): string {
     return 'https://gundjatech.com';
 }
 
+function extractBareEmail(raw?: string | null): string {
+    const val = String(raw || '').trim();
+    const angle = val.match(/<([^>]+)>/);
+    const candidate = (angle ? angle[1] : val).trim().toLowerCase();
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(candidate) ? candidate : 'contato@gundjatech.com';
+}
+
+function generateEntityRefId(): string {
+    try {
+        if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+            return `gt-${crypto.randomUUID()}`;
+        }
+    } catch {}
+    return `gt-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+/**
+ * Converte HTML transacional em texto puro legível preservando quebras de parágrafo e URLs dos links.
+ * Reduz drasticamente o risco de cair no Spam (Outlook/Hotmail e Gmail penalizam text/plain malformado ou sem URLs).
+ */
+export function htmlToCleanPlainText(html: string): string {
+    return String(html || '')
+        .replace(/<head[\s\S]*?<\/head>/gi, '')
+        .replace(/<style[\s\S]*?<\/style>/gi, '')
+        .replace(/<script[\s\S]*?<\/script>/gi, '')
+        .replace(/<!--[\s\S]*?-->/g, '')
+        .replace(/<div[^>]*data-preheader="1"[^>]*>[\s\S]*?<\/div>/gi, '')
+        .replace(/<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi, (_m, href, text) => {
+            const cleanLabel = String(text || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+            const cleanHref = String(href || '').trim();
+            if (!cleanHref || cleanHref.startsWith('mailto:') && cleanLabel.includes('@')) {
+                return cleanLabel || cleanHref;
+            }
+            if (!cleanLabel || cleanLabel === cleanHref) return cleanHref;
+            return `${cleanLabel} (${cleanHref})`;
+        })
+        .replace(/<br\s*\/?>/gi, '\n')
+        .replace(/<\/(p|div|h1|h2|h3|h4|tr|li|table)>/gi, '\n')
+        .replace(/<\/td>/gi, ' ')
+        .replace(/<[^>]*>?/gm, '')
+        .replace(/&nbsp;/gi, ' ')
+        .replace(/&amp;/gi, '&')
+        .replace(/&lt;/gi, '<')
+        .replace(/&gt;/gi, '>')
+        .replace(/&quot;/gi, '"')
+        .replace(/&#39;/gi, "'")
+        .replace(/&bull;/gi, '•')
+        .replace(/&rarr;/gi, '->')
+        .replace(/&mdash;/gi, '—')
+        .replace(/[ \t]+\n/g, '\n')
+        .replace(/\n[ \t]+/g, '\n')
+        .replace(/[ \t]{2,}/g, ' ')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
+}
+
 export function renderEmailTemplate(title: string, bodyContent: string, actionButton?: { text: string; url: string }): string {
     const safeTitle = escapeEmailHtml(title);
     const safeBtnText = actionButton ? escapeEmailHtml(actionButton.text) : '';
@@ -58,13 +114,16 @@ export function renderEmailTemplate(title: string, bodyContent: string, actionBu
     <title>${safeTitle}</title>
 </head>
 <body style="margin: 0; padding: 0; background-color: #05060F; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #0B1020;">
-    <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #05060F; padding: 30px 10px;">
+    <div data-preheader="1" style="display: none; max-height: 0; overflow: hidden; opacity: 0; mso-hide: all;">
+        ${safeTitle} - GundjaTech Engenharia Digital
+    </div>
+    <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #05060F; padding: 28px 10px;">
         <tr>
             <td align="center">
-                <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width: 600px; background-color: #FFFFFF; border-radius: 16px; overflow: hidden; box-shadow: 0 14px 36px rgba(0,0,0,0.45); border: 1px solid rgba(228,163,24,0.22);">
+                <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width: 600px; background-color: #FFFFFF; border-radius: 16px; overflow: hidden; border: 1px solid #2A210B;">
                     <!-- Header -->
                     <tr>
-                        <td style="background-color: #05060F; background-image: linear-gradient(135deg, #05060F 0%, #1C1304 100%); padding: 32px 40px; text-align: center; border-bottom: 3px solid #E4A318;">
+                        <td style="background-color: #05060F; padding: 30px 36px; text-align: center; border-bottom: 3px solid #E4A318;">
                             <div style="font-size: 26px; font-weight: 800; color: #FFFFFF; letter-spacing: -0.5px;">
                                 Gundja<span style="color: #E4A318;">Tech</span>
                             </div>
@@ -76,7 +135,7 @@ export function renderEmailTemplate(title: string, bodyContent: string, actionBu
 
                     <!-- Body Content -->
                     <tr>
-                        <td style="padding: 38px 36px 30px 36px; line-height: 1.65; font-size: 15px; color: #0B1020;">
+                        <td style="padding: 36px 36px 28px 36px; line-height: 1.65; font-size: 15px; color: #0B1020;">
                             <h1 style="font-size: 20px; font-weight: 800; color: #05060F; margin: 0 0 16px 0; line-height: 1.3;">
                                 ${safeTitle}
                             </h1>
@@ -85,22 +144,26 @@ export function renderEmailTemplate(title: string, bodyContent: string, actionBu
                             </div>
 
                             ${actionButton ? `
-                            <div style="margin: 30px 0 16px 0; text-align: center;">
-                                <a href="${safeBtnUrl}" target="_blank" style="display: inline-block; background-color: #E4A318; color: #05060F; font-weight: 800; font-size: 14px; text-decoration: none; padding: 14px 28px; border-radius: 10px; box-shadow: 0 6px 18px rgba(228, 163, 24, 0.32);">
+                            <div style="margin: 28px 0 16px 0; text-align: center;">
+                                <a href="${safeBtnUrl}" target="_blank" style="display: inline-block; background-color: #E4A318; color: #05060F; font-weight: 800; font-size: 14px; text-decoration: none; padding: 14px 28px; border-radius: 10px;">
                                     ${safeBtnText} &rarr;
                                 </a>
                             </div>
+                            <p style="margin: 14px 0 0 0; font-size: 11.5px; color: #5A6175; text-align: center; word-break: break-all;">
+                                Se preferir, copie e cole este endereço no navegador:<br />
+                                <a href="${safeBtnUrl}" style="color: #5C3D04; text-decoration: underline;">${safeBtnUrl}</a>
+                            </p>
                             ` : ''}
                         </td>
                     </tr>
 
                     <!-- Footer -->
                     <tr>
-                        <td style="background-color: #F6F7FB; padding: 24px 36px; text-align: center; border-top: 1px solid #E4E8F2; font-size: 12px; color: #5A6175;">
+                        <td style="background-color: #F6F7FB; padding: 22px 36px; text-align: center; border-top: 1px solid #E4E8F2; font-size: 12px; color: #5A6175;">
                             <div style="font-weight: 800; color: #05060F; margin-bottom: 4px;">GundjaTech Engenharia Digital &amp; Tecnologia</div>
-                            <div>Angola &amp; Brasil &bull; Engenharia Digital, Negomil ERP &amp; Operação Contínua</div>
+                            <div>Angola &amp; Brasil &bull; <a href="https://gundjatech.com" style="color: #5C3D04; text-decoration: none; font-weight: 700;">gundjatech.com</a> &bull; <a href="mailto:contato@gundjatech.com" style="color: #5C3D04; text-decoration: none;">contato@gundjatech.com</a></div>
                             <div style="margin-top: 8px; font-size: 11px; color: #5A6175;">
-                                Mensagem automática gerada pela plataforma GundjaTech. Em caso de dúvidas, responda diretamente a este e-mail.
+                                Comunicação referente à sua solicitação ou conta na GundjaTech. Para falar com nossa equipe, basta responder diretamente a este e-mail.
                             </div>
                         </td>
                     </tr>
@@ -139,12 +202,8 @@ export async function sendEmail(env: Env, options: EmailOptions): Promise<EmailR
     }
 
     const safeSubject = String(options.subject || 'Notificação GundjaTech').replace(/[\r\n]+/g, ' ').trim().slice(0, 200);
-    const plainFallback = options.text || options.html
-        .replace(/<head[\s\S]*?<\/head>/gi, ' ')
-        .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-        .replace(/<[^>]*>?/gm, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
+    const plainFallback = options.text ? String(options.text).trim() : htmlToCleanPlainText(options.html);
+    const resolvedReplyTo = options.replyTo || extractBareEmail(env.STAFF_NOTIFY_EMAIL || fromAddress);
 
     try {
         const response = await fetch('https://api.resend.com/emails', {
@@ -159,7 +218,10 @@ export async function sendEmail(env: Env, options: EmailOptions): Promise<EmailR
                 subject: safeSubject,
                 html: options.html,
                 text: plainFallback,
-                reply_to: options.replyTo
+                reply_to: resolvedReplyTo,
+                headers: {
+                    'X-Entity-Ref-ID': generateEntityRefId()
+                }
             }),
             signal: AbortSignal.timeout(8000)
         });
@@ -193,7 +255,7 @@ export async function sendEmail(env: Env, options: EmailOptions): Promise<EmailR
  * E-mail de Recuperação de Senha
  */
 export async function sendPasswordResetEmail(env: Env, to: string, name: string, token: string): Promise<EmailResult> {
-    const baseUrl = env.APP_URL || 'http://localhost';
+    const baseUrl = (env.APP_URL || 'https://gundjatech.com').replace(/\/+$/, '');
     const resetUrl = `${baseUrl}/redefinir-senha/${encodeURIComponent(token)}?email=${encodeURIComponent(to)}`;
 
     const html = renderEmailTemplate(
@@ -211,7 +273,7 @@ export async function sendPasswordResetEmail(env: Env, to: string, name: string,
 
     return await sendEmail(env, {
         to,
-        subject: 'Recuperação de Senha • GundjaTech',
+        subject: 'Redefinição de senha da sua conta - GundjaTech',
         html
     });
 }
@@ -244,7 +306,7 @@ export async function sendPortalInviteEmail(
 
     return await sendEmail(env, {
         to,
-        subject: 'Seu acesso ao Portal do Cliente • GundjaTech',
+        subject: 'Seu acesso ao Portal do Cliente - GundjaTech',
         html
     });
 }
@@ -259,7 +321,7 @@ export async function sendQuoteConfirmationEmail(
     protocol: string,
     serviceTitle: string
 ): Promise<EmailResult> {
-    const baseUrl = env.APP_URL || 'http://localhost';
+    const baseUrl = (env.APP_URL || 'https://gundjatech.com').replace(/\/+$/, '');
     const trackUrl = `${baseUrl}/acompanhar-solicitacao?protocol=${encodeURIComponent(protocol)}`;
 
     const html = renderEmailTemplate(
@@ -282,7 +344,7 @@ export async function sendQuoteConfirmationEmail(
 
     return await sendEmail(env, {
         to,
-        subject: `[${protocol}] Solicitação Confirmada • GundjaTech`,
+        subject: `Protocolo ${protocol}: recebemos sua solicitação - GundjaTech`,
         html
     });
 }
@@ -302,7 +364,7 @@ export async function sendNewLeadStaffNotification(
         extraTo?: string | string[] | null;
     }
 ): Promise<EmailResult> {
-    const baseUrl = env.APP_URL || 'http://localhost';
+    const baseUrl = (env.APP_URL || 'https://gundjatech.com').replace(/\/+$/, '');
     const adminUrl = `${baseUrl}/admin/solicitacoes`;
 
     const html = renderEmailTemplate(
@@ -337,8 +399,9 @@ export async function sendNewLeadStaffNotification(
 
     return await sendEmail(env, {
         to: recipients.length === 1 ? recipients[0] : recipients,
-        subject: `[LEAD] ${lead.company || lead.name} - ${lead.serviceTitle || 'Nova Solicitação'}`,
-        html
+        subject: `Nova solicitação (${lead.protocol || 'Site'}): ${lead.company || lead.name} - GundjaTech`,
+        html,
+        replyTo: lead.email
     });
 }
 
@@ -357,7 +420,7 @@ export async function sendInvoiceNoticeEmail(
         currency?: string | null;
     }
 ): Promise<EmailResult> {
-    const baseUrl = env.APP_URL || 'http://localhost';
+    const baseUrl = (env.APP_URL || 'https://gundjatech.com').replace(/\/+$/, '');
     const financeUrl = `${baseUrl}/portal/financeiro`;
     const cur = normalizeCurrency(invoice.currency);
     const formatCurrency = formatMoney(invoice.amount, cur);
@@ -407,7 +470,7 @@ export async function sendProjectStartedEmail(
         protocol?: string | null;
     }
 ): Promise<EmailResult> {
-    const baseUrl = env.APP_URL || 'http://localhost';
+    const baseUrl = (env.APP_URL || 'https://gundjatech.com').replace(/\/+$/, '');
     const projectUrl = project.id ? `${baseUrl}/portal/projetos/${project.id}` : `${baseUrl}/portal/projetos`;
 
     const html = renderEmailTemplate(
@@ -447,7 +510,7 @@ export async function sendProjectCompletedEmail(
         title: string;
     }
 ): Promise<EmailResult> {
-    const baseUrl = env.APP_URL || 'http://localhost';
+    const baseUrl = (env.APP_URL || 'https://gundjatech.com').replace(/\/+$/, '');
     const projectUrl = project.id ? `${baseUrl}/portal/projetos/${project.id}` : `${baseUrl}/portal/projetos`;
 
     const html = renderEmailTemplate(
